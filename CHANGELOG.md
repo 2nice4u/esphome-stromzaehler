@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.2.0
+
+- **Fertige Firmware zum Herunterladen:** GitHub baut zu jedem Release für alle vier Boards eine `.factory.bin`
+  (erstes Flashen per USB, z. B. über web.esphome.io) und eine `.ota.bin` (Update von Hand über die
+  Weboberfläche). Ohne secrets: WLAN über Hotspot „stromzaehler“ oder Improv, beim WT32-ETH01 per Kabel.
+  Universal-Firmware mit Dashboard und Ortsnetz-Auslastung (eingebaut, ab Werk aus).
+- Boards aufgeteilt in Hardware (`boards/hw/`) und Netzwerk, `pakete/basis.yaml` in `kern.yaml` und die
+  Zugangsdaten. Für eigene Builds mit `stromzaehler.yaml` ändert sich nichts.
+
 ## 1.1.1
 
 - **Neues Dashboard-Layout:** sechs Kennzahlen oben (Leistung jetzt in W, bei Einspeisung mit Minus; heute

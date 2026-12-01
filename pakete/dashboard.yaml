@@ -2,7 +2,10 @@
 # Die ESPHome-Standardansicht bleibt unter http://<gerät>/?esphome erreichbar
 # (die braucht allerdings Internet im Browser).
 
+substitutions:
+  repo_pfad: ""                              # nur für firmware/*.yaml: "../"
+
 web_server:
-  js_include: "dashboard/stromzaehler-dashboard.js"   # Pfad relativ zur stromzaehler.yaml
+  js_include: "${repo_pfad}dashboard/stromzaehler-dashboard.js"   # Pfad relativ zur stromzaehler.yaml
   js_url: ""
   include_internal: true                     # damit der 7-Tage-Verlauf im Dashboard ankommt

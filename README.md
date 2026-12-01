@@ -153,7 +153,44 @@ Wer den Zähler fest einstellen will, aktiviert in `stromzaehler.yaml` statt `un
 SML-Zähler). Die festen D0-Profile nutzen die externe Komponente
 [mampfes/esphome_obis_d0](https://github.com/mampfes/esphome_obis_d0) mit Prüfmustern je Modell.
 
-## Schnellstart
+## Fertige Firmware (ohne ESPHome)
+
+Zu jedem [Release](https://github.com/2nice4u/esphome-stromzaehler/releases) baut GitHub fertige Firmware-Dateien
+– Universal-Firmware mit Dashboard und Ortsnetz-Auslastung (eingebaut, aber aus, bis du sie einschaltest).
+Eine `secrets.yaml` braucht es dafür nicht.
+
+| Board | Erstes Flashen (USB) | Update (übers Netz) |
+|---|---|---|
+| ESP32-DevKit | `stromzaehler-esp32dev.factory.bin` | `stromzaehler-esp32dev.ota.bin` |
+| Wemos D1 mini ESP32 | `stromzaehler-d1-mini-esp32.factory.bin` | `stromzaehler-d1-mini-esp32.ota.bin` |
+| ESP32-C3 | `stromzaehler-esp32-c3.factory.bin` | `stromzaehler-esp32-c3.ota.bin` |
+| WT32-ETH01 | `stromzaehler-wt32-eth01.factory.bin` | `stromzaehler-wt32-eth01.ota.bin` |
+
+**Erstes Flashen:** ESP per USB anschließen, in Chrome/Chromium/Edge [web.esphome.io](https://web.esphome.io) öffnen →
+„Connect“ → „Install“ → die passende `.factory.bin` wählen. Oder mit esptool:
+`esptool.py write_flash 0x0 stromzaehler-esp32dev.factory.bin`. Beim WT32-ETH01 einen USB-Seriell-Adapter an
+RX0/TX0 verwenden, IO0 beim Einschalten auf GND (Lesekopf vorher abziehen).
+
+**Netzwerk einrichten:**
+- **WLAN-Boards:** Nach dem Start öffnet der ESP den Hotspot **stromzaehler**. Mit dem Handy verbinden, die
+  Einrichtungsseite erscheint (sonst `http://192.168.4.1/`), eigenes WLAN wählen, Passwort eingeben. Alternativ
+  direkt nach dem Flashen auf web.esphome.io über „Connect“ → WLAN einrichten (Improv). Ist das WLAN später nicht
+  erreichbar, erscheint der Hotspot wieder.
+- **WT32-ETH01:** Netzwerkkabel einstecken, fertig (DHCP).
+
+Danach `http://stromzaehler.local/` (oder die IP aus dem Router) öffnen und unter **Einstellungen** Zähler und
+bei Bedarf Ortsnetz einstellen.
+
+**Update von Hand:** `http://stromzaehler.local/` → **ESPHome ↗** → Abschnitt „OTA Update“ → passende `.ota.bin`
+wählen → hochladen. Die Einstellungen bleiben erhalten. Mit ESPHome geht auch
+`esphome upload <yaml> --device stromzaehler.local --file stromzaehler-esp32dev.ota.bin`.
+
+**Sicherheit:** Die fertige Firmware hat kein Passwort – sonst hätten alle dasselbe. Home Assistant verbindet sich
+ohne Verschlüsselungsschlüssel, und jeder im eigenen Netz kann Einstellungen ändern und Firmware hochladen. Wer das
+nicht will, baut selbst mit `stromzaehler.yaml` und eigener `secrets.yaml` (siehe unten) und spielt das
+Ergebnis einfach per „OTA Update“ über die fertige Firmware. Die Einstellungen bleiben auch dabei erhalten.
+
+## Schnellstart (selbst bauen)
 
 1. Repo herunterladen (grüner Knopf „Code“ → „Download ZIP“) oder `git clone`.
 2. `secrets.yaml.example` nach `secrets.yaml` kopieren und ausfüllen.
@@ -193,7 +230,8 @@ Wer das Dashboard nicht will: in `stromzaehler.yaml` die Zeile `dashboard:` ausk
 
 ## Ortsnetz-Auslastung
 
-In `stromzaehler.yaml` die Zeile `ortsnetz:` aktivieren und neu flashen. Komponente und Details:
+In der fertigen Firmware ist die Ortsnetz-Auslastung schon eingebaut (aber aus). Wer selbst baut, aktiviert in
+`stromzaehler.yaml` die Zeile `ortsnetz:` und flasht neu. Komponente und Details:
 [esphome-ortsnetz-auslastung](https://github.com/2nice4u/esphome-ortsnetz-auslastung).
 
 Danach im Dashboard unter **Einstellungen → Ortsnetz** Standort eintragen, die **Genauigkeit** wählen,
@@ -266,14 +304,20 @@ Zählernummern oder Seriennummern im Telegramm (`0.0.0`, `96.1.0`) vor dem Einf�
 ```
 stromzaehler.yaml        ← nur diese Datei anpassen
 secrets.yaml.example    ← Vorlage für secrets.yaml
-boards/                 ← Netzwerk, UART-Pins, Logger je Board
+boards/                 ← Netzwerk (WLAN mit secrets) je Board
+boards/hw/              ← nur Hardware: UART-Pins, Chip, Logger
+firmware/               ← fertige Firmwares ohne secrets (baut GitHub bei jedem Release)
+.github/workflows/      ← GitHub Action, die die Firmwares baut und ans Release hängt
 zaehler/universal.yaml  ← Universal-Firmware (Zählerauswahl zur Laufzeit)
 zaehler/universal.h     ← Leser für SML und D0 (reines C++)
 zaehler/_sensoren.yaml  ← gemeinsame Sensoren
 zaehler/sml/            ← feste SML-Profile (+ _basis.yaml mit der Auswertung)
 zaehler/d0/             ← feste D0-Profile (+ _basis.yaml)
 tests/                  ← Test des Lesers ohne ESP
-pakete/basis.yaml       ← API, OTA, Web-Server, Zeit, Tageswerte, 7-Tage-Verlauf, Diagnose
+pakete/basis.yaml       ← kern.yaml + API-Schlüssel und OTA-Passwort aus secrets.yaml
+pakete/kern.yaml        ← Web-Server, Zeit, Tageswerte, 7-Tage-Verlauf, Diagnose
+pakete/firmware-zugang.yaml  ← API und OTA der fertigen Firmware (ohne Passwort)
+pakete/wlan-einrichtung.yaml ← WLAN der fertigen Firmware (Hotspot, Improv)
 pakete/dashboard.yaml   ← bindet dashboard/stromzaehler-dashboard.js ein
 pakete/ortsnetz.yaml    ← Ortsnetz-Auslastung
 ```

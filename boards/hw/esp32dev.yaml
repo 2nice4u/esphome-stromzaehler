@@ -1,0 +1,18 @@
+# Board: ESP32-DevKit (esp32dev), nur Hardware (WLAN steht in boards/esp32dev.yaml bzw. pakete/wlan-einrichtung.yaml)
+#
+# Verdrahtung Lesekopf:
+#   VCC -> 3V3     GND -> GND
+#   TX  -> GPIO16  (ESP empfängt hier die Zählerdaten)
+#   RX  -> GPIO17  (nur für Zähler, die angefragt werden müssen)
+
+substitutions:
+  rx_pin: GPIO16
+  tx_pin: GPIO17
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO      # DEBUG zeigt alle empfangenen OBIS-Codes

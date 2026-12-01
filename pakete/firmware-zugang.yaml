@@ -1,0 +1,10 @@
+# Zugang der fertigen Firmware (GitHub-Release) – ohne secrets.
+# API ohne Verschlüsselung, ESPHome-OTA ohne Passwort: Wer das absichern will, baut selbst
+# mit stromzaehler.yaml und eigener secrets.yaml (Flashen per OTA über die fertige Firmware geht).
+# Dashboard und Datei-Upload schützt man mit web_server: auth (siehe README).
+
+api:
+  reboot_timeout: 0s     # kein Neustart, wenn kein Home Assistant verbunden ist
+
+ota:
+  - platform: esphome

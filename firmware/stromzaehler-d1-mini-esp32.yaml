@@ -1,0 +1,19 @@
+# Fertige Firmware für Wemos D1 mini ESP32, WLAN – wird bei jedem Release von GitHub gebaut
+# (.github/workflows/firmware.yml) und als .factory.bin / .ota.bin ans Release gehängt.
+# Lesekopf an IO16 (TX vom Kopf) / IO17
+# Ohne secrets: WLAN über Hotspot/Improv, Zähler und Ortsnetz im Dashboard einstellen.
+# Selbst bauen mit eigenen Zugangsdaten: stromzaehler.yaml im Hauptordner verwenden.
+
+substitutions:
+  name: stromzaehler
+  friendly_name: Stromzähler
+  repo_pfad: "../"
+
+packages:
+  board: !include ../boards/hw/d1-mini-esp32.yaml
+  wlan: !include ../pakete/wlan-einrichtung.yaml
+  zaehler: !include ../zaehler/universal.yaml
+  kern: !include ../pakete/kern.yaml
+  zugang: !include ../pakete/firmware-zugang.yaml
+  dashboard: !include ../pakete/dashboard.yaml
+  ortsnetz: !include ../pakete/ortsnetz.yaml

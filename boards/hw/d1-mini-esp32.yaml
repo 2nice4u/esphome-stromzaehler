@@ -1,0 +1,18 @@
+# Board: Wemos D1 mini ESP32 (D1 mini32), nur Hardware (WLAN steht in boards/d1-mini-esp32.yaml bzw. pakete/wlan-einrichtung.yaml)
+#
+# Verdrahtung Lesekopf:
+#   VCC -> 3V3     GND -> GND
+#   TX  -> IO16    (ESP empfängt hier die Zählerdaten)
+#   RX  -> IO17    (nur für Zähler, die angefragt werden müssen)
+
+substitutions:
+  rx_pin: GPIO16
+  tx_pin: GPIO17
+
+esp32:
+  board: wemos_d1_mini32
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO      # DEBUG zeigt alle empfangenen OBIS-Codes

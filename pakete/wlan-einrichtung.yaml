@@ -1,0 +1,17 @@
+# WLAN der fertigen Firmware – ohne secrets.
+# Erster Start: Hotspot "stromzaehler" öffnen, Seite erscheint (sonst http://192.168.4.1/),
+# eigenes WLAN wählen. Alternativ per USB im Browser (Improv). Die Daten bleiben im ESP gespeichert.
+# Ist das WLAN später nicht erreichbar, erscheint der Hotspot wieder.
+
+wifi:
+  ap: {}
+
+captive_portal:
+
+improv_serial:
+
+sensor:
+  - platform: wifi_signal
+    name: "WLAN-Signal"
+    entity_category: diagnostic
+    update_interval: 60s

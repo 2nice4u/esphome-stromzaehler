@@ -12,10 +12,11 @@
 substitutions:
   zaehler_modell: ""                   # wird im Gerät ausgewählt
   d0_abfrage_intervall: "60"           # D0-Anfrage: alle 60 s abfragen
+  repo_pfad: ""                        # nur für firmware/*.yaml: "../"
 
 esphome:
   includes:
-    - zaehler/universal.h              # Pfad relativ zur stromzaehler.yaml
+    - ${repo_pfad}zaehler/universal.h  # Pfad relativ zur stromzaehler.yaml
 
 uart:
   id: uart_zaehler
