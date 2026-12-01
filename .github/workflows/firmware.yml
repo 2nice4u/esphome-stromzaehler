@@ -1,0 +1,48 @@
+name: Firmware bauen
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bauen:
+    name: ${{ matrix.board }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [esp32dev, esp32-c3, d1-mini-esp32, wt32-eth01]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Firmware bauen
+        id: esphome
+        uses: esphome/build-action@v7
+        with:
+          yaml-file: firmware/stromzaehler-${{ matrix.board }}.yaml
+          version: 2026.11.1
+
+      - name: Dateien benennen
+        run: |
+          mkdir out
+          f=$(find "${{ steps.esphome.outputs.name }}" -name '*.factory.bin' | head -1)
+          o=$(find "${{ steps.esphome.outputs.name }}" -name '*.ota.bin' | head -1)
+          cp "$f" out/stromzaehler-${{ matrix.board }}.factory.bin
+          cp "$o" out/stromzaehler-${{ matrix.board }}.ota.bin
+          ls -l out
+
+      - name: Als Download im Actions-Lauf ablegen
+        uses: actions/upload-artifact@v4
+        with:
+          name: stromzaehler-${{ matrix.board }}
+          path: out/*
+
+      - name: An das Release anhängen
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
