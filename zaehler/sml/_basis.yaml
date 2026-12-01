@@ -1,0 +1,59 @@
+# Gemeinsamer Teil für alle SML-Zähler (wird von den Zählerdateien eingebunden).
+#
+# Besonderheit: Die SML-Komponente von ESPHome liest den Skalierfaktor und die Einheit
+# aus dem Telegramm, rechnet sie aber nicht ein (deshalb sonst "multiply: 0.0001" usw.).
+# Hier wertet ein on_data-Lambda das Telegramm selbst aus und rechnet beides ein.
+# Damit stimmen die Werte bei jedem SML-Zähler ohne Umrechnungsfaktoren.
+#
+# Leistung: OBIS 16.7.0 (saldiert, Einspeisung negativ). Liefert ein Zähler stattdessen
+# nur 1.7.0 (Bezug) und 2.7.0 (Lieferung), wird daraus die Leistung gebildet.
+
+uart:
+  id: uart_zaehler
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: 9600
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+
+sml:
+  id: sml_zaehler
+  uart_id: uart_zaehler
+  on_data:
+    - lambda: |-
+        if (!valid || bytes.size() < 18) return;
+        using namespace esphome::sml;
+        SmlFile f(BytesView(bytes).subview(8, bytes.size() - 16));   // ohne Start-/Endsequenz
+        bool p_saldo = false;
+        double p_bez = NAN, p_lief = NAN;
+        for (auto &oi : f.get_obis_info()) {
+          double v;
+          if (oi.value_type == SML_INT) v = (double) bytes_to_int(oi.value);
+          else if (oi.value_type == SML_UINT) v = (double) bytes_to_uint(oi.value);
+          else continue;
+          v *= pow(10.0, (int8_t) oi.scaler);            // Skalierfaktor aus dem Telegramm
+          const std::string c = oi.code_repr();
+          const bool wh = (uint8_t) oi.unit == 30;          // DLMS-Einheit 30 = Wh
+          sensor::Sensor *s = nullptr;
+          if (c == "1-0:1.8.0")       { s = id(bezug_gesamt); if (wh) v /= 1000.0; }
+          else if (c == "1-0:2.8.0")  { s = id(einsp_gesamt); if (wh) v /= 1000.0; }
+          else if (c == "1-0:16.7.0") { s = id(leistung_gesamt); p_saldo = true; }
+          else if (c == "1-0:1.7.0")  { p_bez = v; continue; }
+          else if (c == "1-0:2.7.0")  { p_lief = v; continue; }
+          else if (c == "1-0:36.7.0") s = id(p_l1);
+          else if (c == "1-0:56.7.0") s = id(p_l2);
+          else if (c == "1-0:76.7.0") s = id(p_l3);
+          else if (c == "1-0:32.7.0") s = id(u_l1);
+          else if (c == "1-0:52.7.0") s = id(u_l2);
+          else if (c == "1-0:72.7.0") s = id(u_l3);
+          else if (c == "1-0:14.7.0") s = id(netz_f);
+          if (s != nullptr) s->publish_state((float) v);
+        }
+        if (!p_saldo && !std::isnan(p_bez))
+          id(leistung_gesamt).publish_state((float) (p_bez - (std::isnan(p_lief) ? 0.0 : p_lief)));
+        id(zaehler_last_ms) = millis();
+
+# Sensoren (gleiche IDs für alle Zählerarten)
+packages:
+  sensoren: !include ../_sensoren.yaml

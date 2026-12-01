@@ -1,0 +1,187 @@
+# Universal-Firmware: Zähler im Dashboard bzw. in Home Assistant auswählen (Eintrag "Zähler"),
+# oder "Automatisch erkennen" lassen. Kein neues Flashen nötig, wenn der Zähler wechselt.
+#
+# Liest SML (9600 8N1) und D0/IEC 62056-21 (9600 7E1 selbst sendend, oder auf Anfrage mit 300 Baud
+# und Wechsel auf die vom Zähler angebotene Baudrate). Der Leser steckt in zaehler/universal.h.
+#
+# "Automatisch erkennen" probiert nacheinander SML, D0 (sendet selbst), D0-Anfrage schnell und
+# D0-Anfrage 300 Baud. Bleiben die Daten 2 Minuten aus, beginnt die Suche von vorn.
+#
+# Für die Fehlersuche: Diagnose-Eintrag "Zähler-Status" und im Dashboard die Rohdaten des letzten Telegramms.
+
+substitutions:
+  zaehler_modell: ""                   # wird im Gerät ausgewählt
+  d0_abfrage_intervall: "60"           # D0-Anfrage: alle 60 s abfragen
+
+esphome:
+  includes:
+    - zaehler/universal.h              # Pfad relativ zur stromzaehler.yaml
+
+uart:
+  id: uart_zaehler
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: 9600                      # wird zur Laufzeit umgestellt
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+  rx_buffer_size: 1024
+
+select:
+  - platform: template
+    id: zaehler_auswahl
+    name: "Zähler"
+    icon: mdi:meter-electric
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_option: "Automatisch erkennen"
+    options:
+      - "Automatisch erkennen"
+      - "Apator APOX+ · SML"
+      - "Apator Lepus 3.060 · SML"
+      - "Apator Norax 1D+ · SML"
+      - "Apator Norax 3D · SML"
+      - "Apator Norax 3D+ · SML"
+      - "Apator Picus eHZ.060 · SML"
+      - "Digimeto GS303 · SML"
+      - "DZG DWS7410 / DVS7420 · SML"
+      - "DZG DWS7412 · SML"
+      - "DZG DWS76 · SML"
+      - "DZG DWSB12.2 · SML"
+      - "DZG DWZE12.2 (DVZE) · SML"
+      - "EasyMeter M60 · SML"
+      - "EasyMeter Q1A · SML"
+      - "EasyMeter Q3A · SML"
+      - "EasyMeter Q3B · SML"
+      - "eBZ DD3 SMZ1 · SML"
+      - "eBZ MD3 · SML"
+      - "EFR SGM-C2/C4/C8/D4 · SML"
+      - "EFR SGM-D4A920N · SML"
+      - "EFR SGM-DD-4A92T · SML"
+      - "eHZB · SML"
+      - "Elster AS2020 · SML"
+      - "EMH eBZD · SML"
+      - "EMH ED300L · SML"
+      - "EMH ED300S · SML"
+      - "EMH eHZ Generation K · SML"
+      - "EMH eHZM · SML"
+      - "EMH mMe4.0 · SML"
+      - "Hager EHZ363 · SML"
+      - "Holley DTZ541 · SML"
+      - "Holley DTZ541-ZDBA · SML"
+      - "Holley EHZ541-BE · SML"
+      - "Iskra MT175 · SML"
+      - "Iskra MT631 · SML"
+      - "Iskra MT681 · SML"
+      - "Iskra MT691 · SML"
+      - "Itron (SML) · SML"
+      - "KAIFA MB310H4BDE · SML"
+      - "Landis+Gyr E220 · SML"
+      - "Landis+Gyr E320 · SML"
+      - "Logarex LK13BE · SML"
+      - "ZPA GH302 · SML"
+      - "ZPA GH305 · SML"
+      - "Apator 12EC3 / 12EC3G · D0 Anfrage 300"
+      - "EasyMeter Q1D · D0"
+      - "EasyMeter Q3D · D0"
+      - "eBZ DD3 OD/ODZ1 · D0"
+      - "Elster AS1440 · D0 Anfrage"
+      - "Elster T510 · D0 Anfrage"
+      - "EMH LZQJ-XC · D0 Anfrage 300"
+      - "Hager EHZ161 / EHZ361 · D0"
+      - "Iskra MT174 · D0 Anfrage 300"
+      - "Itron ACE3000 Typ 260 · D0 Anfrage 300"
+      - "Landis+Gyr E350 · D0 Anfrage"
+      - "Landis+Gyr E650 · D0 Anfrage"
+      - "Landis+Gyr ZMB120 · D0 Anfrage 300"
+      - "Landis+Gyr ZMR120 · D0 Anfrage"
+      - "Logarex LK11BL · D0 Anfrage 300"
+      - "Logarex LK11 / LK13BE (D0) · D0"
+      - "MetCom MCS301 · D0 Anfrage 300"
+      - "PAFAL 20EC3gr · D0 Anfrage 300"
+      - "Siemens TD-3511 · D0 Anfrage 300"
+      - "anderer SML-Zähler · SML"
+      - "anderer D0-Zähler (sendet selbst) · D0"
+      - "anderer D0-Zähler (Anfrage, 300 Baud) · D0 Anfrage 300"
+      - "anderer D0-Zähler (Anfrage, schnell) · D0 Anfrage"
+    on_value:
+      - lambda: |-
+          zu::leser().abfrage_ms = ${d0_abfrage_intervall} * 1000;
+          zu::leser().waehlen(x);
+          ESP_LOGI("zaehler", "Auswahl: %s -> %s", x.c_str(), zu::modus_name(zu::leser().gewaehlt()));
+
+interval:
+  # Schnittstelle lesen, Anfragen senden, Baudrate umstellen
+  - interval: 10ms
+    then:
+      - lambda: |-
+          auto &L = zu::leser();
+          auto *u = id(uart_zaehler);
+          uint8_t buf[64];
+          size_t n;
+          while ((n = u->available()) > 0) {
+            if (n > sizeof(buf)) n = sizeof(buf);
+            if (!u->read_array(buf, n)) break;
+            for (size_t i = 0; i < n; i++) {
+              if (!L.byte(buf[i], millis())) continue;
+              const auto &w = L.werte();
+              sensor::Sensor *s[zu::FELDER] = {id(bezug_gesamt), id(einsp_gesamt), id(leistung_gesamt),
+                  id(p_l1), id(p_l2), id(p_l3), id(u_l1), id(u_l2), id(u_l3), id(netz_f)};
+              for (int f = 0; f < zu::FELDER; f++)
+                if (w.da[f]) s[f]->publish_state((float) w.v[f]);
+              id(zaehler_last_ms) = millis();
+            }
+          }
+          L.tick(millis());
+          if (L.uart_neu) {
+            L.uart_neu = false;
+            u->flush();
+            u->set_baud_rate(L.uart.baud);
+            u->set_data_bits(L.uart.bits);
+            u->set_parity(L.uart.parity_even ? uart::UART_CONFIG_PARITY_EVEN : uart::UART_CONFIG_PARITY_NONE);
+            u->set_stop_bits(1);
+            #ifndef USE_HOST
+            u->load_settings(false);       // auf dem PC-Testbuild (host) nicht vorhanden
+            #endif
+            ESP_LOGD("zaehler", "Schnittstelle: %u Baud, %u%c1", (unsigned) L.uart.baud, L.uart.bits,
+                     L.uart.parity_even ? 'E' : 'N');
+          }
+          // erst umstellen, dann senden (Anfrage "/?!" muss mit 300 Baud raus)
+          if (!L.ausgabe.empty()) {
+            u->write_array((const uint8_t *) L.ausgabe.data(), L.ausgabe.size());
+            L.ausgabe.clear();
+          }
+
+  # Logarex LK13BE: Init-Sequenz wie im bewährten Tasmota-Skript (alle 10 s abwechselnd)
+  - interval: 10s
+    then:
+      - lambda: |-
+          static bool b = false;
+          if (!zu::leser().lk13_init) return;
+          static const uint8_t A[] = {0x2F, 0x3F, 0x21, 0x0D, 0x0A}, B[] = {0x06, 0x30, 0x35, 0x31, 0x0D, 0x0A};
+          if (b) id(uart_zaehler)->write_array(B, sizeof(B)); else id(uart_zaehler)->write_array(A, sizeof(A));
+          b = !b;
+
+text_sensor:
+  - platform: template
+    id: zaehler_status
+    name: "Zähler-Status"
+    icon: mdi:information-outline
+    entity_category: diagnostic
+    update_interval: 5s
+    lambda: return zu::leser().status(millis());
+
+  # Letztes Telegramm lesbar (nur fürs Dashboard, nicht in Home Assistant)
+  - platform: template
+    id: zaehler_rohdaten
+    name: "Zähler-Rohdaten"
+    internal: true
+    update_interval: 15s
+    lambda: |-
+      const std::string &r = zu::leser().roh;
+      return r.empty() ? std::string("(noch kein Telegramm)") : r;
+
+# Sensoren (gleiche IDs wie bei den festen Zählerprofilen)
+packages:
+  sensoren: !include _sensoren.yaml

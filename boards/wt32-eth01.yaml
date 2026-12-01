@@ -1,0 +1,39 @@
+# Board: WT32-ETH01, Netzwerk über Kabel (LAN8720)
+#
+# Verdrahtung Lesekopf:
+#   VCC -> 3V3     GND -> GND
+#   TX  -> GPIO3 / RX0  (ESP empfängt hier die Zählerdaten)
+#   RX  -> GPIO1 / TX0  (nur für Zähler, die angefragt werden müssen)
+#
+# GPIO3/GPIO1 sind auch die Pins zum Flashen. Zum Flashen per USB-Seriell-Adapter
+# den Lesekopf abziehen, danach gehen Updates übers Netz (OTA).
+# Das Log gibt es deshalb nur übers Netzwerk (esphome logs ... / Weboberfläche).
+
+substitutions:
+  rx_pin: GPIO3
+  tx_pin: GPIO1
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO      # DEBUG zeigt alle empfangenen OBIS-Codes
+  baud_rate: 0     # serielles Log aus: UART0 gehört dem Lesekopf
+
+ethernet:          # Werte für den WT32-ETH01 fest – nicht ändern
+  type: LAN8720
+  mdc_pin: GPIO23
+  mdio_pin: GPIO18
+  clk:
+    pin: GPIO0
+    mode: CLK_EXT_IN
+  phy_addr: 1
+  power_pin: GPIO16
+  # Feste IP statt DHCP (optional):
+  # manual_ip:
+  #   static_ip: 192.168.1.50
+  #   gateway: 192.168.1.1
+  #   subnet: 255.255.255.0
+  #   dns1: 192.168.1.1

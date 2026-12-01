@@ -1,0 +1,161 @@
+# Gemeinsamer Teil für alle D0-Zähler (Klartext nach IEC 62056-21), wird von den
+# Zählerdateien eingebunden. Externe Komponente: https://github.com/mampfes/esphome_obis_d0
+#
+# Die Zählerdateien setzen Schnittstelle, OBIS-Codes und Prüfmuster (value_regex) per
+# substitutions. Das Prüfmuster verwirft Werte, die durch Paritätsfehler verstümmelt sind.
+
+substitutions:
+  d0_baud: "9600"
+  # Nach dieser Zeit ohne neuen Wert gilt ein Wert als ungültig. Zähler, die selbst alle 1–2 s
+  # senden: 10s. Zähler, die angefragt werden (alle 60 s): 150s (in der Zählerdatei gesetzt).
+  d0_timeout: "10s"
+  # OBIS-Codes (Schreibweise wie im Telegramm des Zählers)
+  obis_bezug: "1-0:1.8.0*255"
+  obis_einsp: "1-0:2.8.0*255"
+  obis_leistung: "1-0:16.7.0*255"
+  obis_p1: "1-0:36.7.0*255"
+  obis_p2: "1-0:56.7.0*255"
+  obis_p3: "1-0:76.7.0*255"
+  obis_u1: "1-0:32.7.0*255"
+  obis_u2: "1-0:52.7.0*255"
+  obis_u3: "1-0:72.7.0*255"
+  obis_f: "1-0:14.7.0*255"
+  # Prüfmuster – allgemein; die Zählerdateien setzen, wo bekannt, genauere
+  re_energie: '\d+\.\d+\*kWh'
+  re_leistung: '-?\d+(\.\d+)?\*W'
+  re_spannung: '\d+(\.\d+)?\*V'
+  re_frequenz: '\d+(\.\d+)?\*Hz'
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/mampfes/esphome_obis_d0
+      ref: a90e3ab7132e8b0174eee48a77b93e723f63b18f   # fester Stand (mit ESPHome 2026.11 kompiliert und getestet)
+    components: [obis_d0]
+
+uart:
+  id: uart_zaehler
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: ${d0_baud}
+  data_bits: 7
+  parity: EVEN
+  stop_bits: 1
+
+obis_d0:
+  id: d0_zaehler
+  uart_id: uart_zaehler
+  on_telegram:
+    - lambda: "id(zaehler_last_ms) = millis();"
+
+sensor:
+  - platform: obis_d0
+    id: bezug_gesamt
+    name: "Bezug gesamt"
+    obis_d0_id: d0_zaehler
+    obis_code: "${obis_bezug}"
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    device_class: energy
+    state_class: total_increasing
+    timeout: ${d0_timeout}
+    value_regex: ${re_energie}
+  - platform: obis_d0
+    id: einsp_gesamt
+    name: "Einspeisung gesamt"
+    obis_d0_id: d0_zaehler
+    obis_code: "${obis_einsp}"
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    device_class: energy
+    state_class: total_increasing
+    timeout: ${d0_timeout}
+    value_regex: ${re_energie}
+  - platform: obis_d0
+    id: leistung_gesamt
+    name: "Leistung gesamt"
+    obis_d0_id: d0_zaehler
+    obis_code: "${obis_leistung}"
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    timeout: ${d0_timeout}
+    value_regex: ${re_leistung}
+  - platform: obis_d0
+    id: p_l1
+    name: "Leistung L1"
+    obis_d0_id: d0_zaehler
+    obis_code: "${obis_p1}"
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    timeout: ${d0_timeout}
+    value_regex: ${re_leistung}
+  - platform: obis_d0
+    id: p_l2
+    name: "Leistung L2"
+    obis_d0_id: d0_zaehler
+    obis_code: "${obis_p2}"
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    timeout: ${d0_timeout}
+    value_regex: ${re_leistung}
+  - platform: obis_d0
+    id: p_l3
+    name: "Leistung L3"
+    obis_d0_id: d0_zaehler
+    obis_code: "${obis_p3}"
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    timeout: ${d0_timeout}
+    value_regex: ${re_leistung}
+  - platform: obis_d0
+    id: u_l1
+    name: "Spannung L1"
+    obis_d0_id: d0_zaehler
+    obis_code: "${obis_u1}"
+    unit_of_measurement: V
+    accuracy_decimals: 1
+    device_class: voltage
+    state_class: measurement
+    timeout: ${d0_timeout}
+    value_regex: ${re_spannung}
+  - platform: obis_d0
+    id: u_l2
+    name: "Spannung L2"
+    obis_d0_id: d0_zaehler
+    obis_code: "${obis_u2}"
+    unit_of_measurement: V
+    accuracy_decimals: 1
+    device_class: voltage
+    state_class: measurement
+    timeout: ${d0_timeout}
+    value_regex: ${re_spannung}
+  - platform: obis_d0
+    id: u_l3
+    name: "Spannung L3"
+    obis_d0_id: d0_zaehler
+    obis_code: "${obis_u3}"
+    unit_of_measurement: V
+    accuracy_decimals: 1
+    device_class: voltage
+    state_class: measurement
+    timeout: ${d0_timeout}
+    value_regex: ${re_spannung}
+  - platform: obis_d0
+    id: netz_f
+    name: "Netzfrequenz"
+    obis_d0_id: d0_zaehler
+    obis_code: "${obis_f}"
+    unit_of_measurement: Hz
+    accuracy_decimals: 2
+    device_class: frequency
+    state_class: measurement
+    timeout: ${d0_timeout}
+    value_regex: ${re_frequenz}

@@ -1,0 +1,60 @@
+# =====================================================================
+#  esphome-stromzaehler – Stromzähler mit IR-Lesekopf (SML und D0/OBIS) mit ESPHome auslesen
+#  https://github.com/2nice4u/esphome-stromzaehler
+# =====================================================================
+#
+#  Nur diese Datei anpassen:
+#   1. Name des Geräts (unten bei substitutions)
+#   2. Board wählen          -> genau eine Zeile "board:" aktiv lassen
+#   3. Zähler wählen         -> genau eine Zeile "zaehler:" aktiv lassen
+#                               (Standard "universal": Zähler erst im Dashboard wählen)
+#   4. Extras an/aus         -> Dashboard, Ortsnetz-Auslastung
+#   5. secrets.yaml anlegen  (Vorlage: secrets.yaml.example)
+#
+#  Welcher Zähler? Steht vorne auf dem Zähler (Hersteller + Typ).
+#  SML oder D0? Siehe README, Abschnitt "Zähler".
+# =====================================================================
+
+substitutions:
+  name: stromzaehler           # Gerätename im Netz (klein, Ziffern, -)
+  friendly_name: Stromzähler   # Anzeigename in Home Assistant
+
+packages:
+  # ---- 2. Board (genau eins) ----
+  # board: !include boards/esp32dev.yaml        # ESP32-DevKit, WLAN       Lesekopf an GPIO16/17
+  # board: !include boards/d1-mini-esp32.yaml   # Wemos D1 mini ESP32, WLAN  Lesekopf an IO16/IO17
+  # board: !include boards/esp32-c3.yaml        # ESP32-C3 (Super Mini), WLAN Lesekopf an GPIO20/21
+  board: !include boards/wt32-eth01.yaml        # WT32-ETH01, Netzwerkkabel   Lesekopf an GPIO3/1
+
+  # ---- 3. Zähler (genau einer) ----
+  # Universal: Zähler später im Dashboard auswählen oder automatisch erkennen lassen (68 Einträge)
+  zaehler: !include zaehler/universal.yaml
+  # Oder fest einstellen –
+  # SML (binär, 9600 8N1) – Werte werden automatisch richtig skaliert
+  # zaehler: !include zaehler/sml/logarex-lk13be.yaml
+  # zaehler: !include zaehler/sml/apator-norax-lepus.yaml
+  # zaehler: !include zaehler/sml/dzg-dws74.yaml
+  # zaehler: !include zaehler/sml/dzg-dws76.yaml
+  # zaehler: !include zaehler/sml/easymeter-q3a-q3b.yaml
+  # zaehler: !include zaehler/sml/ebz-dd3-sml.yaml
+  # zaehler: !include zaehler/sml/efr-sgm.yaml
+  # zaehler: !include zaehler/sml/emh-ehz.yaml
+  # zaehler: !include zaehler/sml/emh-mme40.yaml
+  # zaehler: !include zaehler/sml/holley-dtz541.yaml
+  # zaehler: !include zaehler/sml/iskra-mt175.yaml
+  # zaehler: !include zaehler/sml/iskra-mt631-681-691.yaml
+  # zaehler: !include zaehler/sml/landis-gyr-e220-e320.yaml
+  # zaehler: !include zaehler/sml/allgemein.yaml          # anderer SML-Zähler
+  # D0 (Klartext IEC 62056-21, meist 7E1)
+  # zaehler: !include zaehler/d0/ebz-dd3-d0.yaml
+  # zaehler: !include zaehler/d0/logarex-lk11-lk13-d0.yaml
+  # zaehler: !include zaehler/d0/easymeter-q3d.yaml
+  # zaehler: !include zaehler/d0/iskra-mt174.yaml
+  # zaehler: !include zaehler/d0/itron-ace3000.yaml
+
+  # ---- Grundfunktionen (immer aktiv lassen) ----
+  basis: !include pakete/basis.yaml
+
+  # ---- 4. Extras ----
+  dashboard: !include pakete/dashboard.yaml     # eigenes Web-Dashboard unter http://<gerät>/
+  # ortsnetz: !include pakete/ortsnetz.yaml     # Spannung an ortsnetz-auslastung.de senden

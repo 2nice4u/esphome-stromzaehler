@@ -1,0 +1,8 @@
+# Zähler: EasyMeter Q3A / Q3B / Q1A, Apator APOX+ (SML)
+# Sendet ohne PIN. Q3B liefert bei manchen Ausführungen auch Werte je Phase. Ungetestet.
+
+substitutions:
+  zaehler_modell: "EasyMeter Q3A"
+
+packages:
+  sml: !include _basis.yaml

@@ -1,0 +1,9 @@
+# Zähler: beliebiger anderer SML-Zähler (9600 8N1)
+# Modellname oben anpassen (wird an ortsnetz-auslastung.de gemeldet, falls aktiv).
+# Welche Werte kommen, zeigt das Log mit level: DEBUG.
+
+substitutions:
+  zaehler_modell: "SML-Zähler"
+
+packages:
+  sml: !include _basis.yaml

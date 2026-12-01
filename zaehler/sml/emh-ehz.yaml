@@ -1,0 +1,9 @@
+# Zähler: EMH eHZ Generation K, eHZM, ED300L, ED300S, eBZD (SML)
+# Für alle Werte InF mit PIN freischalten. Ältere Geräte liefern teils 1.7.0/2.7.0 statt 16.7.0 –
+# wird automatisch verrechnet. Ungetestet.
+
+substitutions:
+  zaehler_modell: "EMH eHZ"
+
+packages:
+  sml: !include _basis.yaml

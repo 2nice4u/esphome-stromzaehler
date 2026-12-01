@@ -1,0 +1,278 @@
+# ESPHome: Stromzähler
+
+**Universal-Firmware für Stromzähler mit IR-Lesekopf: SML und D0 (OBIS), Web-Dashboard, Ortsnetz-Auslastung.**
+
+Stromzähler mit optischer Schnittstelle (SML oder D0) mit einem ESP32 und ESPHome auslesen – mit eigenem
+Web-Dashboard direkt auf dem ESP und optionaler Teilnahme an
+[ortsnetz-auslastung.de](https://www.ortsnetz-auslastung.de/).
+
+![Dashboard hell](docs/dashboard-hell.png)
+
+- **Universal-Firmware:** einmal flashen, den Zähler danach im Dashboard aus einer Liste mit 63 Modellen wählen –
+  oder automatisch erkennen lassen. SML und D0 (auch Zähler, die angefragt werden müssen).
+- **Oder fest einstellen:** In `stromzaehler.yaml` je eine Zeile für Board und Zähler aktivieren.
+- **SML ohne Umrechnungsfaktoren:** Skalierfaktor und Einheit werden aus dem Telegramm gelesen und eingerechnet.
+  Die Werte stimmen bei jedem SML-Zähler, ohne `multiply: 0.0001` & Co.
+- **Web-Dashboard auf dem ESP:** läuft offline, hell/dunkel automatisch, für Handy und PC. Energiefluss je Phase,
+  Phasen mit Leistung und Spannung, Zählerstände, Tageswerte und die letzten 7 Tage. Karten ohne Daten blenden sich aus.
+- **Home Assistant:** alle Werte per API, Zählerstände direkt fürs Energie-Dashboard.
+- **Ortsnetz-Auslastung (optional):** Netzspannung an ortsnetz-auslastung.de senden. Ampel, Speicherempfehlung,
+  Spannungsstatistik und alle Einstellungen direkt im Dashboard – ohne Neustart.
+
+## Was du brauchst
+
+- einen ESP32 (siehe Boards) und einen IR-Lesekopf mit TTL-Ausgang für 3,3 V (z. B. „Hichi“ oder ähnliche)
+- [ESPHome](https://esphome.io/) 2026.11 oder neuer (ESPHome-Dashboard in Home Assistant oder `pip install esphome`)
+
+### Boards
+
+| Board | Datei | Netzwerk | Lesekopf TX → | Lesekopf RX → |
+|---|---|---|---|---|
+| ESP32-DevKit | `boards/esp32dev.yaml` | WLAN | GPIO16 | GPIO17 |
+| Wemos D1 mini ESP32 | `boards/d1-mini-esp32.yaml` | WLAN | IO16 | IO17 |
+| ESP32-C3 (z. B. Super Mini) | `boards/esp32-c3.yaml` | WLAN | GPIO20 | GPIO21 |
+| WT32-ETH01 | `boards/wt32-eth01.yaml` | Kabel | GPIO3 (RX0) | GPIO1 (TX0) |
+
+Dazu VCC an 3V3 und GND an GND. Die RX-Leitung des Lesekopfs braucht man nur bei Zählern, die angefragt werden
+müssen (Iskra MT174, Itron ACE3000) und für die Init-Sequenz beim LK13BE.
+
+WT32-ETH01: GPIO3/GPIO1 sind auch die Flash-Pins. Zum Flashen per USB-Seriell-Adapter den Lesekopf abziehen,
+danach gehen Updates übers Netz.
+
+## Zähler
+
+Hersteller und Typ stehen vorne auf dem Zähler. Viele Modelle senden ab Werk nur Zählerstände und Gesamtleistung.
+Für Spannung, Frequenz und Werte je Phase braucht man die **PIN vom Messstellenbetreiber**: damit am Zähler
+„InF“ auf „On“ stellen (und „PIN“ auf „OFF“, dann bleibt es so).
+
+### Universal (Standard)
+
+`zaehler: !include zaehler/universal.yaml` – der Zähler wird nach dem Flashen im Dashboard (Karte **Zähler**)
+oder in Home Assistant (Eintrag **Zähler**) ausgewählt. Gilt sofort, ohne neues Flashen.
+
+- **Automatisch erkennen** (Voreinstellung): probiert nacheinander SML, D0 (sendet selbst), D0 auf Anfrage mit
+  Baudwechsel und D0 auf Anfrage mit 300 Baud, bis gültige Daten kommen. Bleiben die Daten 2 Minuten aus,
+  beginnt die Suche von vorn. Bis ein Zähler mit Anfrage gefunden ist, kann es gut 2 Minuten dauern.
+- **Modell wählen:** stellt die Schnittstelle direkt passend ein und übernimmt den Modellnamen für
+  ortsnetz-auslastung.de.
+- **SML:** CRC-geprüft, Skalierfaktor und Einheit aus dem Telegramm – stimmt bei jedem SML-Zähler.
+- **D0:** Anfrage nach IEC 62056-21 (`/?!`, Quittung, Wechsel auf die vom Zähler angebotene Baudrate).
+  Statt fester Prüfmuster gilt: Jeder Wert muss eine gültige Zahl mit passender Einheit sein und dasselbe
+  Zahlenformat wie zuvor haben (fehlen durch einen Übertragungsfehler Zeichen, wird er verworfen);
+  Zählerstände dürfen nicht rückwärts laufen. Vortageswerte (`*96` …) werden ignoriert.
+
+Der Leser steckt in `zaehler/universal.h` (reines C++, mit `tests/` auch ohne ESP prüfbar).
+
+### Unterstützte Zähler
+
+Alle Einträge stehen in der Auswahlliste der Universal-Firmware. Die Liste stammt aus der
+[Smart-Meter-Doku von Tasmota](https://tasmota.github.io/docs/Smart-Meter-Interface/) und
+[esphome_obis_d0](https://github.com/mampfes/esphome_obis_d0). **Getestet** ist bisher nur das Referenzgerät
+Logarex LK13BE; die übrigen sprechen dieselben Protokolle mit den üblichen OBIS-Codes, wurden mit diesem
+Projekt aber noch nicht am echten Zähler geprüft. Rückmeldungen gern als Issue (siehe „Neuen Zähler melden“).
+
+| Zähler | Protokoll | festes Profil |
+|---|---|---|
+| Apator 12EC3 / 12EC3G | D0 auf Anfrage (300 Baud) | – |
+| Apator APOX+ | SML (9600 8N1) | – |
+| Apator Lepus 3.060 | SML (9600 8N1) | – |
+| Apator Norax 1D+ | SML (9600 8N1) | – |
+| Apator Norax 3D | SML (9600 8N1) | `sml/apator-norax-lepus.yaml` |
+| Apator Norax 3D+ | SML (9600 8N1) | – |
+| Apator Picus eHZ.060 | SML (9600 8N1) | – |
+| Digimeto GS303 | SML (9600 8N1) | – |
+| DZG DWS7410 / DVS7420 | SML (9600 8N1) | `sml/dzg-dws74.yaml` |
+| DZG DWS7412 | SML (9600 8N1) | – |
+| DZG DWS76 | SML (9600 8N1) | `sml/dzg-dws76.yaml` |
+| DZG DWSB12.2 | SML (9600 8N1) | – |
+| DZG DWZE12.2 (DVZE) | SML (9600 8N1) | – |
+| EasyMeter M60 | SML (9600 8N1) | – |
+| EasyMeter Q1A | SML (9600 8N1) | – |
+| EasyMeter Q1D | D0, sendet selbst (9600 7E1) | – |
+| EasyMeter Q3A | SML (9600 8N1) | `sml/easymeter-q3a-q3b.yaml` |
+| EasyMeter Q3B | SML (9600 8N1) | – |
+| EasyMeter Q3D | D0, sendet selbst (9600 7E1) | `d0/easymeter-q3d.yaml` |
+| eBZ DD3 OD/ODZ1 | D0, sendet selbst (9600 7E1) | `d0/ebz-dd3-d0.yaml` |
+| eBZ DD3 SMZ1 | SML (9600 8N1) | `sml/ebz-dd3-sml.yaml` |
+| eBZ MD3 | SML (9600 8N1) | – |
+| EFR SGM-C2/C4/C8/D4 | SML (9600 8N1) | `sml/efr-sgm.yaml` |
+| EFR SGM-D4A920N | SML (9600 8N1) | – |
+| EFR SGM-DD-4A92T | SML (9600 8N1) | – |
+| eHZB | SML (9600 8N1) | – |
+| Elster AS1440 | D0 auf Anfrage (300 Baud → schneller) | – |
+| Elster AS2020 | SML (9600 8N1) | – |
+| Elster T510 | D0 auf Anfrage (300 Baud → schneller) | – |
+| EMH eBZD | SML (9600 8N1) | – |
+| EMH ED300L | SML (9600 8N1) | – |
+| EMH ED300S | SML (9600 8N1) | – |
+| EMH eHZ Generation K | SML (9600 8N1) | `sml/emh-ehz.yaml` |
+| EMH eHZM | SML (9600 8N1) | – |
+| EMH LZQJ-XC | D0 auf Anfrage (300 Baud) | – |
+| EMH mMe4.0 | SML (9600 8N1) | `sml/emh-mme40.yaml` |
+| Hager EHZ161 / EHZ361 | D0, sendet selbst (9600 7E1) | – |
+| Hager EHZ363 | SML (9600 8N1) | – |
+| Holley DTZ541 | SML (9600 8N1) | `sml/holley-dtz541.yaml` |
+| Holley DTZ541-ZDBA | SML (9600 8N1) | – |
+| Holley EHZ541-BE | SML (9600 8N1) | – |
+| Iskra MT174 | D0 auf Anfrage (300 Baud) | `d0/iskra-mt174.yaml` |
+| Iskra MT175 | SML (9600 8N1) | `sml/iskra-mt175.yaml` |
+| Iskra MT631 | SML (9600 8N1) | – |
+| Iskra MT681 | SML (9600 8N1) | `sml/iskra-mt631-681-691.yaml` |
+| Iskra MT691 | SML (9600 8N1) | – |
+| Itron (SML) | SML (9600 8N1) | – |
+| Itron ACE3000 Typ 260 | D0 auf Anfrage (300 Baud) | `d0/itron-ace3000.yaml` |
+| KAIFA MB310H4BDE | SML (9600 8N1) | – |
+| Landis+Gyr E220 | SML (9600 8N1) | – |
+| Landis+Gyr E320 | SML (9600 8N1) | `sml/landis-gyr-e220-e320.yaml` |
+| Landis+Gyr E350 | D0 auf Anfrage (300 Baud → schneller) | – |
+| Landis+Gyr E650 | D0 auf Anfrage (300 Baud → schneller) | – |
+| Landis+Gyr ZMB120 | D0 auf Anfrage (300 Baud) | – |
+| Landis+Gyr ZMR120 | D0 auf Anfrage (300 Baud → schneller) | – |
+| Logarex LK11 / LK13BE (D0) | D0, sendet selbst (9600 7E1) | `d0/logarex-lk11-lk13-d0.yaml` |
+| Logarex LK11BL | D0 auf Anfrage (300 Baud) | – |
+| Logarex LK13BE | SML (9600 8N1) | `sml/logarex-lk13be.yaml` |
+| MetCom MCS301 | D0 auf Anfrage (300 Baud) | – |
+| PAFAL 20EC3gr | D0 auf Anfrage (300 Baud) | – |
+| Siemens TD-3511 | D0 auf Anfrage (300 Baud) | – |
+| ZPA GH302 | SML (9600 8N1) | – |
+| ZPA GH305 | SML (9600 8N1) | – |
+
+Dazu „anderer SML-Zähler“ und „anderer D0-Zähler“ (sendet selbst / Anfrage 300 Baud / Anfrage schnell).
+
+**SML oder D0?** Steht auf dem Typenschild „SML“ oder beim eBZ „SM“, ist es SML; „OD“ oder „IEC 62056-21“
+bedeutet D0. Im Zweifel: „Automatisch erkennen“.
+
+**Nicht enthalten** (andere Schnittstelle als der IR-Lesekopf): Modbus-Zähler (SDM630, DDS238 …), M-Bus,
+Wärmemengenzähler, verschlüsselte Zähler (Siemens IM-350, Landis+Gyr E450 – dafür gibt es in ESPHome
+`dlms_meter`) und P1-Zähler (ESPHome `dsmr`).
+
+### Feste Profile
+
+Wer den Zähler fest einstellen will, aktiviert in `stromzaehler.yaml` statt `universal.yaml` eine Datei aus
+`zaehler/sml/` oder `zaehler/d0/` (Spalte „festes Profil“; `zaehler/sml/allgemein.yaml` passt für jeden
+SML-Zähler). Die festen D0-Profile nutzen die externe Komponente
+[mampfes/esphome_obis_d0](https://github.com/mampfes/esphome_obis_d0) mit Prüfmustern je Modell.
+
+## Schnellstart
+
+1. Repo herunterladen (grüner Knopf „Code“ → „Download ZIP“) oder `git clone`.
+2. `secrets.yaml.example` nach `secrets.yaml` kopieren und ausfüllen.
+3. In `stromzaehler.yaml` Gerätenamen und Board wählen (genau eine Zeile ohne `#`). Der Zähler bleibt auf
+   `universal.yaml`.
+4. Flashen: beim ersten Mal per USB, z. B. `esphome run stromzaehler.yaml`, danach übers Netz.
+5. Im Browser `http://stromzaehler.local/` öffnen (bzw. die IP-Adresse). In der Karte **Zähler** den eigenen
+   Zähler wählen oder bei „Automatisch erkennen“ lassen.
+
+Im ESPHome-Dashboard von Home Assistant: den ganzen Ordner in `/config/esphome/` legen. Die Datei
+`stromzaehler.yaml` erscheint dann als Gerät.
+
+## Dashboard
+
+<img src="docs/dashboard-dunkel.png" width="68%"> <img src="docs/dashboard-handy.png" width="28%">
+
+- **Energiefluss:** Ein Draht je Phase. Die Punkte laufen bei Bezug zum Haus, bei Einspeisung zum Netz; das
+  Tempo steigt mit der Leistung. Ohne Werte je Phase teilen sich alle drei die Gesamtleistung.
+- **Phasen:** Tacho mit der Leistung (Vollausschlag 1,5 kW), darunter die Spannung (grün ±5 %, orange ±10 %,
+  rot darüber). Ein Solar-Symbol zeigt Phasen, die gerade einspeisen.
+- **Letzte 7 Tage:** Bezug und Einspeisung je Tag, die Werte stehen an den Balken. Liegt nur im RAM
+  (nach Neustart leer, siehe `pakete/basis.yaml`).
+- **Zähler** (nur Universal): Auswahl des Zählers, Status (Protokoll, Telegramme, Fehler, verworfene Werte)
+  und die Rohdaten des letzten Telegramms mit „Kopieren“ – für Rückmeldungen.
+- **Lupe:** oben rechts vergrößern/verkleinern, „Auto“ passt sich der Bildschirmbreite an.
+- **ESPHome:** Link zur Standardansicht (`/?esphome`) mit allen Einträgen, Logs und Firmware-Upload.
+  Die lädt ihre Oberfläche aus dem Internet; das eigene Dashboard läuft komplett offline.
+
+Wer das Dashboard nicht will: in `stromzaehler.yaml` die Zeile `dashboard:` auskommentieren.
+
+## Ortsnetz-Auslastung
+
+In `stromzaehler.yaml` die Zeile `ortsnetz:` aktivieren und neu flashen. Komponente und Details:
+[esphome-ortsnetz-auslastung](https://github.com/2nice4u/esphome-ortsnetz-auslastung).
+
+Danach im Dashboard in der Karte **Ortsnetz-Einstellungen** Standort eintragen, Sensoren prüfen und
+„Senden“ einschalten. Alles gilt sofort und bleibt gespeichert, ein Neustart ist nicht nötig. Senden ist ab Werk aus.
+
+Die Karte **Ortsnetz** zeigt die Ampel je Phase, die Speicherempfehlung, den Sendestatus und – wenn „Statistik
+mitsenden“ an ist – Min, Mittel und Max der Spannung im letzten Sendeintervall.
+
+Das Gerät braucht dafür Zugang zu `www.ortsnetz-auslastung.de` per HTTPS (Port 443).
+
+**Passwort:** Die Einstellungen kann jeder im Netz ändern, der das Dashboard öffnen kann. Wer das nicht will,
+aktiviert in `pakete/basis.yaml` bei `web_server` den Block `auth:` und trägt `web_user`/`web_password` in
+die `secrets.yaml` ein.
+
+## Einträge in Home Assistant
+
+| Eintrag | Bedeutung |
+|---|---|
+| Bezug gesamt / Einspeisung gesamt | Zählerstände in kWh (fürs Energie-Dashboard) |
+| Leistung gesamt | W, positiv = Bezug, negativ = Einspeisung |
+| Leistung L1–L3, Spannung L1–L3, Netzfrequenz | soweit der Zähler sie liefert |
+| Bezug heute / Einspeisung heute | seit 0:00 bzw. seit dem Start |
+| Zählerdaten Alter | Sekunden seit den letzten Zählerdaten (Diagnose) |
+| Zähler | Auswahl des Zählers (nur Universal) |
+| Zähler-Status | Protokoll, Anzahl Telegramme, Fehler, verworfene Werte (nur Universal) |
+| Zählermodell, Projektversion, Laufzeit, WLAN-Signal | Diagnose |
+| Neustart, Neustart (Safe Mode) | Knöpfe |
+
+## Fehlersuche
+
+- **Gar keine Werte:** Lesekopf richtig herum aufgesetzt (Kabel meist nach unten)? TX/RX vertauscht? Richtiges
+  Zählerprofil (SML/D0)? Im Log mit `level: DEBUG` (in der Board-Datei) sieht man jedes empfangene Telegramm.
+- **Nur Zählerstände und Gesamtleistung:** Zähler noch nicht mit PIN freigeschaltet (InF).
+- **„Checksum error in received SML data“:** Lesekopf sitzt schief oder Fremdlicht – Lesekopf neu ausrichten.
+- **Universal: „noch kein gültiges Telegramm (0 Bytes empfangen)“:** Es kommt gar nichts an – Lesekopf,
+  Verdrahtung, Stromversorgung prüfen. Bytes, aber kein Telegramm: anderes Protokoll wählen bzw.
+  „Automatisch erkennen“ laufen lassen.
+- **Universal: „Werte verworfen“ steigt ständig:** Rohdaten ansehen – meist sitzt der Lesekopf schief
+  (Übertragungsfehler) oder der Zähler hat ein ungewöhnliches Format. Bitte melden (siehe unten).
+- **Feste D0-Profile: Werte fehlen trotz Telegramm im Log:** Das Prüfmuster passt nicht zur Auflösung des
+  Zählers (Warnung `value regex doesn't match`). In der Zählerdatei `re_energie` usw. anpassen oder die Zeile
+  löschen (dann gilt das allgemeine Muster).
+- **Dashboard leer:** Seite neu laden. Unter `/?esphome` prüfen, ob die Werte am ESP ankommen.
+
+## Neuen Zähler melden
+
+Funktioniert ein Zähler (oder nicht)? Bitte ein [Issue](https://github.com/2nice4u/esphome-stromzaehler/issues)
+mit diesen Angaben:
+
+1. Hersteller und genaue Typbezeichnung vom Typenschild (z. B. „eBZ DD3 2R06 ODZ1“), ob mit PIN freigeschaltet
+2. Board und welche Zähler-Auswahl bzw. welches Profil
+3. **Universal:** im Dashboard in der Karte **Zähler** „Rohdaten“ aufklappen → **Kopieren** und einfügen
+   (enthält Auswahl, Status und das letzte Telegramm)
+4. **Feste Profile:** in der Board-Datei `logger: level: DEBUG` setzen und 20–30 Zeilen Log einfügen
+   (`esphome logs stromzaehler.yaml`); bei D0 die Zeilen `OBIS info: …`, bei SML `OBIS info:` mit den Hex-Werten
+5. Was angezeigt wird und was der Zähler im Display zeigt (Zählerstand, Leistung)
+
+Zählernummern oder Seriennummern im Telegramm (`0.0.0`, `96.1.0`) vor dem Einfügen gern unkenntlich machen.
+
+## Aufbau
+
+```
+stromzaehler.yaml        ← nur diese Datei anpassen
+secrets.yaml.example    ← Vorlage für secrets.yaml
+boards/                 ← Netzwerk, UART-Pins, Logger je Board
+zaehler/universal.yaml  ← Universal-Firmware (Zählerauswahl zur Laufzeit)
+zaehler/universal.h     ← Leser für SML und D0 (reines C++)
+zaehler/_sensoren.yaml  ← gemeinsame Sensoren
+zaehler/sml/            ← feste SML-Profile (+ _basis.yaml mit der Auswertung)
+zaehler/d0/             ← feste D0-Profile (+ _basis.yaml)
+tests/                  ← Test des Lesers ohne ESP
+pakete/basis.yaml       ← API, OTA, Web-Server, Zeit, Tageswerte, 7-Tage-Verlauf, Diagnose
+pakete/dashboard.yaml   ← bindet dashboard/stromzaehler-dashboard.js ein
+pakete/ortsnetz.yaml    ← Ortsnetz-Auslastung
+```
+
+Alle Zählerprofile liefern dieselben Sensor-IDs (`bezug_gesamt`, `einsp_gesamt`, `leistung_gesamt`,
+`p_l1`–`p_l3`, `u_l1`–`u_l3`, `netz_f`). Eigene Erweiterungen können sich darauf verlassen.
+
+## Entwicklung
+
+```bash
+cd tests && python3 sml_testtelegramm.py && g++ -std=c++17 -Wall test_universal.cpp -o /tmp/t && /tmp/t
+```
+
+Prüft den Universal-Leser mit SML-, eBZ-, EasyMeter-Q3D-, Logarex- und Anfrage-Telegrammen (inkl.
+Baudwechsel, verstümmelten Werten und automatischer Erkennung).
+
+Lizenz: MIT

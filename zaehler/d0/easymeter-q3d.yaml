@@ -1,0 +1,13 @@
+# Zähler: EasyMeter Q3D / Q3DA1024 (D0-Klartext, 9600 7E1, sendet alle 2 s)
+# Liefert Zählerstände und Leistung (gesamt + je Phase), keine Spannung/Frequenz.
+# Zweirichtungszähler senden die Leistung teils als 1-0:1.7.255 – dann unten anpassen. Ungetestet.
+
+substitutions:
+  zaehler_modell: "EasyMeter Q3D"
+  obis_leistung: "1-0:1.7.0*255"     # oder "1-0:1.7.255*255"
+  obis_p1: "1-0:21.7.0*255"          # oder "1-0:21.7.255*255"
+  obis_p2: "1-0:41.7.0*255"
+  obis_p3: "1-0:61.7.0*255"
+
+packages:
+  d0: !include _basis.yaml

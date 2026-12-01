@@ -1,0 +1,8 @@
+# Zähler: DZG DWS76 (SML)
+# Für alle Werte InF mit PIN freischalten. Ungetestet.
+
+substitutions:
+  zaehler_modell: "DZG DWS76"
+
+packages:
+  sml: !include _basis.yaml

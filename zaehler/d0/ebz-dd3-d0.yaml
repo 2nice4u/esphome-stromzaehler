@@ -1,0 +1,13 @@
+# Zähler: eBZ DD3 ... OD / ODZ1 (D0-Klartext, 9600 7E1)
+# Steht SM/SMZ1 auf dem Zähler, ist es die SML-Variante: zaehler/sml/ebz-dd3-sml.yaml.
+# Info-Schnittstelle (vorne): Spannung erst nach PIN-Eingabe, nach Stromausfall erneut nötig.
+# MSB-Schnittstelle (oben): alle Werte in voller Auflösung. Ungetestet.
+
+substitutions:
+  zaehler_modell: "eBZ DD3"
+  re_energie: '\d{6}\.\d{3,8}\*kWh'
+  re_leistung: '-?\d{5,6}\.\d{2}\*W'
+  re_spannung: '\d{3}\.\d\*V'
+
+packages:
+  d0: !include _basis.yaml

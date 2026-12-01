@@ -1,0 +1,8 @@
+# Zähler: EFR SGM-C2 / C4 / C8 / D4 (SML)
+# Für alle Werte InF mit PIN freischalten. Ungetestet.
+
+substitutions:
+  zaehler_modell: "EFR SGM-C4"
+
+packages:
+  sml: !include _basis.yaml

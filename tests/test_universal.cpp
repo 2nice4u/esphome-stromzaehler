@@ -1,0 +1,108 @@
+// Test des Universal-Lesers (ohne ESPHome):
+//   cd tests && python3 sml_testtelegramm.py && g++ -std=c++17 -Wall test_universal.cpp -o /tmp/t && /tmp/t
+#include "../zaehler/universal.h"
+#include <cassert>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+using namespace zu;
+static int fails = 0;
+#define CHECK(c) do { if (!(c)) { std::cout << "FEHLER Zeile " << __LINE__ << ": " #c "\n"; fails++; } } while (0)
+static bool near(double a, double b, double e = 0.01) { return std::fabs(a - b) < e; }
+static int feed(Leser &L, const std::string &s, uint32_t &t) { int n = 0; for (unsigned char c : s) { if (L.byte(c, t)) n++; } return n; }
+
+int main() {
+  std::ifstream f("sml.bin", std::ios::binary);
+  std::string sml((std::istreambuf_iterator<char>(f)), {});
+  uint32_t t = 1000;
+  // 1) SML
+  { Leser L; L.waehlen("Logarex LK13BE · SML"); L.tick(t);
+    CHECK(L.aktiv() == SML && L.uart.baud == 9600 && L.uart.bits == 8 && L.lk13_init && L.modell == "Logarex LK13BE");
+    CHECK(feed(L, sml, t) == 1);
+    auto &w = L.werte();
+    CHECK(near(w.v[BEZUG], 8412.6789, 1e-4)); CHECK(near(w.v[EINSP], 1903.2345, 1e-4));
+    CHECK(near(w.v[LEISTUNG], 1472)); CHECK(near(w.v[P2], -180)); CHECK(near(w.v[U1], 232.1)); CHECK(near(w.v[FREQ], 50.0));
+    std::string bad = sml; bad[40] ^= 0x55;
+    CHECK(feed(L, bad, t) == 0 && L.fehler == 1);
+    std::cout << L.roh.substr(0, 120) << "...\n" << L.status(t) << "\n"; }
+  // 2) D0 sendet selbst (eBZ DD3 OD)
+  std::string ebz = "/EBZ5DD32R06ETA_107\r\n\r\n1-0:0.0.0*255(1EBZ0100123456)\r\n1-0:1.8.0*255(008412.67890123*kWh)\r\n"
+    "1-0:2.8.0*255(001903.23450000*kWh)\r\n1-0:16.7.0*255(-000350.25*W)\r\n1-0:36.7.0*255(000412.10*W)\r\n"
+    "1-0:32.7.0*255(232.1*V)\r\n1-0:52.7.0*255(229.4*V)\r\n1-0:72.7.0*255(236.8*V)\r\n1-0:96.5.0*255(001C0104)\r\n!\r\n";
+  { Leser L; L.waehlen("eBZ DD3 OD · D0"); L.tick(t);
+    CHECK(L.aktiv() == D0_PUSH && L.uart.bits == 7 && L.uart.parity_even);
+    CHECK(feed(L, ebz, t) == 1);
+    auto w = L.werte();
+    CHECK(near(w.v[BEZUG], 8412.6789, 1e-4)); CHECK(near(w.v[LEISTUNG], -350.25)); CHECK(near(w.v[U3], 236.8)); CHECK(!w.da[FREQ]);
+    // verstümmelt: eine Ziffer fehlt im Zählerstand -> verworfen, Rest gültig
+    std::string b = ebz; size_t p = b.find("008412.67890123"); b.erase(p + 3, 1);
+    CHECK(feed(L, b, t) == 1);
+    w = L.werte(); CHECK(!w.da[BEZUG] && w.da[EINSP] && L.verworfen == 1);
+    // Einheit verstümmelt
+    b = ebz; p = b.find("*kWh"); b.replace(p, 4, "*kXh");
+    feed(L, b, t); CHECK(!L.werte().da[BEZUG] && L.verworfen == 2);
+    // Zählerstand rückwärts -> verworfen
+    b = ebz; p = b.find("008412.67890123"); b.replace(p, 15, "008411.67890123");
+    feed(L, b, t); CHECK(!L.werte().da[BEZUG] && L.verworfen == 3);
+    // ETX + BCC nach "!" darf das nächste Telegramm nicht stören
+    std::string e2 = ebz; e2.pop_back(); e2.pop_back(); e2 += "\x03" "Q";
+    CHECK(feed(L, e2 + ebz, t) == 2); }
+  // 3) EasyMeter Q3D: 1.7.255 saldiert, Phasen 21/41/61
+  { Leser L; L.waehlen("EasyMeter Q3D · D0"); L.tick(t);
+    std::string q = "/ESY5Q3DA1024 V3.03\r\n\r\n1-0:0.0.0*255(1ESY1160123456)\r\n1-0:1.8.0*255(00008412.6789103*kWh)\r\n"
+      "1-0:2.8.0*255(00001903.2345678*kWh)\r\n1-0:21.7.255*255(-000120.23*W)\r\n1-0:41.7.255*255(000050.10*W)\r\n"
+      "1-0:61.7.255*255(000020.00*W)\r\n1-0:1.7.255*255(-000050.13*W)\r\n!\r\n";
+    CHECK(feed(L, q, t) == 1);
+    auto w = L.werte(); CHECK(near(w.v[LEISTUNG], -50.13)); CHECK(near(w.v[P1], -120.23)); CHECK(near(w.v[BEZUG], 8412.6789, 1e-3)); }
+  // 4) Logarex mit Vortageswerten (*96..*99) und kurzer Schreibweise
+  { Leser L; L.waehlen("Logarex LK13BE (D0) · D0"); L.tick(t);
+    std::string lg = "/LOG5LK13BE803039\r\n1-0:1.8.0*255(001234.5678*kWh)\r\n1-0:1.8.0*96(00012.3*kWh)\r\n1-0:1.8.0*97(00099.9*kWh)\r\n"
+      "1-0:16.7.0*255(000412*W)\r\n!\r\n";
+    CHECK(feed(L, lg, t) == 1); CHECK(near(L.werte().v[BEZUG], 1234.5678, 1e-4)); CHECK(near(L.werte().v[LEISTUNG], 412)); }
+  // 5) D0 Anfrage mit Baudwechsel (Mode C), Tarife statt 1.8.0
+  { Leser L; L.waehlen("Elster AS1440 · D0 Anfrage"); L.tick(t);
+    CHECK(L.aktiv() == D0_SCHNELL && L.uart.baud == 300);
+    L.uart_neu = false; t += 2000; L.tick(t);
+    CHECK(L.ausgabe == "/?!\r\n"); L.ausgabe.clear();
+    t += 300; feed(L, "/ELS5AS1440-0001\r\n", t);
+    CHECK(L.ausgabe == std::string("\x06" "050\r\n")); L.ausgabe.clear();
+    t += 100; L.tick(t); CHECK(L.uart.baud == 300);
+    t += 400; L.tick(t); CHECK(L.uart.baud == 9600 && L.uart_neu); L.uart_neu = false;
+    std::string d = "\x02" "1.8.1(012345.678*kWh)\r\n1.8.2(000100.000*kWh)\r\n2.8.0(000555.500*kWh)\r\n1.7.0(01.234*kW)\r\n2.7.0(00.000*kW)\r\n32.7.0(231.0*V)\r\n!\r\n\x03" "X";
+    CHECK(feed(L, d, t) == 1);
+    auto w = L.werte(); CHECK(near(w.v[BEZUG], 12445.678, 1e-3)); CHECK(near(w.v[EINSP], 555.5)); CHECK(near(w.v[LEISTUNG], 1234)); CHECK(near(w.v[U1], 231.0));
+    t += 300; L.tick(t); CHECK(L.uart.baud == 300);
+    t += 1000; L.tick(t); CHECK(L.ausgabe.empty());               // nächste Abfrage erst nach abfrage_ms
+    t += 60000; L.tick(t); CHECK(L.ausgabe == "/?!\r\n"); }
+  // 6) D0 Anfrage 300 (Iskra MT174): ACK ohne Baudwechsel
+  { Leser L; L.waehlen("Iskra MT174 · D0 Anfrage 300"); L.tick(t);
+    t += 2000; L.tick(t); L.ausgabe.clear();
+    feed(L, "/ISk5MT174-0001\r\n", t); CHECK(L.ausgabe == std::string("\x06" "000\r\n"));
+    t += 1000; L.tick(t); CHECK(L.uart.baud == 300);
+    CHECK(feed(L, "\x02" "1.8.0(0011404.409*kWh)\r\n2.8.0(0015608.962*kWh)\r\n!\r\n\x03" "Y", t) == 1);
+    CHECK(near(L.werte().v[BEZUG], 11404.409)); }
+  // 7) Automatische Erkennung: SML-Zähler wird im ersten Schritt erkannt
+  { Leser L; L.waehlen("Automatisch erkennen"); L.tick(t); CHECK(L.aktiv() == SML && L.modell.empty());
+    CHECK(feed(L, sml, t) == 1); t += 60000; L.tick(t); CHECK(L.aktiv() == SML);
+    std::cout << L.status(t) << "\n"; }
+  // 8) Automatische Erkennung: D0-Zähler (sendet selbst) -> nach 15 s ohne SML auf D0 umschalten
+  { Leser L; L.waehlen("Automatisch erkennen"); L.tick(t);
+    t += 16000; L.tick(t); CHECK(L.aktiv() == D0_PUSH && L.uart_neu);
+    CHECK(feed(L, ebz, t) == 1); t += 30000; L.tick(t); CHECK(L.aktiv() == D0_PUSH);
+    std::cout << L.status(t) << "\n";
+    // kommt 2 min nichts mehr, beginnt die Suche erneut
+    t += 125000; L.tick(t); CHECK(L.aktiv() != D0_PUSH); }
+  // 9) Automatisch: Anfrage-Zähler wird gefunden
+  { Leser L; L.waehlen("Automatisch erkennen"); L.tick(t);
+    t += 16000; L.tick(t); t += 16000; L.tick(t); CHECK(L.aktiv() == D0_SCHNELL);
+    t += 2000; L.ausgabe.clear(); L.tick(t); CHECK(L.ausgabe == "/?!\r\n"); L.ausgabe.clear();
+    feed(L, "/ISk5MT174-0001\r\n", t); t += 500; L.tick(t); CHECK(L.uart.baud == 9600);
+    CHECK(feed(L, "\x02" "1.8.0(0011404.409*kWh)\r\n!\r\n\x03" "Y", t) == 1);
+    t += 40000; L.tick(t); CHECK(L.aktiv() == D0_SCHNELL); }
+  // 10) Start mit großer Uhrzeit (Host/ESP nach langer Laufzeit): erste Phase muss volle 15 s dauern
+  { Leser L; L.waehlen("Automatisch erkennen"); uint32_t big = 4000000000u;
+    L.tick(big); CHECK(L.aktiv() == SML); L.tick(big + 10000); CHECK(L.aktiv() == SML);
+    L.tick(big + 16000); CHECK(L.aktiv() == D0_PUSH); }
+  std::cout << (fails ? "TESTS FEHLGESCHLAGEN: " : "alle Tests ok ") << fails << "\n";
+  return fails != 0;
+}

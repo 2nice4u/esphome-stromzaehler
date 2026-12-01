@@ -1,0 +1,8 @@
+# Zähler: Iskra MT175 (SML)
+# Für alle Werte InF mit PIN freischalten. Ungetestet.
+
+substitutions:
+  zaehler_modell: "Iskra MT175"
+
+packages:
+  sml: !include _basis.yaml

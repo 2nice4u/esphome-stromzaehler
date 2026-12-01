@@ -1,0 +1,8 @@
+# Zähler: Iskra MT631 / MT681 / MT691 (SML)
+# Für alle Werte InF mit PIN freischalten. Ungetestet.
+
+substitutions:
+  zaehler_modell: "Iskra MT681"
+
+packages:
+  sml: !include _basis.yaml

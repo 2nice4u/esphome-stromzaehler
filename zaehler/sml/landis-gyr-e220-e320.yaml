@@ -1,0 +1,8 @@
+# Zähler: Landis+Gyr E220 / E320 (SML)
+# Für alle Werte InF mit PIN freischalten. Ungetestet.
+
+substitutions:
+  zaehler_modell: "Landis+Gyr E320"
+
+packages:
+  sml: !include _basis.yaml

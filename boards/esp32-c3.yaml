@@ -1,0 +1,38 @@
+# Board: ESP32-C3 (z. B. ESP32-C3 Super Mini), Netzwerk über WLAN
+#
+# Verdrahtung Lesekopf:
+#   VCC -> 3V3     GND -> GND
+#   TX  -> GPIO20 (RX)  (ESP empfängt hier die Zählerdaten)
+#   RX  -> GPIO21 (TX)  (nur für Zähler, die angefragt werden müssen)
+#
+# Das Log läuft über die USB-Buchse, die serielle Schnittstelle bleibt frei für den Lesekopf.
+# Super Mini mit schwachem WLAN: output_power unten auf 8.5dB setzen hilft oft.
+
+substitutions:
+  rx_pin: GPIO20
+  tx_pin: GPIO21
+
+esp32:
+  board: esp32-c3-devkitm-1
+  variant: esp32c3
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO      # DEBUG zeigt alle empfangenen OBIS-Codes
+  hardware_uart: USB_SERIAL_JTAG
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  # output_power: 8.5dB
+  ap:
+    password: !secret ap_password
+
+captive_portal:
+
+sensor:
+  - platform: wifi_signal
+    name: "WLAN-Signal"
+    entity_category: diagnostic
+    update_interval: 60s

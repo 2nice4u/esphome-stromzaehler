@@ -1,0 +1,618 @@
+// esphome-stromzaehler – Universal-Leser für Stromzähler mit optischer Schnittstelle
+// https://github.com/2nice4u/esphome-stromzaehler
+//
+// Liest SML (binär) und D0 (Klartext nach IEC 62056-21) über dieselbe Schnittstelle.
+// Die Betriebsart kann zur Laufzeit gewechselt oder automatisch erkannt werden.
+// Reines C++ ohne ESPHome-Abhängigkeit (auch mit g++ allein testbar).
+//
+//   SML:                9600 8N1, Zähler sendet selbst, CRC-geprüft, Skalierfaktor/Einheit aus dem Telegramm
+//   D0 sendet selbst:   9600 7E1, Telegramm endet mit "!"
+//   D0 Anfrage 300:     300 7E1, "/?!" senden, Antwort bleibt bei 300 Baud
+//   D0 Anfrage schnell: 300 7E1, "/?!" senden, dann auf die vom Zähler angebotene Baudrate wechseln
+//
+// D0 hat keine Prüfsumme. Statt fester Prüfmuster je Modell gilt: Jeder Wert muss eine gültige Zahl
+// mit passender Einheit sein und dasselbe Zahlenformat (Stellen vor/nach dem Komma) wie zuvor haben.
+// Bei Übertragungsfehlern fehlen Zeichen – das Format ändert sich und der Wert wird verworfen.
+// Zählerstände dürfen außerdem nicht rückwärts laufen.
+#pragma once
+
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace zu {
+
+enum Feld { BEZUG = 0, EINSP, LEISTUNG, P1, P2, P3, U1, U2, U3, FREQ, FELDER };
+
+enum Modus { AUTO = 0, SML, D0_PUSH, D0_300, D0_SCHNELL };
+
+inline const char *modus_name(Modus m) {
+  switch (m) {
+    case SML: return "SML 9600 8N1";
+    case D0_PUSH: return "D0 9600 7E1";
+    case D0_300: return "D0 Anfrage 300 7E1";
+    case D0_SCHNELL: return "D0 Anfrage 300→schnell 7E1";
+    default: return "Automatisch";
+  }
+}
+
+struct UartCfg {
+  uint32_t baud = 9600;
+  uint8_t bits = 8;
+  bool parity_even = false;
+};
+
+struct Werte {
+  double v[FELDER];
+  bool da[FELDER];
+  void leeren() { for (int i = 0; i < FELDER; i++) { v[i] = NAN; da[i] = false; } }
+  void setzen(Feld f, double x) { v[f] = x; da[f] = true; }
+};
+
+// ---------------- CRC (SML) ----------------
+inline uint16_t crc_x25(const uint8_t *d, size_t n) {
+  uint16_t c = 0xffff;
+  for (size_t i = 0; i < n; i++) {
+    c ^= d[i];
+    for (int k = 0; k < 8; k++) c = (c & 1) ? (c >> 1) ^ 0x8408 : c >> 1;
+  }
+  return c ^ 0xffff;
+}
+inline uint16_t crc_kermit(const uint8_t *d, size_t n) {
+  uint16_t c = 0;
+  for (size_t i = 0; i < n; i++) {
+    c ^= d[i];
+    for (int k = 0; k < 8; k++) c = (c & 1) ? (c >> 1) ^ 0x8408 : c >> 1;
+  }
+  return c;
+}
+
+// ---------------- SML-Parser (wie in ESPHome, ohne Abhängigkeit) ----------------
+struct SmlKnoten {
+  uint8_t typ = 0;
+  const uint8_t *wert = nullptr;
+  size_t len = 0;
+  std::vector<SmlKnoten> kinder;
+};
+
+class SmlDatei {
+ public:
+  SmlDatei(const uint8_t *d, size_t n) : d_(d), n_(n) {
+    while (pos_ < n_) {
+      if (d_[pos_] == 0x00) break;
+      SmlKnoten k;
+      if (!knoten_(&k)) break;
+      nachrichten.push_back(std::move(k));
+    }
+  }
+  std::vector<SmlKnoten> nachrichten;
+
+ private:
+  bool knoten_(SmlKnoten *k) {
+    if (pos_ >= n_) return false;
+    if (d_[pos_] == 0x00) { pos_++; return true; }   // Ende einer Nachricht
+    uint8_t typ = (d_[pos_] >> 4) & 0x07;
+    bool mehr = (d_[pos_] >> 4) & 0x08;
+    size_t len = d_[pos_] & 0x0f;
+    if (mehr) {
+      if (pos_ + 1 >= n_) return false;
+      len = (len << 4) + (d_[pos_ + 1] & 0x0f);
+      pos_++;
+      if (typ != 7) len--;
+    }
+    pos_++;
+    if (typ != 7) { if (len == 0) return false; len--; }
+    if (pos_ + (typ == 7 ? 0 : len) > n_) return false;
+    k->typ = typ;
+    if (typ == 7) {
+      k->kinder.reserve(len);
+      for (size_t i = 0; i < len; i++) {
+        SmlKnoten c;
+        if (!knoten_(&c)) return false;
+        k->kinder.push_back(std::move(c));
+      }
+    } else {
+      k->wert = d_ + pos_;
+      k->len = len;
+      pos_ += len;
+    }
+    return true;
+  }
+  const uint8_t *d_;
+  size_t n_;
+  size_t pos_ = 0;
+};
+
+inline uint64_t sml_uint(const SmlKnoten &k) {
+  uint64_t v = 0;
+  for (size_t i = 0; i < k.len; i++) v = (v << 8) | k.wert[i];
+  return v;
+}
+inline int64_t sml_int(const SmlKnoten &k) {
+  if (k.len == 0) return 0;
+  uint64_t v = sml_uint(k);
+  if (k.len < 8) {
+    uint64_t m = 1ull << (k.len * 8 - 1);
+    v = (v ^ m) - m;
+  }
+  return (int64_t) v;
+}
+
+// ---------------- Leser ----------------
+class Leser {
+ public:
+  Leser() { werte_.leeren(); neu_wahl_(AUTO); }
+
+  // Auswahl aus dem Dropdown, z. B. "Logarex LK13BE · SML", "Iskra MT174 · D0 Anfrage 300", "Automatisch erkennen"
+  void waehlen(const std::string &option) {
+    auswahl_ = option;
+    Modus m = AUTO;
+    if (option.find("· SML") != std::string::npos) m = SML;
+    else if (option.find("Anfrage 300") != std::string::npos) m = D0_300;
+    else if (option.find("Anfrage") != std::string::npos) m = D0_SCHNELL;
+    else if (option.find("· D0") != std::string::npos) m = D0_PUSH;
+    size_t p = option.find(" · ");
+    modell = (m == AUTO) ? std::string() : (p == std::string::npos ? option : option.substr(0, p));
+    lk13_init = option.find("LK13BE") != std::string::npos && (m == SML || m == D0_PUSH);
+    neu_wahl_(m);
+  }
+
+  // Ein empfangenes Byte verarbeiten. true = vollständiges, gültiges Telegramm -> werte()
+  bool byte(uint8_t c, uint32_t jetzt) {
+    letztes_byte_ = jetzt;
+    bytes_gesamt++;
+    if (aktiv_ == SML) return sml_byte_(c, jetzt);
+    return d0_byte_(c, jetzt);
+  }
+
+  // Regelmäßig aufrufen (z. B. alle 10–20 ms): Anfragen, Baudwechsel, Zeitüberschreitungen, Auto-Erkennung
+  void tick(uint32_t jetzt);
+
+  const Werte &werte() const { return werte_; }
+  Modus aktiv() const { return aktiv_; }
+  Modus gewaehlt() const { return gewaehlt_; }
+
+  // Ausgaben an den Aufrufer
+  std::string ausgabe;     // jetzt senden, danach leeren
+  bool uart_neu = true;    // UART-Einstellungen anwenden, danach auf false setzen
+  UartCfg uart;
+
+  // Info
+  std::string modell;      // Modellname aus der Auswahl (leer bei Automatisch)
+  bool lk13_init = false;  // Logarex LK13BE: Init-Sequenz senden
+  std::string roh;         // letztes Telegramm lesbar (für Dashboard/Fehlersuche)
+  uint32_t telegramme = 0, fehler = 0, verworfen = 0, bytes_gesamt = 0;
+  uint32_t abfrage_ms = 60000;   // D0-Anfrage: Abstand zwischen zwei Abfragen
+
+  std::string status(uint32_t jetzt) const {
+    char b[200];
+    std::string m = modus_name(aktiv_);
+    if (gewaehlt_ == AUTO) m = (erkannt_ ? "erkannt: " : "suche: ") + m;
+    if (telegramme_ok_ms_ == 0)
+      snprintf(b, sizeof(b), "%s · noch kein gültiges Telegramm (%u Bytes empfangen)", m.c_str(), (unsigned) bytes_gesamt);
+    else
+      snprintf(b, sizeof(b), "%s · %u Telegramme · vor %u s · %u Fehler · %u Werte verworfen", m.c_str(),
+               (unsigned) telegramme, (unsigned) ((jetzt - telegramme_ok_ms_) / 1000), (unsigned) fehler,
+               (unsigned) verworfen);
+    return b;
+  }
+
+  // ---- für Tests: D0-Zeile direkt auswerten ----
+  bool d0_zeile_test(const std::string &z) { return d0_zeile_(z); }
+
+ private:
+  // ---------- Betriebsart ----------
+  void neu_wahl_(Modus m) {
+    gewaehlt_ = m;
+    erkannt_ = false;
+    auto_idx_ = 0;
+    setze_aktiv_(m == AUTO ? AUTO_FOLGE[0] : m, 0);
+    start_offen_ = true;   // Zeitbezug erst beim nächsten tick() (Uhrzeit hier unbekannt)
+  }
+  void setze_aktiv_(Modus m, uint32_t jetzt) {
+    aktiv_ = m;
+    UartCfg u;
+    if (m == SML) { u.baud = 9600; u.bits = 8; u.parity_even = false; }
+    else if (m == D0_PUSH) { u.baud = 9600; u.bits = 7; u.parity_even = true; }
+    else { u.baud = 300; u.bits = 7; u.parity_even = true; }
+    uart = u;
+    uart_neu = true;
+    puffer_.clear();
+    zeile_.clear();
+    im_telegramm_ = false;
+    d0_zustand_ = D0_RUHE;
+    phase_start_ = jetzt;
+    naechste_abfrage_ = jetzt + 1500;   // erste Anfrage kurz nach dem Umschalten
+    baud_um_ = 0;
+  }
+  static constexpr Modus AUTO_FOLGE[4] = {SML, D0_PUSH, D0_SCHNELL, D0_300};
+  static uint32_t auto_dauer_(Modus m) { return m == D0_300 ? 75000 : m == D0_SCHNELL ? 30000 : 15000; }
+
+  void erfolg_(uint32_t jetzt) {
+    telegramme++;
+    telegramme_ok_ms_ = jetzt;
+    if (gewaehlt_ == AUTO) erkannt_ = true;
+  }
+
+  // ---------- SML ----------
+  bool sml_byte_(uint8_t c, uint32_t jetzt) {
+    letzte8_ = (letzte8_ << 8) | c;
+    if (letzte8_ == 0x1b1b1b1b01010101ULL) {          // Startsequenz
+      puffer_.assign({0x1b, 0x1b, 0x1b, 0x1b, 0x01, 0x01, 0x01, 0x01});
+      im_telegramm_ = true;
+      return false;
+    }
+    if (!im_telegramm_) return false;
+    puffer_.push_back(c);
+    if (puffer_.size() > 4000) { im_telegramm_ = false; fehler++; return false; }
+    size_t n = puffer_.size();
+    // Ende: 1b1b1b1b 1a <Füllbytes> <CRC CRC>
+    if (n >= 16 && puffer_[n - 4] == 0x1a && puffer_[n - 5] == 0x1b && puffer_[n - 6] == 0x1b &&
+        puffer_[n - 7] == 0x1b && puffer_[n - 8] == 0x1b) {
+      im_telegramm_ = false;
+      uint16_t x = crc_x25(puffer_.data(), n - 2), k = crc_kermit(puffer_.data(), n - 2);
+      bool ok = ((uint16_t) (puffer_[n - 2] | (puffer_[n - 1] << 8)) == x) ||
+                ((uint16_t) ((puffer_[n - 2] << 8) | puffer_[n - 1]) == k);
+      if (!ok) { fehler++; return false; }
+      return sml_auswerten_(puffer_.data() + 8, n - 16, jetzt);
+    }
+    return false;
+  }
+
+  bool sml_auswerten_(const uint8_t *d, size_t n, uint32_t jetzt) {
+    SmlDatei f(d, n);
+    Werte w;
+    w.leeren();
+    double p_bez = NAN, p_lief = NAN;
+    std::string r;
+    int anzahl = 0;
+    for (auto &msg : f.nachrichten) {
+      if (msg.typ != 7 || msg.kinder.size() < 4) continue;
+      const SmlKnoten &body = msg.kinder[3];
+      if (body.typ != 7 || body.kinder.size() < 2) continue;
+      if (sml_uint(body.kinder[0]) != 0x0701) continue;   // GetListResponse
+      const SmlKnoten &glr = body.kinder[1];
+      if (glr.typ != 7 || glr.kinder.size() < 5) continue;
+      const SmlKnoten &liste = glr.kinder[4];
+      for (auto &e : liste.kinder) {
+        if (e.typ != 7 || e.kinder.size() < 6 || e.kinder[0].len < 5) continue;
+        const uint8_t *o = e.kinder[0].wert;
+        char code[24];
+        snprintf(code, sizeof(code), "%d-%d:%d.%d.%d", o[0], o[1], o[2], o[3], o[4]);
+        const SmlKnoten &val = e.kinder[5];
+        uint8_t einheit = (uint8_t) sml_uint(e.kinder[3]);
+        int8_t skal = (int8_t) sml_int(e.kinder[4]);
+        double v;
+        if (val.typ == 5) v = (double) sml_int(val);
+        else if (val.typ == 6) v = (double) sml_uint(val);
+        else {
+          if (r.size() < 1400) { r += code; r += " = (Text)\n"; }
+          continue;
+        }
+        v *= std::pow(10.0, skal);
+        if (einheit == 30) v /= 1000.0;   // Wh -> kWh
+        if (r.size() < 1400) {
+          char z[80];
+          snprintf(z, sizeof(z), "%s = %.4f %s\n", code, v, einheit_name_(einheit));
+          r += z;
+        }
+        anzahl++;
+        if (o[0] != 1) continue;
+        int c = o[2], dd = o[3], ee = o[4];
+        if (dd == 8 && ee == 0 && c == 1) w.setzen(BEZUG, v);
+        else if (dd == 8 && ee == 0 && c == 2) w.setzen(EINSP, v);
+        else if (dd == 7 && ee == 0) {
+          if (c == 16) w.setzen(LEISTUNG, v);
+          else if (c == 1) p_bez = v;
+          else if (c == 2) p_lief = v;
+          else if (c == 36) w.setzen(P1, v);
+          else if (c == 56) w.setzen(P2, v);
+          else if (c == 76) w.setzen(P3, v);
+          else if (c == 32) w.setzen(U1, v);
+          else if (c == 52) w.setzen(U2, v);
+          else if (c == 72) w.setzen(U3, v);
+          else if (c == 14) w.setzen(FREQ, v);
+        }
+      }
+    }
+    if (!w.da[LEISTUNG] && !std::isnan(p_bez)) w.setzen(LEISTUNG, p_bez - (std::isnan(p_lief) ? 0.0 : p_lief));
+    if (anzahl == 0) { fehler++; return false; }
+    roh = "SML-Telegramm (" + std::to_string(n + 16) + " Bytes):\n" + r;
+    werte_ = w;
+    erfolg_(jetzt);
+    return true;
+  }
+
+  static const char *einheit_name_(uint8_t e) {
+    switch (e) {
+      case 27: return "W";
+      case 30: return "kWh";
+      case 33: return "A";
+      case 35: return "V";
+      case 44: return "Hz";
+      case 8: return "°";
+      case 0: return "";
+      default: return "?";
+    }
+  }
+
+  // ---------- D0 ----------
+  enum D0Zustand { D0_RUHE, D0_WARTE_KENNUNG, D0_DATEN };
+
+  bool d0_byte_(uint8_t c, uint32_t jetzt) {
+    c &= 0x7f;
+    if (c == '\r') return false;
+    if (c == '\n') {
+      std::string z;
+      z.swap(zeile_);
+      return d0_zeile_ende_(z, jetzt);
+    }
+    if (bcc_folgt_) { bcc_folgt_ = false; return false; }   // Prüfzeichen nach ETX überspringen
+    if (c == 0x03) { zeile_.clear(); bcc_folgt_ = true; return false; }   // ETX
+    if (c == 0x02) { zeile_.clear(); return false; }   // STX vor dem Datenblock
+    if (c < 0x20) return false;
+    if (c == '/') zeile_.clear();                       // Kennung beginnt immer eine neue Zeile
+    if (zeile_.size() < 300) zeile_ += (char) c;
+    // "!" schließt das Telegramm ab (oft ohne Zeilenende, danach ETX + BCC)
+    if (c == '!' && zeile_.size() == 1) {
+      zeile_.clear();
+      return d0_ende_(jetzt);
+    }
+    return false;
+  }
+
+  bool d0_zeile_ende_(const std::string &z, uint32_t jetzt) {
+    if (z.empty()) return false;
+    if (z[0] == '/') {                     // Kennung: neues Telegramm
+      kennung_ = z;
+      neu_.leeren();
+      tarif_[0] = tarif_[1] = tarif_[2] = tarif_[3] = NAN;
+      p_bez_ = p_lief_ = p_saldo255_ = NAN;
+      roh_neu_ = z + "\n";
+      im_telegramm_ = true;
+      if (d0_zustand_ == D0_WARTE_KENNUNG) {
+        // ACK: 0 <Baud> 0 = Datenauslesung. Baudzeichen der Kennung (5. Zeichen) nur im Schnell-Modus
+        char z5 = (aktiv_ == D0_SCHNELL && z.size() > 4 && z[4] >= '1' && z[4] <= '6') ? z[4] : '0';
+        ausgabe += '\x06';
+        ausgabe += '0';
+        ausgabe += z5;
+        ausgabe += '0';
+        ausgabe += "\r\n";
+        if (z5 != '0') { baud_um_ = jetzt + 350; baud_ziel_ = baud_aus_zeichen_(z5); }
+        d0_zustand_ = D0_DATEN;
+      }
+      return false;
+    }
+    if (z[0] == '!') return d0_ende_(jetzt);
+    if (roh_neu_.size() < 1400) roh_neu_ += z + "\n";
+    if (!im_telegramm_) { im_telegramm_ = true; neu_.leeren(); p_bez_ = p_lief_ = p_saldo255_ = NAN; tarif_[0] = tarif_[1] = tarif_[2] = tarif_[3] = NAN; }
+    d0_zeile_(z);
+    return false;
+  }
+
+  bool d0_ende_(uint32_t jetzt) {
+    if (!im_telegramm_) return false;
+    im_telegramm_ = false;
+    if (d0_zustand_ == D0_DATEN) {
+      d0_zustand_ = D0_RUHE;
+      if (uart.baud != 300) { baud_um_ = jetzt + 200; baud_ziel_ = 300; }   // zurück auf 300 für die nächste Anfrage
+      naechste_abfrage_ = jetzt + abfrage_ms;
+    }
+    Werte w = neu_;
+    if (!w.da[BEZUG] && !std::isnan(tarif_[1]))
+      w.setzen(BEZUG, tarif_[1] + (std::isnan(tarif_[2]) ? 0 : tarif_[2]));
+    if (!w.da[EINSP] && !std::isnan(tarif_[3])) w.setzen(EINSP, tarif_[3]);
+    if (!w.da[LEISTUNG]) {
+      if (!std::isnan(p_saldo255_)) w.setzen(LEISTUNG, p_saldo255_);
+      else if (!std::isnan(p_bez_)) w.setzen(LEISTUNG, p_bez_ - (std::isnan(p_lief_) ? 0.0 : p_lief_));
+    }
+    bool irgendwas = false;
+    for (int i = 0; i < FELDER; i++) irgendwas |= w.da[i];
+    roh = "D0-Telegramm:\n" + roh_neu_ + "!";
+    if (!irgendwas) return false;
+    werte_ = w;
+    erfolg_(jetzt);
+    return true;
+  }
+
+  static uint32_t baud_aus_zeichen_(char z) {
+    static const uint32_t B[] = {300, 600, 1200, 2400, 4800, 9600, 19200};
+    return (z >= '0' && z <= '6') ? B[z - '0'] : 300;
+  }
+
+  // Eine Datenzeile "1-0:1.8.0*255(008412.6789*kWh)" auswerten. true = Wert übernommen
+  bool d0_zeile_(const std::string &z) {
+    size_t a = z.find('('), e = z.find(')', a == std::string::npos ? 0 : a);
+    if (a == std::string::npos || e == std::string::npos || a == 0) return false;
+    std::string code = z.substr(0, a), wert = z.substr(a + 1, e - a - 1);
+    // Präfix "A-B:" (nur Medium 1 = Strom)
+    size_t dp = code.find(':');
+    if (dp != std::string::npos) {
+      std::string ab = code.substr(0, dp);
+      code = code.substr(dp + 1);
+      if (ab.empty() || ab[0] != '1' || (ab.size() > 1 && ab[1] != '-')) return false;
+    }
+    // Speicherangabe "*255"/"*00" erlaubt, andere (*96 = Vortag usw.) ignorieren
+    size_t st = code.find('*');
+    if (st != std::string::npos) {
+      std::string s = code.substr(st + 1);
+      code = code.substr(0, st);
+      if (s != "255" && s != "0" && s != "00") return false;
+    }
+    int c, d, ee;
+    char rest;
+    if (sscanf(code.c_str(), "%d.%d.%d%c", &c, &d, &ee, &rest) != 3) return false;
+    // Wert und Einheit
+    std::string zahl = wert, einh;
+    size_t s2 = wert.find('*');
+    if (s2 != std::string::npos) { zahl = wert.substr(0, s2); einh = wert.substr(s2 + 1); }
+    // Ziel bestimmen
+    enum { NICHTS, ENERGIE, LEIST, SPANN, FREQU } art = NICHTS;
+    int ziel = -1, tarif = -1, sonder = 0;
+    if (d == 8 && (c == 1 || c == 2)) {
+      art = ENERGIE;
+      if (ee == 0) ziel = c == 1 ? BEZUG : EINSP;
+      else if (c == 1 && (ee == 1 || ee == 2)) tarif = ee;
+      else if (c == 2 && ee == 1) tarif = 3;
+      else return false;
+    } else if (d == 7 && (ee == 0 || ee == 255)) {
+      if (c == 16) { art = LEIST; ziel = LEISTUNG; }
+      else if (c == 1) { art = LEIST; sonder = ee == 255 ? 3 : 1; }
+      else if (c == 2) { art = LEIST; sonder = 2; }
+      else if (c == 36 || c == 21) { art = LEIST; ziel = P1; }
+      else if (c == 56 || c == 41) { art = LEIST; ziel = P2; }
+      else if (c == 76 || c == 61) { art = LEIST; ziel = P3; }
+      else if (c == 32) { art = SPANN; ziel = U1; }
+      else if (c == 52) { art = SPANN; ziel = U2; }
+      else if (c == 72) { art = SPANN; ziel = U3; }
+      else if (c == 14) { art = FREQU; ziel = FREQ; }
+      else return false;
+      if ((c == 21 || c == 41 || c == 61) && neu_.da[ziel]) return false;   // 36/56/76 haben Vorrang
+    } else {
+      return false;
+    }
+    // Zahl prüfen: [-]Ziffern[.Ziffern], nichts anderes
+    int vor = 0, nach = 0;
+    bool punkt = false, ok = !zahl.empty();
+    for (size_t i = 0; i < zahl.size() && ok; i++) {
+      char ch = zahl[i];
+      if (ch == '-' && i == 0) continue;
+      if (ch == '.' && !punkt) { punkt = true; continue; }
+      if (ch >= '0' && ch <= '9') { (punkt ? nach : vor)++; continue; }
+      ok = false;
+    }
+    if (!ok || vor == 0) { verworfen++; return false; }
+    double v = atof(zahl.c_str());
+    // Einheit prüfen/umrechnen (fehlende Einheit: Standard annehmen)
+    if (art == ENERGIE) {
+      if (einh == "Wh") v /= 1000.0;
+      else if (einh == "MWh") v *= 1000.0;
+      else if (!einh.empty() && einh != "kWh") { verworfen++; return false; }
+    } else if (art == LEIST) {
+      if (einh == "kW") v *= 1000.0;
+      else if (!einh.empty() && einh != "W") { verworfen++; return false; }
+    } else if (art == SPANN) {
+      if (!einh.empty() && einh != "V") { verworfen++; return false; }
+    } else if (art == FREQU) {
+      if (!einh.empty() && einh != "Hz") { verworfen++; return false; }
+    }
+    // Format lernen/prüfen
+    int sig = vor * 100 + nach + (zahl[0] == '-' ? 10000 : 0);
+    int sig_ohne_vz = vor * 100 + nach;
+    auto &f = format_[code];
+    if (f.gelernt < 0) { f.gelernt = sig_ohne_vz; }
+    else if (f.gelernt != sig_ohne_vz) {
+      if (f.kandidat == sig_ohne_vz) f.zaehler++;
+      else { f.kandidat = sig_ohne_vz; f.zaehler = 1; }
+      if (f.zaehler >= 3) { f.gelernt = sig_ohne_vz; f.zaehler = 0; }   // Format hat sich wirklich geändert
+      else { verworfen++; return false; }
+    } else {
+      f.zaehler = 0;
+    }
+    (void) sig;
+    // Zählerstände: nicht rückwärts, keine absurden Sprünge
+    if (art == ENERGIE && ziel >= 0) {
+      double alt = letzte_energie_[ziel == BEZUG ? 0 : 1];
+      int ix = ziel == BEZUG ? 0 : 1;
+      if (!std::isnan(alt) && (v < alt - 0.001 || v > alt + 1000.0)) {
+        // 5× hintereinander abgelehnt: dann war wohl der alte Wert falsch (z. B. erster Wert verstümmelt)
+        if (++mono_abgelehnt_[ix] < 5) { verworfen++; return false; }
+      }
+      mono_abgelehnt_[ix] = 0;
+      letzte_energie_[ix] = v;
+    }
+    if (art == SPANN && (v < 50 || v > 500)) { verworfen++; return false; }
+    if (art == FREQU && (v < 40 || v > 70)) { verworfen++; return false; }
+    // übernehmen
+    if (tarif >= 0) tarif_[tarif] = v;
+    else if (sonder == 1) p_bez_ = v;
+    else if (sonder == 2) p_lief_ = v;
+    else if (sonder == 3) p_saldo255_ = v;
+    else if (ziel >= 0) neu_.setzen((Feld) ziel, v);
+    return true;
+  }
+
+  struct Format {
+    int gelernt = -1, kandidat = -1, zaehler = 0;
+  };
+
+  Modus gewaehlt_ = AUTO, aktiv_ = SML;
+  bool erkannt_ = false;
+  bool start_offen_ = true;
+  int auto_idx_ = 0;
+  uint32_t phase_start_ = 0, telegramme_ok_ms_ = 0, letztes_byte_ = 0;
+  std::string auswahl_;
+  Werte werte_, neu_;
+  // SML
+  uint64_t letzte8_ = 0;
+  std::vector<uint8_t> puffer_;
+  bool im_telegramm_ = false;
+  // D0
+  std::string zeile_, kennung_, roh_neu_;
+  D0Zustand d0_zustand_ = D0_RUHE;
+  uint32_t naechste_abfrage_ = 0, warte_seit_ = 0, baud_um_ = 0, baud_ziel_ = 300;
+  double tarif_[4] = {NAN, NAN, NAN, NAN};
+  double p_bez_ = NAN, p_lief_ = NAN, p_saldo255_ = NAN;
+  double letzte_energie_[2] = {NAN, NAN};
+  int mono_abgelehnt_[2] = {0, 0};
+  bool bcc_folgt_ = false;
+  std::map<std::string, Format> format_;
+};
+
+inline void Leser::tick(uint32_t jetzt) {
+  if (start_offen_) {
+    start_offen_ = false;
+    phase_start_ = jetzt;
+    naechste_abfrage_ = jetzt + 1500;
+  }
+  // verzögerter Baudwechsel (nach dem ACK bzw. nach dem Telegramm)
+  if (baud_um_ != 0 && (int32_t) (jetzt - baud_um_) >= 0) {
+    baud_um_ = 0;
+    uart.baud = baud_ziel_;
+    uart_neu = true;
+  }
+  // D0 sendet selbst: Telegramm ohne "!" nach Pause abschließen
+  if (aktiv_ == D0_PUSH && im_telegramm_ && jetzt - letztes_byte_ > 1500) d0_ende_(jetzt);
+  // D0 Anfrage
+  if (aktiv_ == D0_300 || aktiv_ == D0_SCHNELL) {
+    if (d0_zustand_ == D0_RUHE && (int32_t) (jetzt - naechste_abfrage_) >= 0 && jetzt - letztes_byte_ > 1000) {
+      if (uart.baud != 300) { uart.baud = 300; uart_neu = true; }
+      ausgabe += "/?!\r\n";
+      d0_zustand_ = D0_WARTE_KENNUNG;
+      warte_seit_ = jetzt;
+      im_telegramm_ = false;
+    } else if (d0_zustand_ == D0_WARTE_KENNUNG && jetzt - warte_seit_ > 5000) {
+      d0_zustand_ = D0_RUHE;                     // keine Antwort
+      naechste_abfrage_ = jetzt + (gewaehlt_ == AUTO ? 5000 : 15000);
+    } else if (d0_zustand_ == D0_DATEN && jetzt - letztes_byte_ > 10000) {
+      d0_zustand_ = D0_RUHE;                     // Telegramm abgebrochen
+      im_telegramm_ = false;
+      fehler++;
+      if (uart.baud != 300) { uart.baud = 300; uart_neu = true; }
+      naechste_abfrage_ = jetzt + 15000;
+    }
+  }
+  // Automatische Erkennung: ohne Erfolg nach Ablauf der Zeit die nächste Betriebsart probieren
+  if (gewaehlt_ == AUTO) {
+    bool laeuft_gut = erkannt_ && jetzt - telegramme_ok_ms_ < 120000;
+    bool tlg_laeuft = d0_zustand_ == D0_DATEN;
+    if (!laeuft_gut && !tlg_laeuft && jetzt - phase_start_ > auto_dauer_(aktiv_)) {
+      erkannt_ = false;
+      auto_idx_ = (auto_idx_ + 1) % 4;
+      setze_aktiv_(AUTO_FOLGE[auto_idx_], jetzt);
+    }
+  }
+}
+
+// Eine gemeinsame Instanz für alle Lambdas der YAML
+inline Leser &leser() {
+  static Leser l;
+  return l;
+}
+
+}  // namespace zu

@@ -1,0 +1,9 @@
+# Zähler: eBZ DD3 ... SMZ1 (SML, 9600 8N1) und eBZ MD3
+# Nur die SM-Variante (SMZ1) spricht SML. Steht OD/ODZ1 auf dem Zähler: zaehler/d0/ebz-dd3-d0.yaml.
+# Volle Auflösung an der Info-Schnittstelle erst nach PIN-Eingabe. Ungetestet.
+
+substitutions:
+  zaehler_modell: "eBZ DD3"
+
+packages:
+  sml: !include _basis.yaml

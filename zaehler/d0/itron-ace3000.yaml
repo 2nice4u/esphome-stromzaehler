@@ -1,0 +1,21 @@
+# Zähler: Itron ACE3000 Typ 260 (D0-Klartext, 300 Baud 7E1, muss angefragt werden)
+# Liefert nur den Zählerstand Bezug (1.8.0), keine Leistung.
+# Der Lesekopf braucht dafür auch die Sendeleitung (RX des Lesekopfs am TX-Pin des ESP). Ungetestet.
+
+substitutions:
+  zaehler_modell: "Itron ACE3000"
+  d0_baud: "300"
+  d0_timeout: "150s"           # wird nur alle 60 s angefragt
+  obis_bezug: "1.8.0"
+  re_energie: '\d{6}\.\d\*kWh'
+
+packages:
+  d0: !include _basis.yaml
+
+# Zähler jede Minute zum Senden auffordern
+interval:
+  - interval: 60s
+    then:
+      - uart.write:
+          id: uart_zaehler
+          data: "/?!\r\n"

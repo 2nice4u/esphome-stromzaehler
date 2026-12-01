@@ -1,0 +1,8 @@
+# Zähler: DZG DWS7410 / DWS7412 / DVS7420, DWZE12, DWSB12 (SML)
+# Für Spannung/Leistung je Phase InF mit PIN freischalten. Ungetestet.
+
+substitutions:
+  zaehler_modell: "DZG DWS7410"
+
+packages:
+  sml: !include _basis.yaml

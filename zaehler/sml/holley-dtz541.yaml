@@ -1,0 +1,8 @@
+# Zähler: Holley DTZ541 / DTZ541-ZDBA / EHZ541 (SML)
+# Für alle Werte InF mit PIN freischalten. Ungetestet.
+
+substitutions:
+  zaehler_modell: "Holley DTZ541"
+
+packages:
+  sml: !include _basis.yaml

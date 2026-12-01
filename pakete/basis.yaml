@@ -1,0 +1,183 @@
+# Grundfunktionen – für alle Boards und Zähler gleich, normalerweise nichts ändern.
+# Erwartet aus dem Zähler-Paket die Sensoren:
+#   bezug_gesamt, einsp_gesamt (kWh), leistung_gesamt (W),
+#   p_l1..p_l3 (W), u_l1..u_l3 (V), netz_f (Hz)  – fehlende Werte bleiben einfach leer
+
+substitutions:
+  projekt_version: "1.1.0"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  project:
+    name: "2nice4u.esphome-stromzaehler"
+    version: "${projekt_version}"
+
+# Verbindung zu Home Assistant (verschlüsselt)
+api:
+  encryption:
+    key: !secret api_key
+
+# Firmware-Updates übers Netz (ESPHome) und per Datei-Upload in der Weboberfläche
+ota:
+  - platform: esphome
+    password: !secret ota_password
+  - platform: web_server
+
+web_server:
+  port: 80
+  version: 3
+  # Passwort für die Weboberfläche (empfohlen, wenn das Dashboard Einstellungen ändern darf):
+  # auth:
+  #   username: !secret web_user
+  #   password: !secret web_password
+
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: Europe/Berlin
+    on_time:
+      # Mitternacht: gestrigen Tag in den 7-Tage-Verlauf schieben
+      - seconds: 0
+        minutes: 0
+        hours: 0
+        then:
+          - lambda: |-
+              float imp = id(bezug_gesamt).has_state() ? id(bezug_gesamt).state : NAN;
+              float exp = id(einsp_gesamt).has_state() ? id(einsp_gesamt).state : NAN;
+              for (int i = 6; i > 0; i--) {
+                id(h_imp)[i] = id(h_imp)[i - 1];
+                id(h_exp)[i] = id(h_exp)[i - 1];
+                id(h_ts)[i]  = id(h_ts)[i - 1];
+              }
+              id(h_imp)[0] = (std::isnan(imp) || std::isnan(id(d0_imp))) ? NAN : imp - id(d0_imp);
+              id(h_exp)[0] = (std::isnan(exp) || std::isnan(id(d0_exp))) ? NAN : exp - id(d0_exp);
+              id(h_ts)[0]  = id(sntp_time).now().timestamp - 3600;   // = gestern
+              id(d0_imp) = imp;
+              id(d0_exp) = exp;
+          - component.update: verlauf
+          - component.update: bezug_heute
+          - component.update: einsp_heute
+
+# Tageswerte und Verlauf liegen nur im RAM (nach Neustart/OTA leer).
+# Wer das nicht will: bei d0_*, h_* restore_value: true (schreibt etwa einmal am Tag in den Flash).
+globals:
+  - id: d0_imp              # Zählerstand Bezug um 0:00 (bzw. beim Start)
+    type: float
+    restore_value: false
+    initial_value: "NAN"
+  - id: d0_exp
+    type: float
+    restore_value: false
+    initial_value: "NAN"
+  - id: h_imp               # Bezug der letzten 7 Tage, [0] = gestern
+    type: float[7]
+    restore_value: false
+    initial_value: "{NAN, NAN, NAN, NAN, NAN, NAN, NAN}"
+  - id: h_exp
+    type: float[7]
+    restore_value: false
+    initial_value: "{NAN, NAN, NAN, NAN, NAN, NAN, NAN}"
+  - id: h_ts                # Zeitstempel des jeweiligen Tages
+    type: uint32_t[7]
+    restore_value: false
+    initial_value: "{0, 0, 0, 0, 0, 0, 0}"
+  - id: zaehler_last_ms     # letzte Zählerdaten (millis), 0 = noch keine
+    type: uint32_t
+    restore_value: false
+    initial_value: "0"
+
+sensor:
+  # ---- Heute (seit 0:00 bzw. seit dem Start) ----
+  - platform: template
+    id: bezug_heute
+    name: "Bezug heute"
+    unit_of_measurement: kWh
+    accuracy_decimals: 2
+    device_class: energy
+    state_class: total_increasing
+    update_interval: 30s
+    lambda: |-
+      if (!id(bezug_gesamt).has_state() || std::isnan(id(bezug_gesamt).state)) return {};
+      if (std::isnan(id(d0_imp))) id(d0_imp) = id(bezug_gesamt).state;
+      return id(bezug_gesamt).state - id(d0_imp);
+
+  - platform: template
+    id: einsp_heute
+    name: "Einspeisung heute"
+    unit_of_measurement: kWh
+    accuracy_decimals: 2
+    device_class: energy
+    state_class: total_increasing
+    update_interval: 30s
+    lambda: |-
+      if (!id(einsp_gesamt).has_state() || std::isnan(id(einsp_gesamt).state)) return {};
+      if (std::isnan(id(d0_exp))) id(d0_exp) = id(einsp_gesamt).state;
+      return id(einsp_gesamt).state - id(d0_exp);
+
+  # ---- Diagnose ----
+  - platform: template
+    name: "Zählerdaten Alter"      # Sekunden seit den letzten Zählerdaten
+    icon: mdi:timer-sand
+    entity_category: diagnostic
+    unit_of_measurement: s
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: |-
+      if (id(zaehler_last_ms) == 0) return {};
+      return (millis() - id(zaehler_last_ms)) / 1000.0f;
+
+  - platform: uptime
+    name: "Laufzeit"
+    entity_category: diagnostic
+
+text_sensor:
+  - platform: template
+    name: "Projektversion"
+    entity_category: diagnostic
+    update_interval: 3600s
+    lambda: return {"${projekt_version}"};
+
+  - platform: template
+    name: "Zählermodell"
+    entity_category: diagnostic
+    update_interval: 3600s
+    lambda: return {"${zaehler_modell}"};
+
+  # 7-Tage-Verlauf als JSON fürs Dashboard (intern, nicht in Home Assistant)
+  - platform: template
+    id: verlauf
+    name: "Verlauf 7 Tage"
+    internal: true
+    update_interval: 60s
+    lambda: |-
+      std::string s = "{\"t\":[";
+      char b[24];
+      for (int i = 0; i < 7; i++) {
+        snprintf(b, sizeof(b), "%s%u", i ? "," : "", (unsigned) id(h_ts)[i]);
+        s += b;
+      }
+      s += "],\"i\":[";
+      for (int i = 0; i < 7; i++) {
+        float v = id(h_imp)[i];
+        if (std::isnan(v)) snprintf(b, sizeof(b), "%snull", i ? "," : "");
+        else snprintf(b, sizeof(b), "%s%.2f", i ? "," : "", v);
+        s += b;
+      }
+      s += "],\"e\":[";
+      for (int i = 0; i < 7; i++) {
+        float v = id(h_exp)[i];
+        if (std::isnan(v)) snprintf(b, sizeof(b), "%snull", i ? "," : "");
+        else snprintf(b, sizeof(b), "%s%.2f", i ? "," : "", v);
+        s += b;
+      }
+      s += "]}";
+      return s;
+
+button:
+  - platform: restart
+    name: "Neustart"
+    entity_category: config
+  - platform: safe_mode
+    name: "Neustart (Safe Mode)"
+    entity_category: config

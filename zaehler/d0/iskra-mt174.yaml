@@ -1,0 +1,22 @@
+# Zähler: Iskra MT174 (D0-Klartext, 300 Baud 7E1, muss angefragt werden)
+# Liefert Zählerstände (Bezug/Einspeisung), keine Leistung oder Spannung.
+# Der Lesekopf braucht dafür auch die Sendeleitung (RX des Lesekopfs am TX-Pin des ESP). Ungetestet.
+
+substitutions:
+  zaehler_modell: "Iskra MT174"
+  d0_baud: "300"
+  d0_timeout: "150s"           # wird nur alle 60 s angefragt
+  obis_bezug: "1.8.0"
+  obis_einsp: "2.8.0"
+  re_energie: '\d{7}\.\d{3}\*kWh'
+
+packages:
+  d0: !include _basis.yaml
+
+# Zähler jede Minute zum Senden auffordern
+interval:
+  - interval: 60s
+    then:
+      - uart.write:
+          id: uart_zaehler
+          data: "/?!\r\n"

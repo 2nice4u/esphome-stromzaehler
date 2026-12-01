@@ -1,0 +1,8 @@
+# Zähler: Apator Norax 1D+/3D/3D+, Lepus 3.060, Picus eHZ.060 (SML)
+# Für alle Werte mit der PIN den InF-Modus einschalten. Ungetestet.
+
+substitutions:
+  zaehler_modell: "Apator Norax 3D"
+
+packages:
+  sml: !include _basis.yaml

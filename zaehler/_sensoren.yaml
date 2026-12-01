@@ -1,0 +1,97 @@
+# Gemeinsame Sensoren für SML-Profile und Universal-Firmware.
+# Werden per Lambda befüllt (publish_state), daher update_interval: never.
+
+sensor:
+  # ---- Zählerstände (für das Energie-Dashboard von Home Assistant) ----
+  - platform: template
+    id: bezug_gesamt
+    name: "Bezug gesamt"
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+
+  - platform: template
+    id: einsp_gesamt
+    name: "Einspeisung gesamt"
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+
+  # ---- Leistung (positiv = Bezug, negativ = Einspeisung) ----
+  - platform: template
+    id: leistung_gesamt
+    name: "Leistung gesamt"
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    update_interval: never
+
+  - platform: template
+    id: p_l1
+    name: "Leistung L1"
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    update_interval: never
+
+  - platform: template
+    id: p_l2
+    name: "Leistung L2"
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    update_interval: never
+
+  - platform: template
+    id: p_l3
+    name: "Leistung L3"
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    update_interval: never
+
+  # ---- Spannung ----
+  - platform: template
+    id: u_l1
+    name: "Spannung L1"
+    unit_of_measurement: V
+    accuracy_decimals: 1
+    device_class: voltage
+    state_class: measurement
+    update_interval: never
+
+  - platform: template
+    id: u_l2
+    name: "Spannung L2"
+    unit_of_measurement: V
+    accuracy_decimals: 1
+    device_class: voltage
+    state_class: measurement
+    update_interval: never
+
+  - platform: template
+    id: u_l3
+    name: "Spannung L3"
+    unit_of_measurement: V
+    accuracy_decimals: 1
+    device_class: voltage
+    state_class: measurement
+    update_interval: never
+
+  # ---- Frequenz ----
+  - platform: template
+    id: netz_f
+    name: "Netzfrequenz"
+    unit_of_measurement: Hz
+    accuracy_decimals: 2
+    device_class: frequency
+    state_class: measurement
+    update_interval: never

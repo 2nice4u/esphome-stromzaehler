@@ -1,0 +1,24 @@
+# Spannung, Frequenz (und auf Wunsch Netzleistung) an ortsnetz-auslastung.de senden.
+# Komponente: https://github.com/2nice4u/esphome-ortsnetz-auslastung
+#
+# Hier muss nichts eingetragen werden. Nach dem Flashen im Dashboard (Karte
+# "Ortsnetz-Einstellungen"), in Home Assistant oder unter /?esphome einstellen:
+# Standort, Sensoren, "Ortsnetz senden" einschalten. Gilt sofort, ohne Neustart.
+# Senden ist ab Werk AUS.
+#
+# Voraussetzung: das Gerät darf www.ortsnetz-auslastung.de per HTTPS (Port 443) erreichen.
+
+external_components:
+  - source: github://2nice4u/esphome-ortsnetz-auslastung@v1.0.0
+    components: [ortsnetz_auslastung]
+
+ortsnetz_auslastung:
+  time_id: sntp_time
+  # Startwerte (nur solange im Gerät noch nichts eingestellt ist):
+  voltage_l1: u_l1
+  voltage_l2: u_l2
+  voltage_l3: u_l3
+  frequency: netz_f
+  smartmeter_model: "${zaehler_modell}"
+  # location: !secret ona_standort      # in secrets.yaml: ona_standort: "52.479517, 11.201671"
+  # grid_power: leistung_gesamt         # Netzleistung mitsenden (Bezug +, Einspeisung −)

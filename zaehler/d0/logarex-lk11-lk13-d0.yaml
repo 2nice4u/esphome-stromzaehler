@@ -1,0 +1,12 @@
+# Zähler: Logarex LK11 / LK13 in der D0-Variante (Klartext, 9600 7E1)
+# Für den LK13BE mit SML-Ausgabe: zaehler/sml/logarex-lk13be.yaml.
+# Volle Auflösung und alle Werte erst mit "InF" = "On" (PIN vom Messstellenbetreiber). Ungetestet.
+
+substitutions:
+  zaehler_modell: "Logarex LK13"
+  re_energie: '\d{6}\.\d{4}\*kWh'
+  re_leistung: '-?\d{6}\*W'
+  re_spannung: '\d{3}\.\d\*V'
+
+packages:
+  d0: !include _basis.yaml
