@@ -1,0 +1,13 @@
+# Schlägt einmal im Monat neuere Versionen der GitHub Actions vor (als Pull Request).
+# Die festen Commit-Hashes im Workflow werden dabei mit aktualisiert.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "Actions"

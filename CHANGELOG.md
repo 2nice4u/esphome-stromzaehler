@@ -6,6 +6,9 @@
   (erstes Flashen per USB, z. B. über web.esphome.io) und eine `.ota.bin` (Update von Hand über die
   Weboberfläche). Ohne secrets: WLAN über Hotspot „stromzaehler“ oder Improv, beim WT32-ETH01 per Kabel.
   Universal-Firmware mit Dashboard und Ortsnetz-Auslastung (eingebaut, ab Werk aus).
+- Firmware-Build abgesichert: fremde Actions mit festem Commit-Hash, getrennte Rechte (Bauen nur lesen, nur
+  das Anhängen ans Release darf schreiben), `SHA256SUMS.txt` und GitHub-Build-Bescheinigung (Attestation) für jede
+  `.bin`. Dependabot schlägt Updates der Actions vor.
 - Boards aufgeteilt in Hardware (`boards/hw/`) und Netzwerk, `pakete/basis.yaml` in `kern.yaml` und die
   Zugangsdaten. Für eigene Builds mit `stromzaehler.yaml` ändert sich nichts.
 

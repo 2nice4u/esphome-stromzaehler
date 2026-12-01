@@ -185,6 +185,16 @@ bei Bedarf Ortsnetz einstellen.
 wählen → hochladen. Die Einstellungen bleiben erhalten. Mit ESPHome geht auch
 `esphome upload <yaml> --device stromzaehler.local --file stromzaehler-esp32dev.ota.bin`.
 
+**Firmware prüfen:** Jede `.bin` wird auf GitHub von der Action in diesem Repo gebaut. Dazu gibt es
+- `SHA256SUMS.txt` am Release: im Download-Ordner `sha256sum -c --ignore-missing SHA256SUMS.txt` – „OK“ heißt,
+  die Datei ist unverändert angekommen.
+- eine **Build-Bescheinigung** von GitHub (Attestation): `gh attestation verify stromzaehler-esp32dev.factory.bin
+  --repo 2nice4u/esphome-stromzaehler` bestätigt, dass die Datei genau aus diesem Repo und Commit gebaut wurde.
+  Die Bescheinigungen stehen auch unter „Actions → Attestations“.
+
+Die Action bindet fremde Actions nur mit festem Commit-Hash ein, hat beim Bauen nur Leserechte und läuft nie bei
+Pull Requests. Dependabot schlägt Updates der Actions monatlich als Pull Request vor.
+
 **Sicherheit:** Die fertige Firmware hat kein Passwort – sonst hätten alle dasselbe. Home Assistant verbindet sich
 ohne Verschlüsselungsschlüssel, und jeder im eigenen Netz kann Einstellungen ändern und Firmware hochladen. Wer das
 nicht will, baut selbst mit `stromzaehler.yaml` und eigener `secrets.yaml` (siehe unten) und spielt das
@@ -308,6 +318,7 @@ boards/                 ← Netzwerk (WLAN mit secrets) je Board
 boards/hw/              ← nur Hardware: UART-Pins, Chip, Logger
 firmware/               ← fertige Firmwares ohne secrets (baut GitHub bei jedem Release)
 .github/workflows/      ← GitHub Action, die die Firmwares baut und ans Release hängt
+.github/dependabot.yml  ← monatliche Update-Vorschläge für die Actions
 zaehler/universal.yaml  ← Universal-Firmware (Zählerauswahl zur Laufzeit)
 zaehler/universal.h     ← Leser für SML und D0 (reines C++)
 zaehler/_sensoren.yaml  ← gemeinsame Sensoren
