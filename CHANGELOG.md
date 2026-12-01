@@ -1,5 +1,26 @@
 # Änderungen
 
+## 1.1.1
+
+- **Neues Dashboard-Layout:** sechs Kennzahlen oben (Leistung jetzt in W, bei Einspeisung mit Minus; heute
+  bezogen/eingespeist mit Vortag; Netzfrequenz mit Ortsnetz-Zustand; Zählerstände Bezug und Einspeisung gesamt),
+  darunter zwei Spalten: links Phasen und die letzten 7 Tage, rechts Ortsnetz. Phasen als eigene Kacheln
+  (Leistung im Bogen, Spannung als farbige Pille), Ortsnetz mit Ampeln je Phase und Link zu
+  ortsnetz-auslastung.de, Einstellungen (Zähler, Ortsnetz) in einer einklappbaren Karte. Kopfzeile bleibt beim
+  Scrollen stehen. Die Energiefluss-Animation entfällt.
+- Dashboard: **Knopf Hell/Dunkel/Auto** in der Kopfzeile (wird im Browser gemerkt). Der ESPHome-Link ist jetzt
+  als „ESPHome ↗“ beschriftet, damit er nicht mit einem Theme-Knopf verwechselt wird.
+- Dashboard: Auswahllisten (Zähler, Ortsnetz-Sensoren) klappten in Chromium am PC sofort wieder zu, weil die
+  Seite mit jedem Messwert neu gezeichnet wurde. Jetzt wird bei offener Auswahl nichts neu gezeichnet, und Karten
+  werden nur noch ersetzt, wenn sich ihr Inhalt geändert hat.
+- Dashboard: Schalter (Senden, Testmodus, Statistik) sprangen erst nach Neuladen um – jetzt sofort.
+- Dashboard: Auswahl der Standort-Genauigkeit (3–6 Nachkommastellen) mit Erklärung und Anzeige des gesendeten
+  Standorts (benötigt Ortsnetz-Komponente v1.0.1).
+- Dashboard: **Standort auf der Karte wählen** (OpenStreetMap, Adresssuche, gestricheltes Feld für die
+  eingestellte Genauigkeit). Braucht Internet im Browser, nur beim Öffnen der Karte.
+- Neuer Vorschlag im Standortfeld: 52.425219, 11.203260.
+- Ortsnetz-Komponente auf v1.0.1.
+
 ## 1.1.0
 
 - Neuer Name: **esphome-stromzaehler** (vorher esphome-sml-zaehler), Hauptdatei `stromzaehler.yaml`,

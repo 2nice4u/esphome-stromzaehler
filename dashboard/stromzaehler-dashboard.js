@@ -46,6 +46,9 @@
       cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
       sum: '<path d="M18 16v2a1 1 0 0 1-1 1H6l6-7-6-7h11a1 1 0 0 1 1 1v2"/>',
       pin: '<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',
+      map: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
+      search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',
+      target: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
       batt: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2"/>',
       battc: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2M12 9l-2 3h3l-2 3"/>',
       cloud: '<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8a4 4 0 0 1-.5 10H7"/><path d="M12 16v-5M9.5 13.5L12 11l2.5 2.5"/>',
@@ -57,20 +60,34 @@
       play: '<path d="M7 4v16l13-8z"/>',
       zin: '<circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6M7 10h6M10 7v6"/>',
       zout: '<circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6M7 10h6"/>',
+      ext: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+      moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+      auto: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
       gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
     };
 
     // ---------- Styles ----------
+    // Dunkle Farben: bei Systemeinstellung "dunkel" (außer Knopf steht auf Hell) oder per Knopf "Dunkel"
+    const DUNKEL_VARS = `--bg:#0f1115;--card:#181b21;--bd:#262a33;--ring:#2b303a;--tile:#1f232b;--inp:#1f232b;--t1:#eceef2;--t2:#9aa1af;--ne:rgba(255,255,255,.07);
+--ampbg:linear-gradient(180deg,#2a2f38,#20242c);--ampsh:0 1px 2px rgba(0,0,0,.4);
+--fl:#38bdf8;--ph:#818cf8;--zs:#2dd4bf;--hi:#38bdf8;--on:#4ade80;--st:#fb923c;--me:#94a3b8;--blt:#85B7EB;--grt:#5DCAA5;--ort:#FAC775;--rdt:#F09595`;
+    const DUNKEL = `:root{color-scheme:light dark}:root[data-theme=hell]{color-scheme:light}:root[data-theme=dunkel]{color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme=hell]){${DUNKEL_VARS}}}
+:root[data-theme=dunkel]{${DUNKEL_VARS}}`;
     const css = `
-:root{--bg:#f6f6f4;--card:#fff;--bd:#e6e6e2;--ring:#e4e4df;--tile:#fafaf8;--inp:#fff;--t1:#1d1d1b;--t2:#6b6b66;--ne:rgba(0,0,0,.05);
+:root{--bg:#f4f5f7;--card:#fff;--bd:#e7e8ec;--ring:#e3e5ea;--tile:#f7f8fa;--inp:#fff;--t1:#16181d;--t2:#6b7080;--ne:rgba(0,0,0,.05);
+--ampbg:linear-gradient(180deg,#fff,#eef0f4);--ampsh:0 1px 3px rgba(16,24,40,.12);
 --fl:#0ea5e9;--ph:#6366f1;--zs:#14b8a6;--hi:#0ea5e9;--on:#22c55e;--st:#f97316;--me:#64748b;
---bl:#378ADD;--gr:#1D9E75;--or:#BA7517;--rd:#E24B4A;--gy:#888780;--blt:#185FA5;--grt:#0F6E56;--ort:#854F0B;--rdt:#A32D2D}
-@media(prefers-color-scheme:dark){:root{--bg:#121212;--card:#1c1c1c;--bd:#2a2a2a;--ring:#333;--tile:#222;--inp:#262626;--t1:#ededed;--t2:#9a9a9a;--ne:rgba(255,255,255,.07);
---fl:#38bdf8;--ph:#818cf8;--zs:#2dd4bf;--hi:#38bdf8;--on:#4ade80;--st:#fb923c;--me:#94a3b8;--blt:#85B7EB;--grt:#5DCAA5;--ort:#FAC775;--rdt:#F09595}}
+--bl:#3b82f6;--gr:#10b981;--or:#f59e0b;--rd:#ef4444;--gy:#9aa1af;--blt:#185FA5;--grt:#0F6E56;--ort:#854F0B;--rdt:#A32D2D}
+${DUNKEL}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--t1);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:1200px;margin:0 auto;padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;align-items:start}
-.top{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:2px 2px 0}
+.wrap{max-width:1200px;margin:0 auto;padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.spalte{display:flex;flex-direction:column;gap:12px;min-width:0}.spalte[hidden]{display:none}
+.wrap.eins .spalte{grid-column:1/-1}
+.top{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 12px;
+background:var(--card);border:1px solid var(--bd);border-radius:12px;position:sticky;top:6px;z-index:5}
 .top h1{font-size:19px;font-weight:600;margin:0;display:flex;align-items:center;gap:6px}
 .top h1 .ic{color:var(--fl)}
 .ver{font-size:11px;font-weight:500;color:var(--t2);border:1px solid var(--bd);border-radius:6px;padding:0 6px}
@@ -79,6 +96,7 @@ body{margin:0;background:var(--bg);color:var(--t1);font:14px/1.45 system-ui,-app
 .zm{display:inline-flex;align-items:center;gap:6px}
 .zm button{width:30px;height:30px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--t1);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 .zm .zv{min-width:50px;text-align:center;font-size:12px;font-weight:600;padding:4px 8px;border-radius:999px;background:var(--ne);color:var(--t1);cursor:pointer;user-select:none}
+.thm{height:30px;border-radius:999px;border:1px solid var(--bd);background:var(--card);color:var(--t1);display:inline-flex;align-items:center;gap:5px;padding:0 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .lnk{font-size:13px;color:var(--fl);text-decoration:none;border:1px solid var(--bd);border-radius:8px;padding:3px 10px;background:var(--card);display:inline-flex;align-items:center;gap:5px}
 .c{background:var(--card);border:1px solid var(--bd);border-top:3px solid var(--acc);border-radius:12px;overflow:hidden}
 .c[hidden]{display:none}
@@ -98,14 +116,40 @@ body{margin:0;background:var(--bg);color:var(--t1);font:14px/1.45 system-ui,-app
 .flow .end{width:54px;text-align:center;font-size:12px}
 .pw{font-size:34px;font-weight:600;text-align:center;margin:4px 0 0;transition:color .4s}
 .fst{text-align:center;font-size:14px;display:flex;justify-content:center;align-items:center;gap:6px}
-.phb{text-align:center;padding:6px 3px}
-.phh{display:flex;justify-content:center;align-items:center;gap:5px;font-weight:600;font-size:15px}
-.phv{font-size:13px;font-weight:600;white-space:nowrap}
+.phb{background:var(--tile);border:1px solid var(--bd);border-radius:12px;padding:8px 4px 10px;text-align:center}
+.phh{display:flex;justify-content:center;align-items:center;gap:5px;font-weight:650;font-size:15px;letter-spacing:.3px}
+.upill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(var(--kc,3),minmax(0,1fr));gap:12px}
+@media(max-width:700px){.wrap{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}.kv{font-size:22px}#k_p{order:1}#k_f{order:2}#k_i{order:3}#k_bg{order:4}#k_e{order:5}#k_eg{order:6}}
+.kpi{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--acc);border-radius:12px;padding:10px 14px}
+.kpi[hidden],.kpis[hidden]{display:none}
+.kl{font-size:12px;color:var(--t2)}
+.kv{font-size:26px;font-weight:650;line-height:1.25;font-variant-numeric:tabular-nums;transition:color .4s}
+.kv small{font-size:12px;font-weight:400;color:var(--t2)}
+.ks{font-size:12px;color:var(--t2);min-height:17px}
+.zr{display:flex;justify-content:space-between;align-items:center;padding:5px 0}
+.zr+.zr{border-top:1px solid var(--bd)}
+.zr b{font-weight:600;font-variant-numeric:tabular-nums}
+.amps{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;align-items:end;margin:2px 0 4px}
+.amp{display:inline-block;border:1px solid var(--bd);border-radius:14px;padding:4px 6px;background:var(--ampbg);box-shadow:var(--ampsh)}
+.amp i{display:block;width:12px;height:12px;margin:3px auto;border-radius:50%;border:2px solid;box-sizing:border-box}
+.amp.big{padding:5px 7px}.amp.big i{width:15px;height:15px;margin:4px auto}
+.al{margin-top:4px;font-size:13px}
+.olink{margin-left:auto;font-size:12px;font-weight:500;color:var(--fl);text-decoration:none;border:1px solid var(--bd);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.c.full{grid-column:1/-1}
+.tog{white-space:nowrap}@media(max-width:520px){#set_teile{display:none}}
+#c_set>.b{padding:0}#c_set>.h{padding-bottom:10px}#set_body{padding:0 14px 14px}
+.tog{margin-left:auto;font:inherit;font-size:13px;font-weight:400;border:1px solid var(--bd);border-radius:8px;padding:3px 12px;background:var(--card);color:var(--t1);cursor:pointer}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;align-items:start}
+.sub{background:var(--tile);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
+.sub[hidden]{display:none}
+.subh{display:flex;align-items:center;gap:7px;font-weight:650;margin-bottom:6px}
 .leg{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;font-size:11.5px;color:var(--t2);margin-top:8px}
 .row{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--bd)}
 .row:first-child{border-top:none}
 .row .lb{flex:1 0 auto;display:flex;align-items:center;gap:7px;white-space:nowrap}
 .row .lb .ic{color:var(--acc)}
+.sub .row .lb .ic{color:var(--sacc)}
 .num{width:52px;text-align:right;font-variant-numeric:tabular-nums}
 .bars{display:flex;gap:6px;height:124px;align-items:flex-end;margin-top:6px}
 .bars>div{flex:1;display:flex;gap:2px;height:100%;min-width:0}
@@ -128,6 +172,18 @@ select.in{padding-right:4px}
 .btn{display:inline-flex;align-items:center;gap:6px;border-radius:999px;border:none;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;background:rgba(249,115,22,.15);color:var(--st);white-space:nowrap;flex:none}
 .fb{font-size:12px;color:var(--t2);min-height:18px}
 .full{width:100%;flex:none;max-width:none}
+.hint{font-size:12px;color:var(--t2);padding:0 0 8px 23px;margin-top:-2px}
+.inw{display:flex;gap:6px;flex:0 1 230px;min-width:150px}.inw .in{flex:1;width:auto;min-width:0}
+.mapbtn{width:32px;height:30px;flex:none;border-radius:7px;border:1px solid var(--bd);background:var(--inp);color:var(--st);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:flex;align-items:center;justify-content:center;padding:12px}
+.ovc{background:var(--card);color:var(--t1);border-radius:12px;width:min(780px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;border-top:3px solid var(--st)}
+.ovh{display:flex;align-items:center;gap:8px;padding:10px 14px;font-weight:600;font-size:15px}
+.ovs{display:flex;gap:6px;padding:0 14px 8px}.ovs .in{flex:1;width:auto;max-width:none}
+#ov_map{height:min(58vh,520px);background:var(--tile)}
+.ovres{padding:0 14px;max-height:130px;overflow:auto;font-size:13px}
+.ovres button{display:block;width:100%;text-align:left;border:none;border-top:1px solid var(--bd);background:none;color:var(--t1);padding:6px 2px;cursor:pointer;font:inherit}
+.ovf{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--bd)}
+.btn:disabled{opacity:.45;cursor:default}
 details{margin-top:10px;border-top:1px solid var(--bd);padding-top:8px}
 summary{cursor:pointer;font-size:13px;color:var(--t2)}
 pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile);border:1px solid var(--bd);border-radius:8px;padding:8px;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:8px 0}
@@ -137,8 +193,10 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
     // ---------- Grundgerüst ----------
     const tile = (icon, color, label, id, unit) =>
       `<div class="t"><div class="tl"><span style="color:${color}">${ic(P[icon], 15)}</span>${label}</div><div class="tv"><span id="${id}">–</span> <small>${unit}</small></div></div>`;
-    const card = (id, acc, icon, title, body) =>
-      `<section class="c" id="${id}" style="--acc:var(${acc})" hidden><div class="h">${ic(P[icon], 18)}<span id="${id}_t">${title}</span></div><div class="b">${body}</div></section>`;
+    const card = (id, acc, icon, title, body, kopf, cls) =>
+      `<section class="c ${cls || ''}" id="${id}" style="--acc:var(${acc})" hidden><div class="h">${ic(P[icon], 18)}<span id="${id}_t">${title}</span>${kopf || ''}</div><div class="b">${body}</div></section>`;
+    const kpi = (id, acc, label, farbe, einheit) =>
+      `<div class="kpi" id="${id}" style="--acc:var(${acc})" hidden><div class="kl">${label}</div><div class="kv"><span id="${id}v" style="color:var(${farbe})">–</span> <small id="${id}u">${einheit}</small></div><div class="ks" id="${id}s"></div></div>`;
 
     const html = `
 <div class="wrap">
@@ -146,49 +204,59 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
   <h1>${ic(P.bolt, 22)} <span id="ttl">Stromzähler</span> <span class="ver" id="ver" hidden></span></h1>
   <span class="st"><span><span class="dot" id="cdot"></span><span id="ctxt">verbinde…</span></span>
    <span class="zm"><button id="zout" aria-label="Verkleinern" title="Verkleinern">${ic(P.zout, 17)}</button><span class="zv" id="zv" title="Antippen: zurück auf Automatisch">Auto</span><button id="zin" aria-label="Vergrößern" title="Vergrößern">${ic(P.zin, 17)}</button></span>
-   <a class="lnk" href="/?esphome">${ic(P.gear, 15)} ESPHome</a></span>
+   <button class="thm" id="thm" type="button"></button>
+   <a class="lnk" href="/?esphome" title="ESPHome-Oberfläche: alle Einträge, Logs, Firmware-Upload">ESPHome ${ic(P.ext, 14)}</a></span>
  </div>
- ${card('c_flow', '--fl', 'bolt', 'Energiefluss', `
-  <div class="flow"><div class="end">${ic(P.tower, 34)}<div>Netz</div></div>
-   <svg viewBox="0 0 200 50" style="flex:1;height:50px" preserveAspectRatio="none">
-    <g fill="none" stroke="var(--ring)" stroke-width="1.5"><path id="w0" d="M0 8 Q100 34 200 8"/><path id="w1" d="M0 16 Q100 42 200 16"/><path id="w2" d="M0 24 Q100 50 200 24"/></g><g id="dots"></g>
-   </svg><div class="end">${ic(P.home, 34)}<div>Haus</div></div></div>
-  <p class="pw" id="pw">–</p><div class="fst" id="fst"></div>`)}
+ <div class="kpis" id="kpis" hidden>
+  ${kpi('k_p', '--gy', 'Leistung jetzt', '--t1', 'W')}
+  ${kpi('k_i', '--bl', 'Heute bezogen', '--bl', 'kWh')}
+  ${kpi('k_e', '--gr', 'Heute eingespeist', '--gr', 'kWh')}
+  ${kpi('k_f', '--t2', 'Netzfrequenz', '--t1', 'Hz')}
+  ${kpi('k_bg', '--bl', 'Bezug gesamt', '--t1', 'kWh')}
+  ${kpi('k_eg', '--gr', 'Einspeisung gesamt', '--t1', 'kWh')}
+ </div>
+ <div class="spalte" id="col_l">
  ${card('c_ph', '--ph', 'sine', 'Phasen', `
   <div class="g3" id="ph"></div>
-  <div class="row" id="frow" style="justify-content:center;border-top:none;margin-top:4px"><span style="color:var(--ph)">${ic(P.activity, 16)}</span><span class="mut">Netzfrequenz</span><b id="freq">–</b></div>
   <div class="leg"><span><b style="color:var(--gr)">●</b> Einspeisung</span><span><b style="color:var(--bl)">●</b> &lt;${THR[0]} W</span><span><b style="color:var(--or)">●</b> &lt;${THR[1] / 1000} kW</span><span><b style="color:var(--rd)">●</b> &gt;${THR[1] / 1000} kW</span></div>
   <div class="leg" style="margin-top:3px">Spannung: <span><b style="color:var(--gr)">●</b> ±5 %</span><span><b style="color:var(--or)">●</b> ±10 %</span><span><b style="color:var(--rd)">●</b> darüber</span></div>`)}
- ${card('c_zs', '--zs', 'gauge', 'Zählerstände', `<div class="g2">
-  ${tile('tower', 'var(--bl)', 'Bezug gesamt', 'v_bg', 'kWh')}
-  ${tile('solar', 'var(--gr)', 'Einspeisung gesamt', 'v_eg', 'kWh')}
-  ${tile('down', 'var(--bl)', 'Heute bezogen', 'v_bh', 'kWh')}
-  ${tile('up', 'var(--gr)', 'Heute eingespeist', 'v_eh', 'kWh')}</div>`)}
  ${card('c_hist', '--hi', 'cal', 'Letzte 7 Tage', `
   <div class="sm mut" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px"><span><span style="color:var(--bl)">${ic(P.down, 14)}</span>Bezug <span style="color:var(--gr)">${ic(P.up, 14)}</span>Einspeisung</span><span>alle Angaben in kWh</span></div>
   <div class="bars" id="bars"></div><div class="bl" id="blab"></div>
   <div id="hsum"></div>`)}
- ${card('c_me', '--me', 'meter', 'Zähler', `
-  <select class="in full" id="me_sel" aria-label="Zähler auswählen"></select>
-  <div class="sm mut" id="me_stat" style="margin-top:8px">–</div>
-  <div class="fb" id="me_fb"></div>
-  <details id="me_det"><summary>Rohdaten des letzten Telegramms</summary>
-   <pre id="me_raw">–</pre>
-   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-    <span class="sm mut">Für eine Rückmeldung (GitHub-Issue): kopieren und mitschicken.</span>
-    <button class="btn btn2" id="me_copy">Kopieren</button></div>
-  </details>`)}
+ </div>
+ <div class="spalte" id="col_r">
  ${card('c_on', '--on', 'pin', 'Ortsnetz', `
-  <div class="pills" id="on_amp"></div>
-  <div style="margin-top:6px">
+  <div class="amps" id="on_amp"></div>
+  <div class="sm mut" id="on_noamp" style="text-align:center" hidden>noch keine Rückmeldung vom Server</div>
+  <div style="margin-top:8px">
    <div class="row" id="on_r_empf"><span class="lb">${ic(P.battc, 16)}Speicherempfehlung</span><span id="on_empf"></span></div>
    <div class="row"><span class="lb">${ic(P.cloud, 16)}Status</span><span class="sm mut" id="on_stat" style="text-align:right">–</span></div>
   </div>
-  <div id="on_stats"></div>`)}
- ${card('c_set', '--st', 'sliders', 'Ortsnetz-Einstellungen', `<div id="set"></div>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
-   <span class="fb" id="set_fb">Änderungen gelten sofort und bleiben gespeichert.</span>
-   <button class="btn" id="b_now" hidden>${ic(P.play, 14)} Jetzt senden</button></div>`)}
+  <div id="on_stats"></div>`, `<a class="olink" href="https://www.ortsnetz-auslastung.de/" target="_blank" rel="noopener">ortsnetz-auslastung.de ↗</a>`)}
+ </div>
+ ${card('c_set', '--st', 'sliders', 'Einstellungen', `
+  <div id="set_body" hidden><div class="sgrid">
+   <div class="sub" id="sub_me" style="--sacc:var(--me)" hidden>
+    <div class="subh"><span style="color:var(--me)">${ic(P.meter, 16)}</span>Zähler</div>
+    <select class="in full" id="me_sel" aria-label="Zähler auswählen"></select>
+    <div class="sm mut" id="me_stat" style="margin-top:8px">–</div>
+    <div class="fb" id="me_fb"></div>
+    <details id="me_det"><summary>Rohdaten des letzten Telegramms</summary>
+     <pre id="me_raw">–</pre>
+     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="sm mut">Für eine Rückmeldung (GitHub-Issue): kopieren und mitschicken.</span>
+      <button class="btn btn2" id="me_copy">Kopieren</button></div>
+    </details>
+   </div>
+   <div class="sub" id="sub_on" style="--sacc:var(--st)" hidden>
+    <div class="subh"><span style="color:var(--st)">${ic(P.sliders, 16)}</span>Ortsnetz</div>
+    <div id="set"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
+     <span class="fb" id="set_fb">Änderungen gelten sofort und bleiben gespeichert.</span>
+     <button class="btn" id="b_now" hidden>${ic(P.play, 14)} Jetzt senden</button></div>
+   </div>
+  </div></div>`, `<span class="mut" id="set_teile" style="font-weight:400;font-size:13px"></span><button class="tog" id="set_tog" aria-expanded="false">aufklappen ▾</button>`, 'full')}
 </div>`;
 
     // ---------- Hilfsfunktionen ----------
@@ -203,6 +271,8 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
       .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
     const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
     const show = (id, on) => { const el = $(id); if (el) el.hidden = !on; };
+    // Inhalt nur ersetzen, wenn er sich geändert hat (sonst schließt z. B. Chromium offene Auswahllisten)
+    const setHTML = (el, h) => { if (typeof el === 'string') el = $(el); if (el && el._h !== h) { el.innerHTML = h; el._h = h; } };
 
     // ---------- Zustand ----------
     const S = {};        // Zahlenwerte je Schlüssel (snake_case des Namens)
@@ -221,30 +291,63 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
     }
     // Tacho-Bogen (270°, unten offen)
     function tacho(w) {
-      const cx = 45, cy = 45, R = 35, SW = 7, C = 2 * Math.PI * R, A = C * 0.75;
+      const cx = 45, cy = 44, R = 33, SW = 7, C = 2 * Math.PI * R, A = C * 0.75;
       const f = !isNum(w) ? 0 : Math.min(Math.abs(w) / MAX_PHASE_W, 1);
       const x = pfmt(w), n = x.v.length, fs = n > 5 ? 15 : n > 4 ? 17 : 19, c = col(w);
-      return `<svg width="94" height="78" viewBox="0 3 90 75" style="max-width:100%;display:block;margin:0 auto">
+      return `<svg width="100" height="84" viewBox="0 4 90 76" style="max-width:100%;display:block;margin:2px auto 0">
 <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--ring)" stroke-width="${SW}" stroke-linecap="round" stroke-dasharray="${A} ${C}" transform="rotate(135 ${cx} ${cy})"/>
 <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${c}" stroke-width="${SW}" stroke-linecap="round" stroke-dasharray="${A * f} ${C}" transform="rotate(135 ${cx} ${cy})" style="transition:stroke-dasharray .6s"/>
 <text x="${cx}" y="${cy + 5}" text-anchor="middle" style="font-weight:600;fill:${c};font-size:${fs}px">${x.v}</text>
-<text x="${cx}" y="${cy + 20}" text-anchor="middle" style="fill:var(--t2);font-size:11px">${x.u}</text></svg>`;
+<text x="${cx}" y="${cy + 31}" text-anchor="middle" style="fill:var(--t2);font-size:11px">${x.u}</text></svg>`;
     }
     const phaseW = i => fresh('leistung_l' + (i + 1)) ? S['leistung_l' + (i + 1)] : null;
     const phaseU = i => fresh('spannung_l' + (i + 1)) ? S['spannung_l' + (i + 1)] : null;
     const totalW = () => fresh('leistung_gesamt') ? S.leistung_gesamt : null;
 
     // ---------- Karten ----------
-    function renderPower() {
+    // Ortsnetz-Ampel: "gesamt grün · L1 grün · L2 gelb · L3 –" -> {gesamt: 'g', L1: 'g', ...}
+    const AMPEL_WORT = { g: 'normal', y: 'erhöht', r: 'hoch' };
+    function ampel() {
+      const o = {};
+      String(T.ortsnetz_ampel || '').split('·').map(x => x.trim()).forEach(x => {
+        const m = x.match(/^(\S+)\s+(.*)$/);
+        if (m) o[m[1]] = { 'grün': 'g', 'gelb': 'y', 'rot': 'r' }[m[2]] || '';
+      });
+      return o;
+    }
+    const AMPEL_FARBE = { g: 'var(--gr)', y: 'var(--or)', r: 'var(--rd)' };
+
+    // ---------- Kennzahlen ----------
+    function renderKpi() {
       const w = totalW();
-      show('c_flow', isNum(w) || [0, 1, 2].some(i => isNum(phaseW(i))));
-      const pw = $('pw'), st = $('fst');
-      pw.textContent = watt(w);
-      pw.style.color = col(w);
-      if (!isNum(w)) { st.textContent = ''; }
-      else if (w < 0) { st.innerHTML = ic(P.left, 16) + ' Einspeisung · Haus → Netz'; st.style.color = 'var(--gr)'; }
-      else if (w > 0) { st.innerHTML = ic(P.right, 16) + ' Bezug · Netz → Haus'; st.style.color = col(w); }
-      else { st.textContent = 'Kein Fluss'; st.style.color = 'var(--t2)'; }
+      show('k_p', isNum(w));
+      if (isNum(w)) {
+        $('k_pv').textContent = (w < 0 ? '−' : '') + Math.abs(Math.round(w)).toLocaleString('de-DE');   // immer in W
+        $('k_pv').style.color = col(w);
+        $('k_p').style.setProperty('--acc', col(w));
+        setHTML('k_ps', w < 0 ? ic(P.left, 14) + ' Einspeisung · Haus → Netz' : w > 0 ? ic(P.right, 14) + ' Bezug · Netz → Haus' : 'kein Fluss');
+      }
+      const gestern = k => hist && hist.t && hist.t[0] && isNum(hist[k][0]) ? 'gestern ' + num(hist[k][0], 1) + ' kWh' : '';
+      show('k_i', isNum(S.bezug_heute));
+      $('k_iv').textContent = num(S.bezug_heute, 2);
+      $('k_is').textContent = gestern('i');
+      show('k_e', isNum(S.einspeisung_heute));
+      $('k_ev').textContent = num(S.einspeisung_heute, 2);
+      $('k_es').textContent = gestern('e');
+      const f = fresh('netzfrequenz') ? S.netzfrequenz : null;
+      const a = ampel().gesamt;
+      show('k_f', isNum(f) || !!a);
+      $('k_fv').textContent = num(f, 2);
+      setHTML('k_fs', a ? `<span style="color:${AMPEL_FARBE[a]}">●</span> Ortsnetz ${AMPEL_WORT[a]}` : '');
+      show('k_bg', isNum(S.bezug_gesamt));
+      $('k_bgv').textContent = num(S.bezug_gesamt, 1);
+      $('k_bgs').textContent = 'Zählerstand';
+      show('k_eg', isNum(S.einspeisung_gesamt));
+      $('k_egv').textContent = num(S.einspeisung_gesamt, 1);
+      $('k_egs').textContent = 'Zählerstand';
+      const sichtbar = ['k_p', 'k_i', 'k_e', 'k_f', 'k_bg', 'k_eg'].filter(id => !$(id).hidden).length;
+      $('kpis').hidden = sichtbar === 0;
+      $('kpis').style.setProperty('--kc', sichtbar <= 4 ? Math.max(sichtbar, 1) : 3);   // 4 nebeneinander, 5–6 zu je 3
     }
 
     function renderPhases() {
@@ -253,22 +356,21 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
       let h = '';
       for (let i = 0; i < 3; i++) {
         const u = phaseU(i), w = phaseW(i);
-        h += `<div class="t phb"><div class="phh"><span style="color:var(--ph)">${ic(P.sine, 15)}</span>L${i + 1}${isNum(w) && w < 0 ? `<span style="color:var(--gr)" title="speist ein">${ic(P.solar, 15)}</span>` : ''}</div>
-${tacho(w)}<div class="phv" style="color:${ucol(u)}">${ic(P.bolt, 13)} ${num(u, 1)} V</div></div>`;
+        const pc = !isNum(u) ? 'p-ne' : (u < 207 || u > 253) ? 'p-rd' : (u < 218.5 || u > 241.5) ? 'p-ye' : 'p-gr';
+        h += `<div class="phb"><div class="phh">L${i + 1}${isNum(w) && w < 0 ? `<span style="color:var(--gr)" title="speist ein">${ic(P.solar, 14)}</span>` : ''}</div>
+${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       }
-      $('ph').innerHTML = h;
-      const f = fresh('netzfrequenz') ? S.netzfrequenz : null;
-      $('frow').hidden = !isNum(f);
-      $('freq').textContent = num(f, 2) + ' Hz';
-      dots.forEach(d => d.c.setAttribute('fill', col(dotW(d.i))));
+      setHTML('ph', h);
     }
 
-    function renderTiles() {
-      show('c_zs', isNum(S.bezug_gesamt) || isNum(S.einspeisung_gesamt));
-      $('v_bg').textContent = num(S.bezug_gesamt, 1);
-      $('v_eg').textContent = num(S.einspeisung_gesamt, 1);
-      $('v_bh').textContent = num(S.bezug_heute, 2);
-      $('v_eh').textContent = num(S.einspeisung_heute, 2);
+    // Spalten: ohne Ortsnetz wandert der Verlauf nach rechts, damit keine Lücke bleibt
+    function renderSpalten() {
+      const on = !$('c_on').hidden, hist = $('c_hist');
+      const ziel = on ? $('col_l') : $('col_r');
+      if (hist.parentNode !== ziel) ziel.appendChild(hist);
+      const l = [...$('col_l').children].some(c => !c.hidden), r = [...$('col_r').children].some(c => !c.hidden);
+      $('col_l').hidden = !l; $('col_r').hidden = !r;
+      document.querySelector('.wrap').classList.toggle('eins', !(l && r));
     }
 
     function renderHistory() {
@@ -280,15 +382,15 @@ ${tacho(w)}<div class="phv" style="color:${ucol(u)}">${ic(P.bolt, 13)} ${num(u, 
       const day = ts => { const d = new Date(ts * 1000); return { wd: WD[d.getDay()], s: WD[d.getDay()] + ' ' + String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' }; };
       const lab = v => !isNum(v) ? '' : num(v, v >= 10 ? 0 : 1);     // ab 10 kWh ohne Nachkommastelle (Platz)
       const bar = (v, c) => `<div class="col"><span style="color:${c}">${lab(v)}</span><i style="height:${(v || 0) / max * 80}%;background:${c}"></i></div>`;
-      $('bars').innerHTML = asc.length
+      setHTML('bars', asc.length
         ? asc.map(r => `<div title="${day(r.ts).s} · Bezug ${num(r.i, 2)} kWh · Einspeisung ${num(r.e, 2)} kWh">${bar(r.i, 'var(--bl)')}${bar(r.e, 'var(--gr)')}</div>`).join('')
-        : '<p class="mut sm" style="margin:auto;text-align:center">Noch keine abgeschlossenen Tage – der erste Balken erscheint nach Mitternacht.</p>';
-      $('blab').innerHTML = asc.map(r => `<span>${day(r.ts).wd}</span>`).join('');
+        : '<p class="mut sm" style="margin:auto;text-align:center">Noch keine abgeschlossenen Tage – der erste Balken erscheint nach Mitternacht.</p>');
+      setHTML('blab', asc.map(r => `<span>${day(r.ts).wd}</span>`).join(''));
       let si = 0, se = 0;
       rows.forEach(r => { si += r.i || 0; se += r.e || 0; });
-      $('hsum').innerHTML = rows.length
+      setHTML('hsum', rows.length
         ? `<div class="row" style="font-weight:600;margin-top:6px;border-top:1px solid var(--bd)"><span class="lb"><span style="color:var(--hi)">${ic(P.sum, 16)}</span>Summe ${rows.length} ${rows.length === 1 ? 'Tag' : 'Tage'}</span><span class="num" style="color:var(--bl)">${num(si, 1)}</span><span class="num" style="color:var(--gr)">${num(se, 1)}</span></div>`
-        : '';
+        : '');
     }
 
 
@@ -296,7 +398,7 @@ ${tacho(w)}<div class="phv" style="color:${ucol(u)}">${ic(P.bolt, 13)} ${num(u, 
     let meSig = '';
     function renderMeter() {
       const has = !!(E.zaehler || E.zaehler_status);
-      show('c_me', has);
+      show('sub_me', has);
       if (!has) return;
       const sel = $('me_sel');
       const opts = (E.zaehler && E.zaehler.options) || [];
@@ -329,26 +431,26 @@ ${tacho(w)}<div class="phv" style="color:${ucol(u)}">${ic(P.bolt, 13)} ${num(u, 
     }
 
     // ---------- Ortsnetz ----------
-    const AMP = { 'grün': 'p-gr', 'gelb': 'p-ye', 'rot': 'p-rd' };
     function renderOrtsnetz() {
       const has = Object.keys(E).some(k => k.indexOf('ortsnetz_') === 0);
       show('c_on', has);
-      show('c_set', has);
+      show('sub_on', has);
+      renderEinstellungen();
       if (!has) return;
-      // Ampel: "gesamt grün · L1 grün · L2 gelb · L3 –"
-      const amp = String(T.ortsnetz_ampel || '').split('·').map(s => s.trim()).filter(Boolean);
-      let overall = '';
-      $('on_amp').innerHTML = amp.length ? amp.map(p => {
-        const m = p.match(/^(\S+)\s+(.*)$/); if (!m) return '';
-        const name = m[1] === 'gesamt' ? 'Gesamt' : m[1], v = m[2];
-        if (m[1] === 'gesamt') overall = v;
-        return `<span class="pill ${AMP[v] || 'p-ne'}"><i></i>${esc(name)} ${esc(v)}</span>`;
-      }).join('') : '<span class="pill p-ne"><i></i>Ampel noch ohne Rückmeldung</span>';
-      $('c_on').style.setProperty('--acc', { 'grün': 'var(--on)', 'gelb': 'var(--or)', 'rot': 'var(--rd)' }[overall] || 'var(--gy)');
-      $('c_on_t').textContent = overall ? 'Ortsnetz · gesamt ' + overall : 'Ortsnetz';
+      // Ampeln: Gesamt (groß) + L1..L3; aus = farbiger Ring, an = gefüllt mit Schein
+      const a = ampel(), RGB = { r: '239,68,68', y: '245,158,11', g: '16,185,129' };
+      const lampe = (x, an) => `<i style="border-color:rgba(${RGB[x]},${an ? 1 : 0.45});background:${an ? `rgb(${RGB[x]})` : 'transparent'};${an ? `box-shadow:0 0 8px rgba(${RGB[x]},.55)` : ''}"></i>`;
+      const NAMEN = [['gesamt', 'Gesamt'], ['L1', 'L1'], ['L2', 'L2'], ['L3', 'L3']];
+      setHTML('on_amp', NAMEN.map(([k, n], i) => {
+        const z = a[k] || '';
+        return `<div role="img" aria-label="${n}: ${z ? AMPEL_WORT[z] : 'keine Angabe'}"><span class="amp${i ? '' : ' big'}">${['r', 'y', 'g'].map(x => lampe(x, x === z)).join('')}</span>` +
+          `<div class="al" style="font-weight:${i ? 500 : 650}">${n}</div></div>`;
+      }).join(''));
+      $('on_noamp').hidden = Object.keys(a).length > 0;
+      $('c_on').style.setProperty('--acc', AMPEL_FARBE[a.gesamt] || 'var(--gy)');
       const e = T.ortsnetz_speicherempfehlung;
       $('on_r_empf').hidden = !e;
-      $('on_empf').innerHTML = e ? `<span class="pill ${{ laden: 'p-bl', entladen: 'p-ye' }[e] || 'p-ne'}">${esc(e)}</span>` : '';
+      setHTML('on_empf', e ? `<span class="pill ${{ laden: 'p-bl', entladen: 'p-ye' }[e] || 'p-ne'}">${esc(e)}</span>` : '');
       $('on_stat').textContent = T.ortsnetz_status || '–';
       // Statistik aus der letzten Übertragung (nur wenn "Statistik senden" an war)
       let j = null;
@@ -358,11 +460,18 @@ ${tacho(w)}<div class="phv" style="color:${ucol(u)}">${ic(P.bolt, 13)} ${num(u, 
         ['l1', 'l2', 'l3'].forEach((p, i) => { if (isNum(j[p + '_v_min'])) rows.push(['Spannung L' + (i + 1) + ' (V)', j[p + '_v_min'], j[p + '_v_avg'], j[p + '_v_max'], 1]); });
         if (isNum(j.grid_frequency_hz_min)) rows.push(['Frequenz (Hz)', j.grid_frequency_hz_min, j.grid_frequency_hz_avg, j.grid_frequency_hz_max, 2]);
       }
-      $('on_stats').innerHTML = rows.length ? `
+      setHTML('on_stats', rows.length ? `
 <div style="display:flex;align-items:center;gap:7px;font-weight:600;margin:10px 0 2px"><span style="color:var(--on)">${ic(P.stat, 16)}</span>Letztes Sendeintervall</div>
 <div class="row sm mut" style="border-top:none"><span class="lb"></span><span class="num">Min</span><span class="num">Mittel</span><span class="num">Max</span></div>
-${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="num">${num(r[1], r[4])}</span><span class="num" style="font-weight:600">${num(r[2], r[4])}</span><span class="num">${num(r[3], r[4])}</span></div>`).join('')}` : '';
+${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="num">${num(r[1], r[4])}</span><span class="num" style="font-weight:600">${num(r[2], r[4])}</span><span class="num">${num(r[3], r[4])}</span></div>`).join('')}` : '');
       renderSettings();
+    }
+
+    // Einstellungen: Karte nur, wenn es etwas einzustellen gibt; beim Laden immer zugeklappt
+    function renderEinstellungen() {
+      const me = !$('sub_me').hidden, on = !$('sub_on').hidden;
+      show('c_set', me || on);
+      $('set_teile').textContent = '· ' + [me ? 'Zähler' : '', on ? 'Ortsnetz · Standort' : ''].filter(Boolean).join(' · ');
     }
 
     // Einstellmaske: Zeilen werden einmal gebaut, danach nur Werte aktualisiert
@@ -371,6 +480,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       ['ortsnetz_testmodus', 'switch', 'flask', 'Testmodus'],
       ['ortsnetz_statistik_senden', 'switch', 'stat', 'Statistik mitsenden'],
       ['ortsnetz_standort', 'text', 'pin', 'Standort'],
+      ['ortsnetz_standort_genauigkeit', 'select', 'target', 'Genauigkeit'],
       ['ortsnetz_spannung_l1', 'select', 'sine', 'Spannung L1'],
       ['ortsnetz_spannung_l2', 'select', 'sine', 'Spannung L2'],
       ['ortsnetz_spannung_l3', 'select', 'sine', 'Spannung L3'],
@@ -388,25 +498,150 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
         $('set').innerHTML = avail.map(([k, typ, icon, label]) => {
           let ctl = '';
           if (typ === 'switch') ctl = `<button class="sw" role="switch" aria-checked="false" aria-label="${label}" data-k="${k}"></button>`;
-          else if (typ === 'text') ctl = `<input class="in" type="text" data-k="${k}" aria-label="${label}" ${k === 'ortsnetz_standort' ? 'placeholder="52.479517, 11.201671"' : ''}>`;
+          else if (typ === 'text' && k === 'ortsnetz_standort')
+            ctl = `<span class="inw"><input class="in" type="text" data-k="${k}" aria-label="${label}" placeholder="52.425219, 11.203260"><button class="mapbtn" type="button" id="b_map" title="Auf Karte wählen" aria-label="Standort auf Karte wählen">${ic(P.map, 17)}</button></span>`;
+          else if (typ === 'text') ctl = `<input class="in" type="text" data-k="${k}" aria-label="${label}">`;
           else ctl = `<select class="in" data-k="${k}" aria-label="${label}">${(E[k].options || []).map(o => `<option>${esc(o)}</option>`).join('')}</select>`;
-          return `<div class="row"><span class="lb">${ic(P[icon], 16)}${label}</span>${ctl}</div>`;
+          const hint = k === 'ortsnetz_standort_genauigkeit'
+            ? `<div class="hint" id="gen_hint"></div>` : '';
+          return `<div class="row"><span class="lb">${ic(P[icon], 16)}${label}</span>${ctl}</div>${hint}`;
         }).join('');
-        $('set').querySelectorAll('.sw').forEach(b => b.onclick = () =>
-          act(b.dataset.k, b.getAttribute('aria-checked') === 'true' ? 'turn_off' : 'turn_on'));
+        $('set').querySelectorAll('.sw').forEach(b => b.onclick = async () => {
+          const an = b.getAttribute('aria-checked') !== 'true';
+          if (await act(b.dataset.k, an ? 'turn_on' : 'turn_off')) {   // sofort umspringen; die Meldung des ESP folgt
+            T[b.dataset.k] = an;
+            b.setAttribute('aria-checked', an ? 'true' : 'false');
+          }
+        });
         $('set').querySelectorAll('input').forEach(el => {
           el.onchange = () => act(el.dataset.k, 'set', { value: el.value });
           el.onkeydown = ev => { if (ev.key === 'Enter') el.blur(); };
         });
         $('set').querySelectorAll('select').forEach(el => el.onchange = () => act(el.dataset.k, 'set', { option: el.value }));
         $('b_now').hidden = !E.ortsnetz_jetzt_senden;
+        if ($('b_map')) $('b_map').onclick = kartenDialog;
       }
       $('set').querySelectorAll('[data-k]').forEach(el => {
         const k = el.dataset.k;
-        if (el === document.activeElement) return;   // nicht überschreiben, während man tippt/auswählt
-        if (el.classList.contains('sw')) el.setAttribute('aria-checked', T[k] === true || T[k] === 'ON' ? 'true' : 'false');
-        else if (T[k] != null && el.value !== T[k]) el.value = T[k];
+        if (el.classList.contains('sw')) {          // Schalter immer aktualisieren (auch mit Fokus nach dem Klick)
+          el.setAttribute('aria-checked', T[k] === true || T[k] === 'ON' ? 'true' : 'false');
+          return;
+        }
+        if (el === document.activeElement) return;   // Eingabefeld/Auswahl nicht überschreiben, während man tippt/auswählt
+        if (T[k] != null && el.value !== T[k]) el.value = T[k];
       });
+      // Erklärung zur Genauigkeit mit dem Standort, wie er gesendet wird
+      const gh = $('gen_hint');
+      if (gh) {
+        const n = stellen();
+        const ll = llParse(T.ortsnetz_standort) || [];
+        const zeigt = { 3: 'den Straßenzug', 4: 'das Grundstück', 5: 'die Hauswand', 6: 'die genaue Stelle im Haus' }[n] || '';
+        setHTML(gh, 'Die Karte auf ortsnetz-auslastung.de ist öffentlich. Mit ' + n + ' Stellen zeigt sie ' + zeigt + '. ' +
+          (n === 3 ? 'Das reicht für die Auswertung im Ortsnetz.' : 'Für die Auswertung im Ortsnetz reichen 3 Stellen (ca. 100 m).') +
+          (ll.length === 2 ? '<br>Gesendet wird: <b>' + ll[0].toFixed(n) + ', ' + ll[1].toFixed(n) + '</b>' : ''));
+      }
+    }
+
+
+    // ---------- Standort auf der Karte wählen (Leaflet + OpenStreetMap, braucht Internet im Browser) ----------
+    const LF = { js: ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo='],
+                 css: ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY='] };
+    let lfLaden = null;
+    function leaflet() {
+      if (window.L && window.L.map) return Promise.resolve(window.L);
+      if (!lfLaden) lfLaden = new Promise((ok, fehler) => {
+        const l = document.createElement('link');
+        l.rel = 'stylesheet'; l.href = LF.css[0]; l.integrity = LF.css[1]; l.crossOrigin = '';
+        document.head.appendChild(l);
+        const s = document.createElement('script');
+        s.src = LF.js[0]; s.integrity = LF.js[1]; s.crossOrigin = '';
+        s.onload = () => ok(window.L);
+        s.onerror = () => { lfLaden = null; fehler(new Error('Karte nicht ladbar')); };
+        document.head.appendChild(s);
+      });
+      return lfLaden;
+    }
+    // Nachkommastellen der Standort-Genauigkeit (aus "3 Stellen (ca. 100 m)")
+    function stellen() { const m = String(T.ortsnetz_standort_genauigkeit || '').match(/^(\d)/); return m ? +m[1] : 3; }
+    // "52.425219, 11.203260", "52.425219,11.203260", "52,4252 11,2033" -> [lat, lon] oder null
+    function llParse(s) {
+      s = String(s || '').trim();
+      const t = s.indexOf('.') >= 0 ? s.split(/[\s,;]+/) : s.split(/[\s;]+/).map(x => x.replace(',', '.'));
+      const ll = t.filter(Boolean).map(Number);
+      if (ll.length !== 2 || !ll.every(isFinite) || Math.abs(ll[0]) > 90 || Math.abs(ll[1]) > 180 || (ll[0] === 0 && ll[1] === 0)) return null;
+      return ll;
+    }
+    async function kartenDialog() {
+      const feld = $('set').querySelector('[data-k=ortsnetz_standort]');
+      const bekannt = llParse(feld && feld.value) || llParse(T.ortsnetz_standort);
+      const ov = document.createElement('div');
+      ov.className = 'ov';
+      ov.innerHTML = `<div class="ovc" role="dialog" aria-label="Standort auf Karte wählen">
+  <div class="ovh"><span style="color:var(--st)">${ic(P.map, 18)}</span>Standort auf Karte wählen</div>
+  <div class="ovs"><input class="in" id="ov_q" type="search" placeholder="Adresse suchen, z. B. Hauptstraße 1, Musterstadt" aria-label="Adresse suchen">
+   <button class="btn btn2" id="ov_go">${ic(P.search, 14)} Suchen</button></div>
+  <div class="ovres" id="ov_res"></div>
+  <div id="ov_map"></div>
+  <div class="ovf"><span class="sm mut" id="ov_info">Auf die Karte klicken, um den Standort zu setzen.</span>
+   <span style="display:flex;gap:8px"><button class="btn btn2" id="ov_ab">Abbrechen</button><button class="btn" id="ov_ok" disabled>Übernehmen</button></span></div></div>`;
+      document.body.appendChild(ov);
+      const tasten = e => { if (e.key === 'Escape') zu(); };
+      const zu = () => { document.removeEventListener('keydown', tasten); ov.remove(); };
+      document.addEventListener('keydown', tasten);
+      ov.addEventListener('click', e => { if (e.target === ov) zu(); });
+      $('ov_ab').onclick = zu;
+      let L;
+      try { L = await leaflet(); } catch (_) {
+        $('ov_map').innerHTML = '<p class="mut" style="padding:20px;text-align:center">Die Karte braucht Internet im Browser ' +
+          '(unpkg.com und openstreetmap.org). Ohne Internet die Koordinaten bitte von Hand eintragen.</p>';
+        return;
+      }
+      const map = L.map('ov_map', { zoomControl: true }).setView(bekannt || [52.425219, 11.203260], bekannt ? 17 : 13);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende' }).addTo(map);
+      const mk = L.circleMarker([0, 0], { radius: 7, color: '#f97316', weight: 3, fillColor: '#f97316', fillOpacity: 0.9 });
+      const box = L.rectangle([[0, 0], [0, 0]], { color: '#f97316', weight: 1.5, dashArray: '4 4', fillOpacity: 0.12 });
+      let pos = null;
+      function setzen(ll) {
+        pos = ll;
+        const n = stellen(), h = 0.5 * Math.pow(10, -n), r = [+ll[0].toFixed(n), +ll[1].toFixed(n)];
+        mk.setLatLng(ll).addTo(map);
+        box.setBounds([[r[0] - h, r[1] - h], [r[0] + h, r[1] + h]]).addTo(map);   // Feld, das mit n Stellen gesendet wird
+        $('ov_info').innerHTML = `Gewählt: <b>${ll[0].toFixed(6)}, ${ll[1].toFixed(6)}</b><br>Gesendet wird mit ${n} Stellen: ` +
+          `${r[0].toFixed(n)}, ${r[1].toFixed(n)} – das gestrichelte Feld zeigt diese Genauigkeit.`;
+        $('ov_ok').disabled = false;
+      }
+      if (bekannt) setzen(bekannt);
+      map.on('click', e => setzen([e.latlng.lat, e.latlng.lng]));
+      setTimeout(() => map.invalidateSize(), 60);
+      // Adresssuche (Nominatim/OpenStreetMap; nur auf Knopfdruck, keine Suche beim Tippen)
+      async function suchen() {
+        const q = $('ov_q').value.trim();
+        if (!q) return;
+        const res = $('ov_res');
+        res.textContent = 'Suche …';
+        try {
+          const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=de&q=' + encodeURIComponent(q));
+          const j = await r.json();
+          if (!Array.isArray(j) || !j.length) { res.textContent = 'Nichts gefunden – anders schreiben oder auf der Karte suchen.'; return; }
+          res.innerHTML = j.map((x, i) => `<button data-i="${i}">${esc(x.display_name)}</button>`).join('');
+          res.querySelectorAll('button').forEach(b => b.onclick = () => {
+            const x = j[+b.dataset.i], ll = [+x.lat, +x.lon];
+            map.setView(ll, 18);
+            setzen(ll);
+            res.textContent = 'Markierung bei Bedarf durch Klick auf das eigene Haus korrigieren.';
+          });
+        } catch (_) { res.textContent = 'Adresssuche nicht erreichbar (Internet?).'; }
+      }
+      $('ov_go').onclick = suchen;
+      $('ov_q').onkeydown = e => { if (e.key === 'Enter') suchen(); };
+      $('ov_ok').onclick = async () => {
+        if (!pos) return;
+        const v = pos[0].toFixed(6) + ', ' + pos[1].toFixed(6);
+        if (feld) feld.value = v;
+        if (await act('ortsnetz_standort', 'set', { value: v })) { T.ortsnetz_standort = v; zu(); schedule(); }
+        else $('ov_info').textContent = 'Speichern hat nicht geklappt – siehe Meldung in der Karte.';
+      };
     }
 
     // Aktion an den ESP senden
@@ -420,9 +655,11 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
         if (!r.ok) throw new Error(r.status === 401 ? 'kein Zugriff (Passwort?)' : 'HTTP ' + r.status);
         fb.textContent = '✓ gespeichert · ' + new Date().toLocaleTimeString('de-DE');
         fb.style.color = 'var(--gr)';
+        return true;
       } catch (err) {
         fb.textContent = 'Fehler: ' + err.message;
         fb.style.color = 'var(--rd)';
+        return false;
       }
     }
 
@@ -435,6 +672,12 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     document.title = 'Stromzähler';
     document.body.innerHTML = html;
     $('b_now').onclick = () => act('ortsnetz_jetzt_senden', 'press');
+    $('set_tog').onclick = () => {
+      const auf = $('set_body').hidden;
+      $('set_body').hidden = !auf;
+      $('set_tog').textContent = auf ? 'zuklappen ▴' : 'aufklappen ▾';
+      $('set_tog').setAttribute('aria-expanded', auf ? 'true' : 'false');
+    };
     $('me_copy').onclick = async () => {
       const txt = [T.zaehler, T.zaehler_status, T.zaehler_rohdaten].filter(Boolean).join('\n');
       let ok = false;
@@ -447,6 +690,21 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       $('me_fb').textContent = ok ? '✓ kopiert' : 'Markiert – mit Strg+C kopieren';
       $('me_fb').style.color = ok ? 'var(--gr)' : 'var(--t2)';
     };
+
+    // ---------- Darstellung Auto / Hell / Dunkel (pro Browser gespeichert) ----------
+    const TKEY = 'stromzaehlerTheme', THEMEN = ['auto', 'hell', 'dunkel'];
+    const TNAME = { auto: 'Auto', hell: 'Hell', dunkel: 'Dunkel' }, TICON = { auto: 'auto', hell: 'sun', dunkel: 'moon' };
+    let thema = 'auto';
+    try { thema = THEMEN.indexOf(localStorage.getItem(TKEY)) >= 0 ? localStorage.getItem(TKEY) : 'auto'; } catch (_) { thema = 'auto'; }
+    function themaSetzen(t) {
+      thema = t;
+      if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+      $('thm').innerHTML = ic(P[TICON[t]], 15) + TNAME[t];
+      $('thm').title = 'Darstellung: ' + TNAME[t] + (t === 'auto' ? ' (wie das Gerät)' : '') + ' – antippen zum Wechseln';
+      try { if (t === 'auto') localStorage.removeItem(TKEY); else localStorage.setItem(TKEY, t); } catch (_) { /* privat */ }
+    }
+    $('thm').onclick = () => themaSetzen(THEMEN[(THEMEN.indexOf(thema) + 1) % 3]);
+    themaSetzen(thema);
 
     // ---------- Zoom (Lupe) ----------
     // Auto = Stufe nach Bildschirmbreite; manuelle Einstellung wird pro Gerät im Browser gespeichert.
@@ -472,49 +730,23 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     window.addEventListener('resize', () => { if (!zman) zapply(); });
     zapply();
 
-    // ---------- Animation Energiefluss (ein Draht je Phase) ----------
-    const wires = [0, 1, 2].map(i => $('w' + i));
-    const LEN = wires.map(p => p.getTotalLength());
-    const N = 4, dots = [], off = [0, 0, 0];
-    wires.forEach((p, i) => {
-      for (let k = 0; k < N; k++) {
-        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        c.setAttribute('r', '3');
-        c.setAttribute('opacity', '0');
-        $('dots').appendChild(c);
-        dots.push({ c, i, k });
-      }
-    });
-    // Ohne Werte je Phase bekommt jeder Draht ein Drittel der Gesamtleistung
-    function dotW(i) { let w = phaseW(i); if (!isNum(w) && isNum(totalW())) w = totalW() / 3; return w; }
-    let last = performance.now();
-    function tick(t) {
-      const dt = Math.min((t - last) / 1000, 0.1);
-      last = t;
-      const sp = [0, 1, 2].map(i => {
-        const w = dotW(i);
-        if (!isNum(w) || Math.abs(w) < 1) return 0;
-        return (20 + Math.min(Math.abs(w), MAX_PHASE_W) / MAX_PHASE_W * 120) * (w > 0 ? 1 : -1);
-      });
-      for (let i = 0; i < 3; i++) off[i] = ((off[i] + sp[i] * dt) % LEN[i] + LEN[i]) % LEN[i];
-      dots.forEach(d => {
-        const s = (d.k * LEN[d.i] / N + off[d.i]) % LEN[d.i];
-        const p = wires[d.i].getPointAtLength(s);
-        d.c.setAttribute('cx', p.x);
-        d.c.setAttribute('cy', p.y);
-        d.c.setAttribute('opacity', sp[d.i] === 0 ? '0' : '1');
-      });
-      requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-
     // ---------- Live-Daten ----------
     let pend = false;
-    function render() { renderPower(); renderPhases(); renderTiles(); renderHistory(); renderMeter(); renderOrtsnetz(); }
+    // Solange eine Auswahlliste offen ist, nichts neu zeichnen: Chromium am PC schließt die Liste sonst sofort.
+    // Geöffnet per Klick/Tippen oder Tastatur, beendet durch Auswahl, Verlassen oder nach spätestens 20 s.
+    let pauseBis = 0;
+    const istSel = e => e.target && e.target.tagName === 'SELECT';
+    document.addEventListener('pointerdown', e => { if (istSel(e)) pauseBis = Date.now() + 20000; }, true);
+    document.addEventListener('keydown', e => {
+      if (istSel(e) && (e.key === ' ' || e.key === 'Enter' || e.key === 'F4' || (e.altKey && e.key === 'ArrowDown'))) pauseBis = Date.now() + 20000;
+    }, true);
+    document.addEventListener('change', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
+    document.addEventListener('focusout', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
+    function render() { renderKpi(); renderPhases(); renderHistory(); renderMeter(); renderOrtsnetz(); renderSpalten(); }
     function schedule() {
       if (pend) return;
       pend = true;
-      requestAnimationFrame(() => { pend = false; render(); });
+      requestAnimationFrame(() => { pend = false; if (Date.now() >= pauseBis) render(); });
     }
 
     // id: "sensor/Bezug gesamt" (ab ESPHome 2025) oder "sensor-bezug_gesamt" (älter)
@@ -559,6 +791,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     }
     setInterval(() => {
       const ok = Date.now() - lastMsg < 30000;
+      if (Date.now() < pauseBis) return;   // Auswahlliste offen: auch Uhrzeit und Punkt nicht ändern
       $('cdot').style.background = ok ? 'var(--gr)' : 'var(--rd)';
       if (ok) $('ctxt').textContent = 'live · ' + new Date(lastMsg).toLocaleTimeString('de-DE');
       schedule();                     // veraltete Werte ausblenden, auch wenn nichts mehr kommt

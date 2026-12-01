@@ -13,8 +13,8 @@ Web-Dashboard direkt auf dem ESP und optionaler Teilnahme an
 - **Oder fest einstellen:** In `stromzaehler.yaml` je eine Zeile für Board und Zähler aktivieren.
 - **SML ohne Umrechnungsfaktoren:** Skalierfaktor und Einheit werden aus dem Telegramm gelesen und eingerechnet.
   Die Werte stimmen bei jedem SML-Zähler, ohne `multiply: 0.0001` & Co.
-- **Web-Dashboard auf dem ESP:** läuft offline, hell/dunkel automatisch, für Handy und PC. Energiefluss je Phase,
-  Phasen mit Leistung und Spannung, Zählerstände, Tageswerte und die letzten 7 Tage. Karten ohne Daten blenden sich aus.
+- **Web-Dashboard auf dem ESP:** läuft offline, hell/dunkel automatisch oder per Knopf, für Handy und PC. Kennzahlen und
+  Zählerstände auf einen Blick, Phasen mit Leistung und Spannung und die letzten 7 Tage. Karten ohne Daten blenden sich aus.
 - **Home Assistant:** alle Werte per API, Zählerstände direkt fürs Energie-Dashboard.
 - **Ortsnetz-Auslastung (optional):** Netzspannung an ortsnetz-auslastung.de senden. Ampel, Speicherempfehlung,
   Spannungsstatistik und alle Einstellungen direkt im Dashboard – ohne Neustart.
@@ -47,7 +47,7 @@ Für Spannung, Frequenz und Werte je Phase braucht man die **PIN vom Messstellen
 
 ### Universal (Standard)
 
-`zaehler: !include zaehler/universal.yaml` – der Zähler wird nach dem Flashen im Dashboard (Karte **Zähler**)
+`zaehler: !include zaehler/universal.yaml` – der Zähler wird nach dem Flashen im Dashboard (**Einstellungen → Zähler**)
 oder in Home Assistant (Eintrag **Zähler**) ausgewählt. Gilt sofort, ohne neues Flashen.
 
 - **Automatisch erkennen** (Voreinstellung): probiert nacheinander SML, D0 (sendet selbst), D0 auf Anfrage mit
@@ -160,7 +160,7 @@ SML-Zähler). Die festen D0-Profile nutzen die externe Komponente
 3. In `stromzaehler.yaml` Gerätenamen und Board wählen (genau eine Zeile ohne `#`). Der Zähler bleibt auf
    `universal.yaml`.
 4. Flashen: beim ersten Mal per USB, z. B. `esphome run stromzaehler.yaml`, danach übers Netz.
-5. Im Browser `http://stromzaehler.local/` öffnen (bzw. die IP-Adresse). In der Karte **Zähler** den eigenen
+5. Im Browser `http://stromzaehler.local/` öffnen (bzw. die IP-Adresse). Unter **Einstellungen → Zähler** den eigenen
    Zähler wählen oder bei „Automatisch erkennen“ lassen.
 
 Im ESPHome-Dashboard von Home Assistant: den ganzen Ordner in `/config/esphome/` legen. Die Datei
@@ -170,15 +170,22 @@ Im ESPHome-Dashboard von Home Assistant: den ganzen Ordner in `/config/esphome/`
 
 <img src="docs/dashboard-dunkel.png" width="68%"> <img src="docs/dashboard-handy.png" width="28%">
 
-- **Energiefluss:** Ein Draht je Phase. Die Punkte laufen bei Bezug zum Haus, bei Einspeisung zum Netz; das
-  Tempo steigt mit der Leistung. Ohne Werte je Phase teilen sich alle drei die Gesamtleistung.
-- **Phasen:** Tacho mit der Leistung (Vollausschlag 1,5 kW), darunter die Spannung (grün ±5 %, orange ±10 %,
-  rot darüber). Ein Solar-Symbol zeigt Phasen, die gerade einspeisen.
-- **Letzte 7 Tage:** Bezug und Einspeisung je Tag, die Werte stehen an den Balken. Liegt nur im RAM
-  (nach Neustart leer, siehe `pakete/basis.yaml`).
-- **Zähler** (nur Universal): Auswahl des Zählers, Status (Protokoll, Telegramme, Fehler, verworfene Werte)
-  und die Rohdaten des letzten Telegramms mit „Kopieren“ – für Rückmeldungen.
+- **Kennzahlen oben:** Leistung jetzt in W (farbig nach Stufe, bei Einspeisung mit Minus, z. B. −350 W), heute
+  bezogen und eingespeist (mit dem Wert von gestern), Netzfrequenz mit dem Zustand des Ortsnetzes sowie die
+  Zählerstände Bezug und Einspeisung gesamt. Am PC drei Kacheln je Reihe; am Handy zwei, paarweise sortiert
+  (Leistung | Frequenz, heute bezogen | Bezug gesamt, heute eingespeist | Einspeisung gesamt).
+- **Darunter zwei Spalten:** links Phasen und die letzten 7 Tage, rechts das Ortsnetz. Ohne Ortsnetz nimmt der
+  Verlauf die ganze Breite ein.
+- **Phasen:** je eine Kachel mit Tacho (Leistung, Vollausschlag 1,5 kW) und der Spannung als farbige Pille
+  (grün ±5 %, orange ±10 %, rot darüber). Ein Solar-Symbol zeigt Phasen, die gerade einspeisen.
+- **Ortsnetz:** Ampeln für Gesamt und L1–L3 (normal / erhöht / hoch), Speicherempfehlung, Status, Statistik und
+  ein Link zur Karte auf ortsnetz-auslastung.de.
+- **Einstellungen:** eine einklappbare Karte am Ende (beim Laden zu) mit den Bereichen Zähler und Ortsnetz.
+- **Zähler** (in den Einstellungen, nur Universal): Auswahl des Zählers, Status (Protokoll, Telegramme, Fehler,
+  verworfene Werte) und die Rohdaten des letzten Telegramms mit „Kopieren“ – für Rückmeldungen.
 - **Lupe:** oben rechts vergrößern/verkleinern, „Auto“ passt sich der Bildschirmbreite an.
+- **Hell/Dunkel:** der Knopf neben der Lupe schaltet Auto (wie das System) → Hell → Dunkel. Die Wahl merkt sich der
+  Browser. Daneben führt **ESPHome ↗** zur normalen ESPHome-Weboberfläche.
 - **ESPHome:** Link zur Standardansicht (`/?esphome`) mit allen Einträgen, Logs und Firmware-Upload.
   Die lädt ihre Oberfläche aus dem Internet; das eigene Dashboard läuft komplett offline.
 
@@ -189,8 +196,16 @@ Wer das Dashboard nicht will: in `stromzaehler.yaml` die Zeile `dashboard:` ausk
 In `stromzaehler.yaml` die Zeile `ortsnetz:` aktivieren und neu flashen. Komponente und Details:
 [esphome-ortsnetz-auslastung](https://github.com/2nice4u/esphome-ortsnetz-auslastung).
 
-Danach im Dashboard in der Karte **Ortsnetz-Einstellungen** Standort eintragen, Sensoren prüfen und
-„Senden“ einschalten. Alles gilt sofort und bleibt gespeichert, ein Neustart ist nicht nötig. Senden ist ab Werk aus.
+Danach im Dashboard unter **Einstellungen → Ortsnetz** Standort eintragen, die **Genauigkeit** wählen,
+Sensoren prüfen und „Senden“ einschalten. Die Genauigkeit legt fest, wie genau der Standort auf der öffentlichen
+Karte erscheint: 3 Nachkommastellen (ca. 100 m, Standard) reichen für die Auswertung im Ortsnetz, 6 zeigen das
+Haus. Das Dashboard zeigt darunter, welcher Standort gesendet wird.
+
+**Standort auf der Karte wählen:** Der Knopf mit dem Kartensymbol neben dem Standortfeld öffnet eine Karte
+(OpenStreetMap) mit Adresssuche. Auf das eigene Haus klicken, „Übernehmen“ – fertig. Ein gestricheltes Feld zeigt,
+wie genau der Standort mit der eingestellten Genauigkeit gesendet wird. Die Karte braucht Internet im Browser
+(Kartenbilder und Suche von openstreetmap.org, Kartenbibliothek Leaflet von unpkg.com); das restliche Dashboard
+läuft weiter offline. Die Koordinaten gehen nur an den eigenen ESP. Alles gilt sofort und bleibt gespeichert, ein Neustart ist nicht nötig. Senden ist ab Werk aus.
 
 Die Karte **Ortsnetz** zeigt die Ampel je Phase, die Speicherempfehlung, den Sendestatus und – wenn „Statistik
 mitsenden“ an ist – Min, Mittel und Max der Spannung im letzten Sendeintervall.
@@ -238,7 +253,7 @@ mit diesen Angaben:
 
 1. Hersteller und genaue Typbezeichnung vom Typenschild (z. B. „eBZ DD3 2R06 ODZ1“), ob mit PIN freigeschaltet
 2. Board und welche Zähler-Auswahl bzw. welches Profil
-3. **Universal:** im Dashboard in der Karte **Zähler** „Rohdaten“ aufklappen → **Kopieren** und einfügen
+3. **Universal:** im Dashboard unter **Einstellungen → Zähler** „Rohdaten“ aufklappen → **Kopieren** und einfügen
    (enthält Auswahl, Status und das letzte Telegramm)
 4. **Feste Profile:** in der Board-Datei `logger: level: DEBUG` setzen und 20–30 Zeilen Log einfügen
    (`esphome logs stromzaehler.yaml`); bei D0 die Zeilen `OBIS info: …`, bei SML `OBIS info:` mit den Hex-Werten
