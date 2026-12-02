@@ -8,6 +8,12 @@
   und Eigenverbrauch heute in Home Assistant. Nachtzustand und Gesamtertrag 0 nach DTU-Neustart werden abgefangen.
 - **Geglättete Leistung:** neuer Eintrag „Leistung geglättet“ (gleitender Mittelwert), Fenster „Glättung“ im
   Dashboard und in Home Assistant einstellbar.
+- **WLAN wechseln** im Dashboard (Einstellungen → WLAN, nur WLAN-Boards): Netzliste, Passwort, Verbinden – bei
+  Fehlschlag automatisch zurück ins bisherige Netz.
+- **Zugangsschutz** (Einstellungen → Zugang): Benutzer und Passwort fürs Dashboard, Digest-Anmeldung, ab Werk aus.
+  In der fertigen Firmware enthalten, für eigene Builds `pakete/zugang.yaml`. Rettung über den Knopf
+  „Web-Zugang zurücksetzen“ in Home Assistant.
+- **Lesekopf-Test** (Einstellungen → Zähler, Universal): Testmuster über Spiegel/Papier, Ergebnis mit Anleitung.
 - UART-Empfangspuffer auf 2 KB vergrößert, damit kurze Wartezeiten der Hauptschleife keine Telegramme kosten.
 - README: Hinweis „neue Version sofort holen“ (`refresh: 0s`).
 

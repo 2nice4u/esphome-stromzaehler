@@ -20,4 +20,5 @@ packages:
   ortsnetz: !include ../pakete/ortsnetz.yaml
   mqtt: !include ../pakete/mqtt.yaml
   pv: !include ../pakete/pv.yaml
+  webschutz: !include ../pakete/zugang.yaml
   update: !include ../pakete/github-update.yaml

@@ -75,6 +75,9 @@
       zin: '<circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6M7 10h6M10 7v6"/>',
       zout: '<circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6M7 10h6"/>',
       ext: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+      wifi: '<path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.6a10 10 0 0 1 14 0"/><path d="M8.5 16.3a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1"/>',
+      lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+      eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
       sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
       moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
       auto: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
@@ -171,7 +174,7 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .tog{margin-left:auto;font:inherit;font-size:13px;font-weight:400;border:1px solid var(--bd);border-radius:8px;padding:3px 12px;background:var(--card);color:var(--t1);cursor:pointer}
 .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}.sgrid.eins{grid-template-columns:minmax(0,1fr)}
 .scol{display:flex;flex-direction:column;gap:10px;min-width:0}.scol[hidden]{display:none}
-@media(max-width:760px){.sgrid{grid-template-columns:minmax(0,1fr)}.scol{display:contents}#sub_me{order:1}#sub_on{order:2}#sub_mq{order:3}#sub_pv{order:3}}
+@media(max-width:760px){.sgrid{grid-template-columns:minmax(0,1fr)}.scol{display:contents}#sub_me{order:1}#sub_on{order:2}#sub_mq{order:3}#sub_pv{order:3}#sub_wl{order:3}#sub_zg{order:3}}
 .sub{background:var(--tile);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
 .sub[hidden]{display:none}
 .subh{display:flex;align-items:center;gap:7px;font-weight:650;margin-bottom:6px}
@@ -307,6 +310,25 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
     <div class="row" id="me_pins_r" hidden><span class="lb">Lesekopf</span><span id="me_pins" title="Pins, mit denen diese Firmware gebaut ist (RX = TX des Lesekopfs)">–</span></div>
     <div class="row" id="me_gl_r" hidden><span class="lb">Glättung</span><span><input class="in" type="number" min="0" max="300" id="me_gl" style="max-width:80px" aria-label="Glättung in Sekunden" title="Fenster für „Leistung geglättet“ (0 = aus)"> <span class="mut">s</span> <span class="mut" id="me_glv"></span></span></div>
     <div class="fb" id="me_fb"></div>
+    <div id="lt" hidden style="margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)">
+     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:14px">Lesekopf-Test</b><button class="btn btn2" id="b_lt">Test starten</button></div>
+     <details id="lt_det" style="margin-top:4px"><summary class="sm mut" style="cursor:pointer">So geht’s – und was das Ergebnis bedeutet</summary>
+      <div class="sm mut" style="line-height:1.55;margin:6px 0 4px">
+       <p style="margin:0 0 6px">Der Test prüft den Lesekopf ohne Zähler: Der ESP schickt über die Sende-LED ein Testmuster (32 Bytes) und schaut, ob es über den Empfänger zurückkommt. Dafür braucht es eine Fläche, die das Infrarotlicht zurückwirft.</p>
+       <ol style="margin:0 0 6px;padding-left:18px">
+        <li>Lesekopf vom Zähler abnehmen (Magnet einfach abziehen).</li>
+        <li>Mit der Linse <b>1–2 cm</b> vor einen Spiegel, ein Stück Alufolie, weißes Papier oder die glatte Rückseite eines Handys halten – ruhig halten, nicht direkt aufdrücken.</li>
+        <li>Möglichst kein direktes Sonnenlicht und keine Lampe auf den Lesekopf.</li>
+        <li>„Test starten“. Nach etwa einer Sekunde steht das Ergebnis da (bei 300 Baud etwas länger).</li>
+        <li>Gegenprobe: Lesekopf frei in die Luft halten und noch einmal testen – jetzt sollte <b>kein</b> Echo kommen. Kommt trotzdem eins, „sieht“ der Empfänger die Sende-LED direkt; das stört am Zähler meist nicht.</li>
+       </ol>
+       <p style="margin:0 0 4px"><b style="color:var(--gr)">In Ordnung</b>: Senden und Empfangen funktionieren, Pins und Lesekopf passen. Kommen am Zähler trotzdem keine Daten: Lesekopf richtig herum und mittig auf die optische Schnittstelle setzen, beim Zähler ggf. die PIN eingeben bzw. die erweiterte Datenausgabe einschalten.</p>
+       <p style="margin:0 0 4px"><b style="color:var(--rd)">Kein Echo</b>: Leuchtet die Sende-LED beim Test (mit der Handykamera sichtbar)? Wenn nicht: TX-Leitung bzw. Pin prüfen. Wenn ja: RX-Leitung bzw. Pin prüfen, RX und TX vertauscht? Abstand zum Spiegel ändern.</p>
+       <p style="margin:0"><b style="color:var(--or)">Echo gestört</b>: Ein Teil kommt an – Abstand ändern (meist näher), Fremdlicht abschirmen, Spiegel gerade halten. Viele gestörte Bytes können auch auf eine schwache Versorgung oder lange Leitungen hindeuten.</p>
+      </div></details>
+     <div class="mqst" id="lt_st" hidden style="margin-top:6px"></div>
+     <div class="sm mut" style="margin-top:4px">Während des Tests ruht die Zählerauslesung für etwa eine Sekunde.</div>
+    </div>
     <details id="me_det"><summary>Rohdaten des letzten Telegramms</summary>
      <pre id="me_raw">–</pre>
      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
@@ -353,6 +375,26 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
      <span class="fb" id="pv_fb">Mit „Übernehmen“ speichern – ohne Neustart, der ESP fragt sofort ab.</span>
      <button class="btn" id="b_pv">Übernehmen</button></div>
+   </div>
+   <div class="sub" id="sub_wl" style="--sacc:var(--bl)" hidden>
+    <div class="subh"><span style="color:var(--bl)">${ic(P.wifi, 16)}</span>WLAN</div>
+    <div class="mqst" id="wl_st">–</div>
+    <div class="row"><span class="lb">Netz</span><select class="in" id="wl_sel" aria-label="Netz"></select></div>
+    <div class="row" id="wl_r_ssid" hidden><span class="lb">Name (SSID)</span><input class="in" type="text" id="wl_ssid" maxlength="32" autocomplete="off" aria-label="Name des Netzes"></div>
+    <div class="row"><span class="lb">Passwort</span><span style="display:flex;gap:6px;align-items:center"><input class="in" type="password" id="wl_pw" maxlength="64" placeholder="WLAN-Passwort" autocomplete="new-password" aria-label="WLAN-Passwort"><button class="btn btn2" id="wl_eye" title="anzeigen" aria-label="Passwort anzeigen">${ic(P.eye, 14)}</button></span></div>
+    <div class="hint" style="padding-left:0">Klappt die Verbindung nicht innerhalb von 30 s, verbindet sich der ESP automatisch wieder mit dem bisherigen Netz. Im neuen Netz bekommt er meist eine andere IP – das Dashboard dann unter <b id="wl_host"></b> öffnen. Die Netzliste stammt von der Suche beim letzten Start.</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
+     <span class="fb" id="wl_fb"></span><button class="btn" id="b_wl">Verbinden</button></div>
+   </div>
+   <div class="sub" id="sub_zg" style="--sacc:var(--rd)" hidden>
+    <div class="subh"><span style="color:var(--rd)">${ic(P.lock, 16)}</span>Zugang</div>
+    <div class="mqst" id="zg_st">–</div>
+    <div class="row"><span class="lb">Benutzer</span><input class="in" type="text" id="zg_user" maxlength="32" placeholder="z. B. admin" autocomplete="off" aria-label="Benutzer"></div>
+    <div class="row"><span class="lb" id="zg_pw_lb">Passwort</span><span style="display:flex;gap:6px;align-items:center"><input class="in" type="password" id="zg_pw" maxlength="64" placeholder="mind. 8 Zeichen" autocomplete="new-password" aria-label="Passwort"><button class="btn btn2" id="zg_eye" title="anzeigen" aria-label="Passwort anzeigen">${ic(P.eye, 14)}</button></span></div>
+    <div class="row"><span class="lb">Wiederholen</span><input class="in" type="password" id="zg_pw2" maxlength="64" placeholder="Passwort wiederholen" autocomplete="new-password" aria-label="Passwort wiederholen"></div>
+    <div class="hint" style="padding-left:0;color:var(--t1)"><b style="color:var(--or)">Passwort gut aufheben.</b> Wer es vergisst, kommt nicht mehr ins Dashboard. Retten lässt es sich über Home Assistant (Knopf „Web-Zugang zurücksetzen“) oder per USB neu flashen. Home Assistant und MQTT sind vom Web-Passwort nicht betroffen. Der ESP kann kein HTTPS – im eigenen Netz ist das in Ordnung, ins Internet freigeben sollte man ihn nicht.</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
+     <span class="fb" id="zg_fb"></span><span style="display:flex;gap:8px"><button class="btn btn2" id="b_zg_aus" hidden>Schutz aufheben</button><button class="btn" id="b_zg">Schutz einschalten</button></span></div>
    </div>
    <div class="sub" id="sub_fw" style="--sacc:var(--zs)" hidden>
     <div class="subh"><span style="color:var(--zs)">${ic(P.cloud, 16)}</span>Firmware</div>
@@ -577,6 +619,7 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       setHidden('fw_pins_r', !(!has && pins)); setText('fw_pins', pins);
       show('sub_me', has);
       if (!has) return;
+      renderLesetest();
       // Glättung für "Leistung geglättet"
       setHidden('me_gl_r', !E.glaettung);
       if (E.glaettung) {
@@ -812,6 +855,134 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       setHTML('pv_wert', `<b>${watt(w)}</b> <span class="mut">· heute ${num(S.pv_heute, 2)} kWh · gesamt ${num(S.pv_gesamt, 1)} kWh</span>`);
     }
 
+    // ---------- WLAN wechseln (pakete/wlan-laufzeit.yaml) ----------
+    const augeKnopf = (knopf, ...felder) => {
+      knopf.onclick = () => { const t = felder[0].type === 'password' ? 'text' : 'password'; felder.forEach(f => { f.type = t; }); };
+    };
+    let wlBuilt = null;
+    function renderWlan() {
+      const has = !!E.wlan_status && !!E.wlan_verbinden;
+      show('sub_wl', has);
+      if (!has) return;
+      if (!wlBuilt) {
+        wlBuilt = '-';
+        augeKnopf($('wl_eye'), $('wl_pw'));
+        $('wl_sel').onchange = () => setHidden('wl_r_ssid', $('wl_sel').value !== '__anders');
+        $('wl_pw').onkeydown = ev => { if (ev.key === 'Enter') $('b_wl').click(); };
+        $('b_wl').onclick = async () => {
+          const ssid = $('wl_sel').value === '__anders' ? $('wl_ssid').value.trim() : $('wl_sel').value;
+          const pw = $('wl_pw').value;
+          const fb = $('wl_fb');
+          if (!ssid) { fb.textContent = 'Bitte ein Netz wählen'; fb.style.color = 'var(--rd)'; return; }
+          if (pw && pw.length < 8) { fb.textContent = 'WLAN-Passwörter haben mindestens 8 Zeichen'; fb.style.color = 'var(--rd)'; return; }
+          if (ssid === T.wlan_ssid && !confirm('Mit „' + ssid + '“ ist der ESP schon verbunden. Trotzdem neu verbinden?')) return;
+          let ok = await act('wlan_neu_ssid', 'set', { value: ssid }, 'wl_fb');
+          ok = ok && await act('wlan_neu_passwort', 'set', { value: pw }, 'wl_fb');
+          ok = ok && await act('wlan_verbinden', 'press', null, 'wl_fb');
+          if (ok) { $('wl_pw').value = ''; fb.textContent = 'Verbinde mit „' + ssid + '“ … die Seite kann kurz nicht erreichbar sein'; fb.style.color = 'var(--t2)'; }
+        };
+      }
+      // Netzliste aus der letzten Suche ("SSID: -54dB" je Zeile), doppelte Namen nur einmal (stärkstes Signal)
+      const roh = T.wlan_netze || '';
+      if (wlBuilt !== roh) {
+        wlBuilt = roh;
+        const netze = new Map();
+        roh.split('\n').forEach(z => {
+          const m = z.match(/^(.*): (-?\d+)dB$/);
+          if (m && m[1] && (!netze.has(m[1]) || netze.get(m[1]) < +m[2])) netze.set(m[1], +m[2]);
+        });
+        if (T.wlan_ssid && !netze.has(T.wlan_ssid)) netze.set(T.wlan_ssid, null);
+        const sel = $('wl_sel'), alt = sel.value || T.wlan_ssid;
+        setHTML(sel, [...netze.entries()].sort((a, b) => (b[1] ?? -200) - (a[1] ?? -200))
+          .map(([n, r]) => `<option value="${esc(n)}">${esc(n)}${r != null ? ' (' + r + ' dBm)' : ''}${n === T.wlan_ssid ? ' · verbunden' : ''}</option>`).join('')
+          + '<option value="__anders">Anderes Netz (versteckt) …</option>');
+        if ([...sel.options].some(o => o.value === alt)) sel.value = alt;
+        setHidden('wl_r_ssid', sel.value !== '__anders');
+      }
+      let j = {};
+      try { j = JSON.parse(T.wlan_status || '{}') || {}; } catch (_) { j = {}; }
+      const rssi = fresh('wlan_signal') ? S.wlan_signal : null;
+      let farbe = 'var(--gr)', wort = 'verbunden', zusatz = [T.wlan_ssid, isNum(rssi) ? Math.round(rssi) + ' dBm' : '', T.wlan_ip].filter(Boolean).join(' · ');
+      if (j.st === 'verbinde') { farbe = 'var(--or)'; wort = 'verbinde'; zusatz = 'mit „' + (j.msg || '') + '“ … noch ' + (j.rest || 0) + ' s, sonst zurück zum bisherigen Netz'; }
+      else if (j.st === 'fehler') { farbe = 'var(--rd)'; wort = 'nicht geklappt'; zusatz = '„' + (j.msg || '') + '“: Passwort falsch oder Netz zu schwach · zurück mit ' + (T.wlan_ssid || 'dem bisherigen Netz') + ' verbunden'; }
+      $('wl_st').style.setProperty('--mqc', farbe);
+      setHTML('wl_st', `<b>● ${wort}</b><span class="mut">${esc(zusatz)}</span>`);
+      setText('wl_host', location.hostname.endsWith('.local') ? location.hostname : '<Gerätename>.local');
+    }
+
+    // ---------- Zugangsschutz (pakete/zugang.yaml) ----------
+    let zgBuilt = false;
+    function renderZugang() {
+      const has = !!E.zugang_status && !!E.web_zugang_anwenden;
+      show('sub_zg', has);
+      if (!has) return;
+      let j = {};
+      try { j = JSON.parse(T.zugang_status || '{}') || {}; } catch (_) { j = {}; }
+      const an = !!j.an;
+      if (!zgBuilt) {
+        zgBuilt = true;
+        augeKnopf($('zg_eye'), $('zg_pw'), $('zg_pw2'));
+        const fehler = t => { $('zg_fb').textContent = t; $('zg_fb').style.color = 'var(--rd)'; };
+        $('b_zg').onclick = async () => {
+          const u = $('zg_user').value.trim(), p = $('zg_pw').value, p2 = $('zg_pw2').value;
+          const schonAn = !!(JSON.parse(T.zugang_status || '{}') || {}).an;
+          if (!u) return fehler('Bitte einen Benutzer eintragen');
+          if (/["\\:]/.test(u)) return fehler('Benutzer ohne " \\ und :');
+          if (!(schonAn && p === '')) {
+            if (p.length < 8) return fehler('Passwort mit mindestens 8 Zeichen');
+            if (p !== p2) return fehler('Die beiden Passwörter sind nicht gleich');
+          }
+          if (!confirm('Zugangsschutz ' + (schonAn ? 'ändern' : 'einschalten') + '?\n\nBenutzer: ' + u + '\nDanach fragt der Browser nach Benutzer und Passwort. Passwort gut aufheben!')) return;
+          let ok = await act('web_benutzer', 'set', { value: u }, 'zg_fb');
+          if (ok && p) ok = await act('web_passwort', 'set', { value: p }, 'zg_fb');
+          ok = ok && await act('web_zugang_anwenden', 'press', null, 'zg_fb');
+          if (ok) { $('zg_pw').value = $('zg_pw2').value = ''; $('zg_fb').textContent = '✓ geschützt – Seite lädt neu, bitte anmelden'; setTimeout(() => location.reload(), 1500); }
+        };
+        $('b_zg_aus').onclick = async () => {
+          if (!confirm('Zugangsschutz aufheben? Danach kann jeder im Netz das Dashboard öffnen.')) return;
+          const ok = await act('web_zugang_zuruecksetzen', 'press', null, 'zg_fb');
+          if (ok) $('zg_fb').textContent = '✓ Schutz aufgehoben';
+        };
+      }
+      $('zg_st').style.setProperty('--mqc', an ? 'var(--gr)' : 'var(--gy)');
+      setHTML('zg_st', an ? `<b>● geschützt</b><span class="mut">Benutzer „${esc(j.user || '')}“ · Anmeldung per Digest</span>`
+        : '<b>● kein Schutz</b><span class="mut">jeder im Netz kann das Dashboard öffnen und Einstellungen ändern</span>');
+      const u = $('zg_user');
+      if (u !== document.activeElement && !u.dataset.geaendert && an && u.value !== (j.user || '')) u.value = j.user || '';
+      u.oninput = u.oninput || (() => { u.dataset.geaendert = '1'; });
+      setText('zg_pw_lb', an ? 'Neues Passwort' : 'Passwort');
+      const ph = an ? 'leer = unverändert' : 'mind. 8 Zeichen';
+      if ($('zg_pw').placeholder !== ph) $('zg_pw').placeholder = ph;
+      setHidden('b_zg_aus', !an);
+      setText('b_zg', an ? 'Speichern' : 'Schutz einschalten');
+    }
+
+    // ---------- Lesekopf-Test (Universal-Firmware) ----------
+    let ltBuilt = false;
+    function renderLesetest() {
+      const has = !!E.lesekopf_testen && !!E.lesekopf_test;
+      setHidden('lt', !has);
+      if (!has) return;
+      if (!ltBuilt) {
+        ltBuilt = true;
+        $('b_lt').onclick = () => act('lesekopf_testen', 'press', null, 'me_fb');
+      }
+      let j = {};
+      try { j = JSON.parse(T.lesekopf_test || '{}') || {}; } catch (_) { j = {}; }
+      const st = j.st || 'bereit';
+      setHidden('lt_st', st === 'bereit');
+      setText('b_lt', st === 'bereit' || st === 'laeuft' ? 'Test starten' : 'Nochmal');
+      if ($('b_lt').disabled !== (st === 'laeuft')) $('b_lt').disabled = st === 'laeuft';
+      const z = { laeuft: ['var(--or)', 'Test läuft', 'Testmuster gesendet, warte auf das Echo …'],
+        ok: ['var(--gr)', 'Lesekopf in Ordnung', `Echo ${j.ok} von ${j.von} Bytes · Senden und Empfangen funktionieren`],
+        kein: ['var(--rd)', 'kein Echo', `0 von ${j.von} Bytes${j.rx ? ' (' + j.rx + ' fremde Bytes)' : ''} – Sende-LED leuchtet nicht? RX/TX vertauscht? Spiegel zu weit weg?`],
+        teil: ['var(--or)', 'Echo gestört', `${j.ok} von ${j.von} Bytes – Abstand ändern, Fremdlicht abschirmen`] }[st];
+      if (z) {
+        $('lt_st').style.setProperty('--mqc', z[0]);
+        setHTML('lt_st', `<b>● ${z[1]}</b><span class="mut">${esc(z[2])}${j.baud ? ' · ' + j.baud + ' Baud' : ''}</span>`);
+      }
+    }
+
     // ---------- Firmware: Update von GitHub, Werkseinstellungen (nur fertige Firmware) ----------
     let fwBuilt = false, fwVersion = '', resetTimer = 0, pruefeSeit = 0, pruefeStand = '', instSeit = 0, instAlt = '', instTimer = 0;
     const UPD = { state: null, latest: '', current: '' };
@@ -955,17 +1126,20 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
 
     // Einstellungen: Karte nur, wenn es etwas einzustellen gibt; beim Laden immer zugeklappt
     function renderEinstellungen() {
-      const me = !$('sub_me').hidden, on = !$('sub_on').hidden, mq = !$('sub_mq').hidden, fw = !$('sub_fw').hidden, pv = !$('sub_pv').hidden;
-      show('c_set', me || on || mq || fw || pv);
+      const me = !$('sub_me').hidden, on = !$('sub_on').hidden, mq = !$('sub_mq').hidden, fw = !$('sub_fw').hidden, pv = !$('sub_pv').hidden,
+        wl = !$('sub_wl').hidden, zg = !$('sub_zg').hidden;
+      show('c_set', me || on || mq || fw || pv || wl || zg);
       // zwei Spalten: links Zähler (+ MQTT), rechts Ortsnetz; ohne Ortsnetz kommt MQTT nach rechts
       const ziel = on ? $('scol_l') : $('scol_r');
       if ($('sub_mq').parentNode !== ziel) ziel.appendChild($('sub_mq'));
       if ($('sub_mq').nextElementSibling !== $('sub_pv')) $('sub_mq').after($('sub_pv'));   // PV direkt unter MQTT
+      if ($('sub_pv').nextElementSibling !== $('sub_wl')) $('sub_pv').after($('sub_wl'));
+      if ($('sub_wl').nextElementSibling !== $('sub_zg')) $('sub_wl').after($('sub_zg'));
       if ($('scol_l').lastElementChild !== $('sub_fw')) $('scol_l').appendChild($('sub_fw'));   // Firmware immer links unten
       const rechtsLeer = ![...$('scol_r').children].some(c => !c.hidden), linksLeer = ![...$('scol_l').children].some(c => !c.hidden);
       $('scol_r').hidden = rechtsLeer; $('scol_l').hidden = linksLeer;
       $('sgrid').classList.toggle('eins', rechtsLeer || linksLeer);
-      setText('set_teile', '· ' + [me ? 'Zähler' : '', on ? 'Ortsnetz · Standort' : '', mq ? 'MQTT' : '', pv ? 'PV' : '', fw ? 'Firmware' : ''].filter(Boolean).join(' · '));
+      setText('set_teile', '· ' + [me ? 'Zähler' : '', on ? 'Ortsnetz · Standort' : '', mq ? 'MQTT' : '', pv ? 'PV' : '', wl ? 'WLAN' : '', zg ? 'Zugang' : '', fw ? 'Firmware' : ''].filter(Boolean).join(' · '));
     }
 
     // Einstellmaske: Zeilen werden einmal gebaut, danach nur Werte aktualisiert
@@ -1237,7 +1411,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     }, true);
     document.addEventListener('change', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
     document.addEventListener('focusout', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
-    function render() { renderKpi(); renderPhases(); renderHistory(); renderMeter(); renderMqtt(); renderPv(); renderFirmware(); renderOrtsnetz(); renderKlima(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
+    function render() { renderKpi(); renderPhases(); renderHistory(); renderMeter(); renderMqtt(); renderPv(); renderWlan(); renderZugang(); renderFirmware(); renderOrtsnetz(); renderKlima(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
     function schedule() {
       if (pend) return;
       pend = true;

@@ -681,4 +681,34 @@ inline Leser &leser() {
   return l;
 }
 
+// ---------- Lesekopf-Test (Spiegel/weißes Papier vor dem Lesekopf) ----------
+// Testmuster: 32 Bytes ohne Wiederholungen, damit ein verschobenes oder gestörtes Echo auffällt
+inline const std::vector<uint8_t> &lt_muster() {
+  static std::vector<uint8_t> m;
+  if (m.empty())
+    for (int i = 0; i < 32; i++) m.push_back((uint8_t) (0x5A ^ (i * 37 + 11)));
+  return m;
+}
+inline std::vector<uint8_t> &lt_puffer() {
+  static std::vector<uint8_t> p;
+  return p;
+}
+// Wie viele Bytes des Musters kamen in der richtigen Reihenfolge zurück? Längste gemeinsame Teilfolge –
+// so zählen auch einzelne verfälschte, fehlende oder zusätzliche Bytes nur einzeln.
+inline std::string lt_auswerten(const std::vector<uint8_t> &rx, uint32_t baud) {
+  const auto &m = lt_muster();
+  std::vector<uint16_t> zeile(m.size() + 1, 0), neu(m.size() + 1, 0);
+  for (uint8_t b : rx) {
+    for (size_t k = 1; k <= m.size(); k++)
+      neu[k] = b == m[k - 1] ? zeile[k - 1] + 1 : (neu[k - 1] > zeile[k] ? neu[k - 1] : zeile[k]);
+    zeile.swap(neu);
+  }
+  const size_t best = zeile[m.size()];
+  const char *st = best >= m.size() - 1 ? "ok" : best == 0 ? "kein" : "teil";
+  char out[96];
+  snprintf(out, sizeof(out), "{\"st\":\"%s\",\"ok\":%u,\"von\":%u,\"rx\":%u,\"baud\":%u}", st, (unsigned) best,
+           (unsigned) m.size(), (unsigned) rx.size(), (unsigned) baud);
+  return out;
+}
+
 }  // namespace zu

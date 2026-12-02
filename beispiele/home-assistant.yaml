@@ -63,6 +63,7 @@ packages:
       - pakete/ortsnetz.yaml
       - pakete/mqtt.yaml
       - pakete/pv.yaml                   # PV-Erzeugung (OpenDTU …), Quelle im Dashboard einstellen – ohne Einrichtung inaktiv
+      - pakete/zugang.yaml               # Passwortschutz fürs Dashboard (im Dashboard einschalten) – ab Werk aus
 
       # Klima-Sensor an I²C (Temperatur, Luftfeuchte, Luftdruck, Taupunkt) mit eigener Kachel – höchstens eins aktiv.
       # Anschluss: VCC → 3V3, GND → GND, SDA/SCL an die Pins des Boards (siehe oben bei Board).

@@ -6,6 +6,7 @@
 #   RX  -> GPIO17  (nur für Zähler, die angefragt werden müssen)
 
 packages:
+  wlan_laufzeit: !include ../pakete/wlan-laufzeit.yaml   # WLAN im Dashboard wechseln
   hw: !include hw/esp32dev.yaml   # Pins, Chip, Logger
 
 wifi:

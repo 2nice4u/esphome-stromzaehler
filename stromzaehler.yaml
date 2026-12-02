@@ -61,6 +61,7 @@ packages:
   # ortsnetz: !include pakete/ortsnetz.yaml     # Spannung an ortsnetz-auslastung.de senden
   # mqtt: !include pakete/mqtt.yaml             # Werte per MQTT senden (Broker im Dashboard einstellen)
   # pv: !include pakete/pv.yaml                 # PV-Erzeugung von OpenDTU holen (Quelle im Dashboard einstellen)
+  # zugang: !include pakete/zugang.yaml         # Passwortschutz fürs Dashboard (im Dashboard einschalten)
   # Klima-Sensor an I²C mit eigener Kachel – höchstens eine Zeile aktiv.
   # Anschluss: VCC → 3V3, GND → GND, SDA/SCL an die Pins des Boards (siehe oben bei Board).
   # klima: !include pakete/klima.yaml               # SHT4x, AHT20, HTU21D/SHT21/Si7021, BMP280 – auch AHT20+BMP280-Platine

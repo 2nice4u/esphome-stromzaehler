@@ -6,6 +6,7 @@
 #   RX  -> IO17    (nur für Zähler, die angefragt werden müssen)
 
 packages:
+  wlan_laufzeit: !include ../pakete/wlan-laufzeit.yaml   # WLAN im Dashboard wechseln
   hw: !include hw/d1-mini-esp32.yaml   # Pins, Chip, Logger
 
 wifi:

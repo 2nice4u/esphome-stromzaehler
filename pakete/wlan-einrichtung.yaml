@@ -3,6 +3,9 @@
 # eigenes WLAN wählen. Alternativ per USB im Browser (Improv). Die Daten bleiben im ESP gespeichert.
 # Ist das WLAN später nicht erreichbar, erscheint der Hotspot wieder.
 
+packages:
+  wlan_laufzeit: !include wlan-laufzeit.yaml   # WLAN im Dashboard wechseln
+
 wifi:
   ap: {}
 

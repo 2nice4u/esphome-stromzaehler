@@ -1,0 +1,91 @@
+# WLAN im Dashboard wechseln (Einstellungen → WLAN) – nur WLAN-Boards, wird von den Board-Dateien eingebunden.
+#
+# Neues Netz und Passwort eingeben, "Verbinden": Der ESP versucht das neue Netz 30 s lang. Klappt es,
+# bleibt es gespeichert (auch über Neustarts und Updates). Klappt es nicht, verbindet er sich automatisch
+# wieder mit dem bisherigen Netz. Die Netzliste stammt von der letzten Suche (beim Start).
+
+globals:
+  - id: wl_st                    # ok / verbinde / fehler
+    type: std::string
+    initial_value: '"ok"'
+  - id: wl_msg
+    type: std::string
+  - id: wl_bis_ms                # Ende der Wartezeit beim Verbinden
+    type: uint32_t
+    initial_value: "0"
+
+text:
+  - platform: template
+    id: wl_ssid
+    name: "WLAN neu SSID"
+    internal: true
+    mode: text
+    max_length: 32
+    optimistic: true
+    initial_value: ""
+  - platform: template
+    id: wl_passwort
+    name: "WLAN neu Passwort"
+    internal: true
+    mode: password
+    max_length: 64
+    optimistic: true
+    initial_value: ""
+
+button:
+  - platform: template
+    id: wl_verbinden
+    name: "WLAN verbinden"
+    internal: true
+    on_press:
+      - if:
+          condition:
+            lambda: return id(wl_st) != "verbinde" && !id(wl_ssid).state.empty();
+          then:
+            - lambda: |-
+                id(wl_st) = "verbinde";
+                id(wl_msg) = id(wl_ssid).state;
+                id(wl_bis_ms) = millis() + 30000;
+                ESP_LOGI("wlan", "Wechsel zu \"%s\" – klappt es nicht, zurück zum bisherigen Netz", id(wl_ssid).state.c_str());
+            - wifi.configure:
+                ssid: !lambda return id(wl_ssid).state;
+                password: !lambda return id(wl_passwort).state;
+                save: true
+                timeout: 30s
+                on_connect:
+                  - lambda: |-
+                      id(wl_st) = "ok";
+                      id(wl_msg) = "";
+                      id(wl_passwort).make_call().set_value("").perform();   // Passwort nicht im Speicher lassen
+                on_error:
+                  - lambda: |-
+                      id(wl_st) = "fehler";
+                      id(wl_msg) = id(wl_ssid).state;
+                      id(wl_passwort).make_call().set_value("").perform();
+
+text_sensor:
+  - platform: wifi_info
+    ssid:
+      id: wl_akt_ssid
+      name: "WLAN SSID"
+      internal: true
+    ip_address:
+      id: wl_akt_ip
+      name: "WLAN IP"
+      internal: true
+    scan_results:
+      id: wl_netze
+      name: "WLAN Netze"
+      internal: true
+
+  # Zustand fürs Dashboard: {"st":"ok|verbinde|fehler","msg":…,"rest":s}
+  - platform: template
+    id: wl_status
+    name: "WLAN Status"
+    internal: true
+    update_interval: 2s
+    lambda: |-
+      int rest = id(wl_st) == "verbinde" && (int32_t) (id(wl_bis_ms) - millis()) > 0 ? (int) ((id(wl_bis_ms) - millis()) / 1000) : 0;
+      std::string m;
+      for (char c : id(wl_msg)) { if (c == '"' || c == '\\') m += '\\'; if ((unsigned char) c >= 0x20) m += c; }
+      return "{\"st\":\"" + id(wl_st) + "\",\"msg\":\"" + m + "\",\"rest\":" + std::to_string(rest) + "}";

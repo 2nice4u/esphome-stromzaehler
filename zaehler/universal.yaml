@@ -27,6 +27,43 @@ uart:
   stop_bits: 1
   rx_buffer_size: 2048     # reicht auch, wenn die Hauptschleife kurz blockiert (z. B. PV-Abfrage)
 
+globals:
+  # Lesekopf-Test (Spiegel): solange er läuft, ruht die Zählerauslesung
+  - id: lt_aktiv
+    type: bool
+    initial_value: "false"
+  - id: lt_start_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: lt_dauer_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: lt_ergebnis               # JSON fürs Dashboard
+    type: std::string
+    initial_value: '"{\"st\":\"bereit\"}"'
+
+button:
+  - platform: template
+    id: lesekopf_testen
+    name: "Lesekopf testen"
+    internal: true
+    on_press:
+      - lambda: |-
+          if (id(lt_aktiv)) return;
+          auto *u = id(uart_zaehler);
+          uint8_t m[64];
+          while (u->available() > 0) { size_t n = u->available(); if (n > sizeof(m)) n = sizeof(m); if (!u->read_array(m, n)) break; }
+          const auto muster = zu::lt_muster();
+          u->write_array(muster.data(), muster.size());
+          const uint32_t baud = zu::leser().uart.baud ? zu::leser().uart.baud : 9600;
+          // Sendezeit (11 Bit je Byte) + 400 ms Reserve
+          id(lt_dauer_ms) = (uint32_t) (muster.size() * 11000UL / baud) + 400;
+          id(lt_start_ms) = millis();
+          zu::lt_puffer().clear();
+          id(lt_aktiv) = true;
+          id(lt_ergebnis) = "{\"st\":\"laeuft\"}";
+          ESP_LOGI("lesekopf", "Test: %u Bytes gesendet (%u Baud), warte auf Echo", (unsigned) muster.size(), (unsigned) baud);
+
 select:
   - platform: template
     id: zaehler_auswahl
@@ -120,6 +157,20 @@ interval:
           auto *u = id(uart_zaehler);
           uint8_t buf[64];
           size_t n;
+          // Lesekopf-Test: Empfangenes sammeln statt auswerten, danach mit dem Muster vergleichen
+          if (id(lt_aktiv)) {
+            while ((n = u->available()) > 0) {
+              if (n > sizeof(buf)) n = sizeof(buf);
+              if (!u->read_array(buf, n)) break;
+              auto &p = zu::lt_puffer();
+              for (size_t i = 0; i < n && p.size() < 256; i++) p.push_back(buf[i]);
+            }
+            if (millis() - id(lt_start_ms) < id(lt_dauer_ms)) return;
+            id(lt_aktiv) = false;
+            id(lt_ergebnis) = zu::lt_auswerten(zu::lt_puffer(), L.uart.baud);
+            ESP_LOGI("lesekopf", "Test fertig: %s", id(lt_ergebnis).c_str());
+            return;
+          }
           while ((n = u->available()) > 0) {
             if (n > sizeof(buf)) n = sizeof(buf);
             if (!u->read_array(buf, n)) break;
@@ -165,7 +216,7 @@ interval:
     then:
       - lambda: |-
           static bool b = false;
-          if (!zu::leser().lk13_init) return;
+          if (!zu::leser().lk13_init || id(lt_aktiv)) return;
           static const uint8_t A[] = {0x2F, 0x3F, 0x21, 0x0D, 0x0A}, B[] = {0x06, 0x30, 0x35, 0x31, 0x0D, 0x0A};
           if (b) id(uart_zaehler)->write_array(B, sizeof(B)); else id(uart_zaehler)->write_array(A, sizeof(A));
           b = !b;
@@ -188,6 +239,14 @@ text_sensor:
     lambda: |-
       const std::string &r = zu::leser().roh;
       return r.empty() ? std::string("(noch kein Telegramm)") : r;
+
+  # Ergebnis des Lesekopf-Tests (nur fürs Dashboard)
+  - platform: template
+    id: lesekopf_test
+    name: "Lesekopf-Test"
+    internal: true
+    update_interval: 1s
+    lambda: return id(lt_ergebnis);
 
 sensor:
   # Anteil verworfener Telegramme über die letzten 1000 (z. B. Lesekopf verrutscht oder abgefallen)

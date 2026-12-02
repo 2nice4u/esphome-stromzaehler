@@ -9,6 +9,7 @@
 # Super Mini mit schwachem WLAN: output_power unten auf 8.5dB setzen hilft oft.
 
 packages:
+  wlan_laufzeit: !include ../pakete/wlan-laufzeit.yaml   # WLAN im Dashboard wechseln
   hw: !include hw/esp32-c3.yaml   # Pins, Chip, Logger
 
 wifi:

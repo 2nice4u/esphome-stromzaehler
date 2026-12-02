@@ -438,6 +438,46 @@ fließen die Punkte dann Sonne → Haus und Haus ↔ Netz.
 - Ist die Quelle nicht erreichbar, zeigt das Dashboard „–“ und den Grund; nach 3 Fehlern fragt der ESP nur noch
   jede Minute.
 
+## WLAN wechseln
+
+Bei den WLAN-Boards (nicht WT32-ETH01) lässt sich das Netz im Dashboard wechseln: **Einstellungen → WLAN**,
+Netz aus der Liste wählen (oder „Anderes Netz“ für versteckte), Passwort, **Verbinden**.
+
+- Der ESP versucht das neue Netz 30 s lang. Klappt es, bleibt es gespeichert – auch über Neustarts und Updates.
+- Klappt es nicht (falsches Passwort, zu schwach), verbindet er sich **automatisch wieder mit dem bisherigen Netz**.
+- Im neuen Netz bekommt er meist eine andere IP – dann das Dashboard über `<Gerätename>.local` öffnen.
+- Die Netzliste stammt von der Suche beim letzten Start.
+- Findet der ESP gar kein bekanntes Netz, öffnet er wie bisher den Hotspot zum Einrichten.
+
+## Zugangsschutz
+
+Dashboard und Web-Server lassen sich mit Benutzer und Passwort schützen: **Einstellungen → Zugang**. Ab Werk aus.
+Enthalten in der fertigen Firmware; für eigene Builds `pakete/zugang.yaml` in die Vorlage aufnehmen.
+
+- Anmeldung per Digest – das Passwort geht nicht im Klartext übers Netz. Der ESP kann kein HTTPS: im eigenen Netz
+  in Ordnung, ins Internet freigeben sollte man ihn nicht.
+- Geschützt sind Dashboard, ESPHome-Ansicht, REST-Aufrufe und Firmware-Upload im Browser. **Home Assistant und MQTT
+  sind nicht betroffen.**
+- **Passwort vergessen?** In Home Assistant beim Gerät den Knopf **„Web-Zugang zurücksetzen“** drücken – danach ist
+  der Schutz aus. Ohne Home Assistant: per USB neu flashen und die Werkseinstellungen wiederherstellen.
+
+## Lesekopf-Test
+
+Prüft den Lesekopf ohne Zähler (nur Universal-Firmware): **Einstellungen → Zähler → Lesekopf-Test**.
+
+1. Lesekopf vom Zähler abnehmen.
+2. Mit der Linse 1–2 cm vor einen Spiegel, Alufolie, weißes Papier oder die glatte Rückseite eines Handys halten.
+   Kein direktes Sonnen- oder Lampenlicht.
+3. **Test starten**: Der ESP sendet 32 Bytes über die Sende-LED und zählt, wie viele in der richtigen Reihenfolge
+   zurückkommen. Die Zählerauslesung ruht dabei etwa eine Sekunde.
+4. Gegenprobe: Lesekopf frei in die Luft halten – dann sollte kein Echo kommen.
+
+| Ergebnis | Bedeutung |
+|---|---|
+| **In Ordnung** (32/32) | Senden und Empfangen funktionieren, Pins passen. Kommen am Zähler trotzdem keine Daten: Lesekopf richtig herum und mittig aufsetzen, ggf. PIN bzw. erweiterte Datenausgabe am Zähler einschalten. |
+| **Kein Echo** | Leuchtet die Sende-LED beim Test (mit der Handykamera sichtbar)? Nein → TX-Leitung/-Pin prüfen. Ja → RX-Leitung/-Pin prüfen, RX/TX vertauscht? Abstand ändern. |
+| **Echo gestört** | Abstand ändern (meist näher), Fremdlicht abschirmen. Viele Fehler können auch auf schwache Versorgung oder lange Leitungen hindeuten. |
+
 ## Geglättete Leistung
 
 **Leistung geglättet** ist der gleitende Mittelwert von „Leistung gesamt“ über die letzten *n* Sekunden
@@ -464,6 +504,7 @@ REST (`GET http://<esp>/sensor/Leistung geglättet`) und der Event-Stream `/even
 | Zählermodell, Projektversion, Laufzeit, WLAN-Signal | Diagnose |
 | Temperatur, Luftfeuchte, Luftdruck, Taupunkt, Klimasensor | nur mit Klima-Paket |
 | PV Leistung, PV heute, PV gesamt, Hausverbrauch, Eigenverbrauch heute | nur mit eingerichteter PV-Quelle |
+| Web-Zugang zurücksetzen | Knopf: Zugangsschutz aufheben (falls das Passwort vergessen ist) |
 | Neustart, Neustart (Safe Mode) | Knöpfe |
 
 ## Fehlersuche
@@ -528,6 +569,8 @@ pakete/ortsnetz.yaml    ← Ortsnetz-Auslastung
 pakete/mqtt.yaml        ← MQTT mit Einstellung im Dashboard
 pakete/pv.yaml          ← PV-Erzeugung (OpenDTU …) mit Einstellung im Dashboard
 pakete/pv.h             ← Leser für die Antworten der PV-Quellen
+pakete/wlan-laufzeit.yaml ← WLAN im Dashboard wechseln (von den WLAN-Boards eingebunden)
+pakete/zugang.yaml      ← Zugangsschutz mit Einstellung im Dashboard (+ zugang.h)
 pakete/klima.yaml       ← Klima-Sensor (SHT4x, AHT20, HTU21D, BMP280), optional
 pakete/klima-sht3x-bme280.yaml ← Klima-Sensor, Variante mit SHT3x/BME280
 pakete/klima-basis.yaml ← gemeinsamer Teil der Klima-Pakete (I²C, feste Sensoren, Tageswerte)

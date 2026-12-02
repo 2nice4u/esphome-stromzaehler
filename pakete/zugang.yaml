@@ -1,0 +1,77 @@
+# Zugangsschutz für Dashboard und Web-Server (optional) – Benutzer und Passwort im Dashboard setzen
+# (Einstellungen → Zugang), ohne neu zu flashen. Ab Werk aus: Benutzer leer = kein Schutz.
+#
+# Anmeldung per Digest (das Passwort geht nicht im Klartext übers Netz). Der ESP kann kein HTTPS –
+# im eigenen Netz in Ordnung, ins Internet freigeben sollte man ihn nicht.
+#
+# Passwort vergessen? In Home Assistant den Knopf "Web-Zugang zurücksetzen" drücken (die API ist vom
+# Web-Passwort nicht betroffen) oder per USB neu flashen. MQTT und Home Assistant laufen unabhängig weiter.
+
+esphome:
+  includes:
+    - zugang.h
+  on_boot:
+    priority: 800                # vor allem anderen, noch bevor das Netz da ist
+    then:
+      - lambda: zugang::anwenden(id(zg_benutzer).state, id(zg_passwort).state);
+
+web_server:
+  auth:
+    # Nur damit ESPHome den Zugangsschutz einbaut – die echten Werte setzt die Firmware beim Start
+    # (leer = kein Schutz). Diese Platzhalter gelten nie.
+    username: "platzhalter"
+    password: "wird-beim-start-ersetzt"
+    type: digest
+
+text:
+  - platform: template
+    id: zg_benutzer
+    name: "Web Benutzer"
+    internal: true
+    mode: text
+    max_length: 32
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+  - platform: template
+    id: zg_passwort
+    name: "Web Passwort"
+    internal: true
+    mode: password
+    max_length: 64
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+
+button:
+  - platform: template
+    id: zg_anwenden
+    name: "Web-Zugang anwenden"      # vom Dashboard nach dem Speichern von Benutzer/Passwort
+    internal: true
+    on_press:
+      - lambda: |-
+          zugang::anwenden(id(zg_benutzer).state, id(zg_passwort).state);
+          ESP_LOGI("zugang", "Web-Zugang: %s", id(zg_benutzer).state.empty() || id(zg_passwort).state.empty() ? "kein Schutz" : "geschützt");
+  - platform: template
+    id: zg_zuruecksetzen
+    name: "Web-Zugang zurücksetzen"  # Rettung aus Home Assistant, falls das Passwort vergessen ist
+    icon: mdi:lock-reset
+    entity_category: config
+    on_press:
+      - lambda: |-
+          id(zg_benutzer).make_call().set_value("").perform();
+          id(zg_passwort).make_call().set_value("").perform();
+          zugang::anwenden("", "");
+          ESP_LOGW("zugang", "Web-Zugang zurückgesetzt – kein Schutz");
+
+text_sensor:
+  - platform: template
+    id: zg_status
+    name: "Zugang Status"
+    internal: true
+    update_interval: 10s
+    lambda: |-
+      bool an = !id(zg_benutzer).state.empty() && !id(zg_passwort).state.empty();
+      std::string u;
+      for (char c : id(zg_benutzer).state) { if (c == '"' || c == '\\') u += '\\'; if ((unsigned char) c >= 0x20) u += c; }
+      return std::string("{\"an\":") + (an ? "true" : "false") + ",\"user\":\"" + (an ? u : "") + "\"}";
