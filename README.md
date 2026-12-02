@@ -264,6 +264,10 @@ fragt der Browser beim Öffnen GitHub (höchstens alle 6 Stunden); der ESP selbs
 `refresh: 1d` höchstens einmal am Tag; für sofort `refresh: 0s` setzen). Die Ortsnetz-Komponente kommt ebenfalls
 automatisch mit.
 
+> **Neue Version sofort holen:** ESPHome merkt sich den geladenen Stand bis zu einem Tag. Meldet es nach einem
+> Release z. B. `pakete/… does not exist in repository` oder fehlt eine Neuerung, einmal `refresh: 0s` eintragen,
+> **Install**, danach wieder `refresh: 1d`.
+
 **Auf eine bestimmte Version wechseln:** statt `ref: main` den Tag eintragen, z. B. `ref: v1.3.2`, und **Install**.
 Zurück zum aktuellen Stand mit `ref: main`. Möglich ist das ab Version 1.3.2 (ältere Versionen lassen sich nicht
 direkt von GitHub laden). Einstellungen und Verlauf bleiben beim Wechsel erhalten.
@@ -417,12 +421,40 @@ Andere Pins: `sda_pin: GPIO…` / `scl_pin: GPIO…` unter `substitutions:`. Ver
   Umstecken einmal neu starten. Fällt ein Sensor im Betrieb aus, verschwinden seine Werte nach 5 Minuten.
 - Das Schild oben rechts in der Kachel („Zählerschrank“) lässt sich mit `klima_ort:` ändern, `""` blendet es aus.
 
+## PV-Erzeugung (optional)
+
+Holt Leistung und Ertrag eines Balkonkraftwerks bzw. einer PV-Anlage von einer lokalen Quelle. Daraus zeigt das
+Dashboard **PV jetzt**, **Hausverbrauch** (= Zählerleistung + PV) und **PV gesamt**, in der Leistungskachel
+fließen die Punkte dann Sonne → Haus und Haus ↔ Netz.
+
+- Enthalten in der fertigen Firmware und in der Vorlage (`pakete/pv.yaml`); ohne Einrichtung inaktiv.
+- Einrichten im Dashboard unter **Einstellungen → PV-Erzeugung**: Quelle, Adresse, bei Bedarf Benutzer/Passwort,
+  Abfrage alle … Sekunden. Gespeichert wird ohne Neustart, der ESP fragt sofort ab.
+- **Quellen:** OpenDTU (Hoymiles/TSUN, `/api/livedata/status`, Summe aller Wechselrichter). Weitere folgen.
+  Benutzer/Passwort nur nötig, wenn in OpenDTU der Lesezugriff geschützt ist.
+- Nachts schlafen die Wechselrichter: Status „verbunden · schläft“, PV = 0 W.
+- Ein Gesamtertrag von 0 oder kleiner als zuvor (z. B. direkt nach einem Neustart der DTU) wird ignoriert, damit
+  Home Assistant keinen Zählersprung sieht. „PV heute“ rechnet der ESP selbst ab Mitternacht.
+- Ist die Quelle nicht erreichbar, zeigt das Dashboard „–“ und den Grund; nach 3 Fehlern fragt der ESP nur noch
+  jede Minute.
+
+## Geglättete Leistung
+
+**Leistung geglättet** ist der gleitende Mittelwert von „Leistung gesamt“ über die letzten *n* Sekunden
+(**Glättung**, Standard 10 s, 0 = aus; einstellbar im Dashboard unter Einstellungen → Zähler oder in Home Assistant).
+Gut für Anzeige, Automationen („ab 500 W Überschuss …“) und Diagramme. Für schnelle Regelungen
+(Nulleinspeisung) besser „Leistung gesamt“ nehmen – der Mittelwert reagiert verzögert.
+
+Abrufbar wie jeder andere Wert: Home Assistant, MQTT (unter `<topic>/sensor/…/state`),
+REST (`GET http://<esp>/sensor/Leistung geglättet`) und der Event-Stream `/events`.
+
 ## Einträge in Home Assistant
 
 | Eintrag | Bedeutung |
 |---|---|
 | Bezug gesamt / Einspeisung gesamt | Zählerstände in kWh (fürs Energie-Dashboard) |
 | Leistung gesamt | W, positiv = Bezug, negativ = Einspeisung |
+| Leistung geglättet, Glättung | gleitender Mittelwert und dessen Fenster in s |
 | Leistung L1–L3, Spannung L1–L3, Netzfrequenz | soweit der Zähler sie liefert |
 | Bezug heute / Einspeisung heute | seit 0:00 (bleibt über Neustarts erhalten; erst nach dem Zeitabgleich) |
 | Zählerdaten Alter | Sekunden seit den letzten Zählerdaten (Diagnose) |
@@ -431,6 +463,7 @@ Andere Pins: `sda_pin: GPIO…` / `scl_pin: GPIO…` unter `substitutions:`. Ver
 | Zähler Fehlerquote | % verworfener Telegramme der letzten 1000 – z. B. für eine Warnung, wenn der Lesekopf abfällt |
 | Zählermodell, Projektversion, Laufzeit, WLAN-Signal | Diagnose |
 | Temperatur, Luftfeuchte, Luftdruck, Taupunkt, Klimasensor | nur mit Klima-Paket |
+| PV Leistung, PV heute, PV gesamt, Hausverbrauch, Eigenverbrauch heute | nur mit eingerichteter PV-Quelle |
 | Neustart, Neustart (Safe Mode) | Knöpfe |
 
 ## Fehlersuche
@@ -493,6 +526,8 @@ pakete/github-update.yaml    ← Update der fertigen Firmware direkt von GitHub
 pakete/dashboard.yaml   ← bindet dashboard/stromzaehler-dashboard.js ein
 pakete/ortsnetz.yaml    ← Ortsnetz-Auslastung
 pakete/mqtt.yaml        ← MQTT mit Einstellung im Dashboard
+pakete/pv.yaml          ← PV-Erzeugung (OpenDTU …) mit Einstellung im Dashboard
+pakete/pv.h             ← Leser für die Antworten der PV-Quellen
 pakete/klima.yaml       ← Klima-Sensor (SHT4x, AHT20, HTU21D, BMP280), optional
 pakete/klima-sht3x-bme280.yaml ← Klima-Sensor, Variante mit SHT3x/BME280
 pakete/klima-basis.yaml ← gemeinsamer Teil der Klima-Pakete (I²C, feste Sensoren, Tageswerte)

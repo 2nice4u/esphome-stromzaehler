@@ -1,0 +1,309 @@
+# PV-Erzeugung (optional) – Leistung und Ertrag eines Balkonkraftwerks bzw. einer PV-Anlage von einer
+# lokalen Quelle holen. Quelle, Adresse und Zugangsdaten werden im Dashboard eingestellt
+# (Einstellungen → PV-Erzeugung), ohne neu zu flashen. Ab Werk aus.
+#
+# Quellen: OpenDTU (Hoymiles/TSUN über /api/livedata/status). Weitere folgen.
+#
+# Daraus entstehen: PV Leistung, PV heute, PV gesamt, Hausverbrauch (= Zählerleistung + PV) und
+# Eigenverbrauch heute (Anteil des PV-Ertrags, der nicht eingespeist wurde). Sie erscheinen in Home Assistant,
+# per MQTT und im Dashboard.
+#
+# Nachts schlafen die Wechselrichter: dann gilt PV = 0 W. Ein Gesamtertrag von 0 oder kleiner als zuvor
+# (z. B. direkt nach einem Neustart der DTU) wird ignoriert, damit Home Assistant keinen Zählersprung sieht.
+# "PV heute" rechnet der ESP selbst aus dem Gesamtertrag (Stand um Mitternacht).
+
+esphome:
+  includes:
+    - pv.h
+
+http_request:
+  id: http_client
+  buffer_size_rx: 6144           # wie in github-update.yaml (beide Pakete teilen sich den Client)
+  buffer_size_tx: 1536
+
+globals:
+  - id: pv_tot                   # letzter gültiger Gesamtertrag (kWh)
+    type: float
+    restore_value: true
+    initial_value: "NAN"
+  - id: pv_d0                    # Gesamtertrag um Mitternacht
+    type: float
+    restore_value: true
+    initial_value: "NAN"
+  - id: pv_tag                   # Tag (fortlaufend), zu dem pv_d0 gehört
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+  - id: pv_w                     # aktuelle PV-Leistung (W), NAN = unbekannt
+    type: float
+    initial_value: "NAN"
+  - id: pv_ok_ms                 # letzte gültige Antwort (millis), 0 = noch keine
+    type: uint32_t
+    initial_value: "0"
+  - id: pv_frage_ms              # letzte Abfrage gestartet
+    type: uint32_t
+    initial_value: "0"
+  - id: pv_laeuft
+    type: bool
+    initial_value: "false"
+  - id: pv_fehler_n              # Fehler in Folge (für längere Pausen)
+    type: uint8_t
+    initial_value: "0"
+  - id: pv_st                    # aus / warte / ok / schlaeft / fehler
+    type: std::string
+    initial_value: '"aus"'
+  - id: pv_msg                   # Zusatz zum Status (Wechselrichter, Fehlergrund)
+    type: std::string
+  - id: pv_jetzt                 # sofort abfragen (nach "Übernehmen")
+    type: bool
+    initial_value: "false"
+
+script:
+  - id: pv_abfragen
+    mode: single
+    then:
+      - lambda: |-
+          id(pv_laeuft) = true;
+          id(pv_frage_ms) = millis();
+      - http_request.get:
+          url: !lambda |-
+            return pv::basis_url(id(pv_adresse).state, id(pv_benutzer).state, id(pv_passwort).state) + "/api/livedata/status";
+          capture_response: true
+          max_response_buffer_size: 8kB
+          timeout: 2s                # kurz halten: solange verbindet, wartet die Hauptschleife
+          on_response:
+            then:
+              - lambda: |-
+                  id(pv_laeuft) = false;
+                  if (response->status_code == 401) {
+                    id(pv_st) = "fehler"; id(pv_msg) = "Anmeldung nötig – Benutzer/Passwort prüfen";
+                    id(pv_fehler_n)++;
+                    return;
+                  }
+                  if (response->status_code != 200) {
+                    char b[32]; snprintf(b, sizeof(b), "Antwort HTTP %d", response->status_code);
+                    id(pv_st) = "fehler"; id(pv_msg) = b;
+                    id(pv_fehler_n)++;
+                    return;
+                  }
+                  pv::Ergebnis e = pv::opendtu(body);
+                  if (!e.ok) {
+                    id(pv_st) = "fehler"; id(pv_msg) = e.fehler;
+                    id(pv_fehler_n)++;
+                    return;
+                  }
+                  id(pv_fehler_n) = 0;
+                  id(pv_ok_ms) = millis();
+                  char b[96];
+                  if (e.erreichbar == 0) {
+                    id(pv_w) = 0;
+                    id(pv_st) = "schlaeft";
+                    snprintf(b, sizeof(b), "%d Wechselrichter · schläft", e.wr);
+                  } else {
+                    id(pv_w) = std::isnan(e.leistung) ? 0 : e.leistung;
+                    id(pv_st) = "ok";
+                    snprintf(b, sizeof(b), "%d von %d Wechselrichter erreichbar", e.erreichbar, e.wr);
+                    // Gesamtertrag nur übernehmen, wenn plausibel (nie 0, nie rückwärts)
+                    if (!std::isnan(e.gesamt) && e.gesamt > 0 &&
+                        (std::isnan(id(pv_tot)) || e.gesamt >= id(pv_tot) - 0.001f))
+                      id(pv_tot) = e.gesamt;
+                  }
+                  id(pv_msg) = e.namen.empty() ? std::string(b) : e.namen + " · " + b;
+                  // Tageswechsel für "PV heute"
+                  auto jetzt = id(sntp_time).now();
+                  if (jetzt.is_valid() && !std::isnan(id(pv_tot))) {
+                    uint32_t tag = zs_tag(jetzt);
+                    if (tag != id(pv_tag) || std::isnan(id(pv_d0))) { id(pv_tag) = tag; id(pv_d0) = id(pv_tot); }
+                  }
+              - component.update: pv_leistung
+              - component.update: haus_leistung
+          on_error:
+            then:
+              - lambda: |-
+                  id(pv_laeuft) = false;
+                  id(pv_fehler_n)++;
+                  id(pv_st) = "fehler";
+                  id(pv_msg) = "keine Antwort – Adresse prüfen";
+                  if (id(pv_ok_ms) == 0 || millis() - id(pv_ok_ms) > 60000) id(pv_w) = NAN;
+
+interval:
+  # Abfrage nach dem eingestellten Takt; nach 3 Fehlern in Folge nur noch jede Minute
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            lambda: |-
+              if (id(pv_quelle).current_option() != std::string("OpenDTU") || id(pv_adresse).state.empty()) {
+                if (id(pv_st) != "aus") { id(pv_st) = "aus"; id(pv_msg) = ""; id(pv_w) = NAN; id(pv_ok_ms) = 0; }
+                return false;
+              }
+              if (id(pv_st) == "aus") { id(pv_st) = "warte"; id(pv_msg) = "erste Abfrage …"; }
+              if (id(pv_laeuft) || !network::is_connected()) return false;
+              const uint32_t takt = id(pv_fehler_n) >= 3 ? 60000 : (uint32_t) (id(pv_intervall).state * 1000);
+              if (id(pv_jetzt)) { id(pv_jetzt) = false; return true; }
+              return id(pv_frage_ms) == 0 || millis() - id(pv_frage_ms) >= takt;
+          then:
+            - script.execute: pv_abfragen
+      # Werte veralten, wenn länger nichts kommt
+      - lambda: |-
+          if (id(pv_st) == "fehler" && id(pv_ok_ms) != 0 && millis() - id(pv_ok_ms) > 60000) id(pv_w) = NAN;
+
+sensor:
+  - platform: template
+    id: pv_leistung
+    name: "PV Leistung"
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    icon: mdi:solar-power
+    update_interval: 10s
+    lambda: |-
+      if (id(pv_st) == "aus") return {};
+      return id(pv_w);
+
+  - platform: template
+    id: pv_heute
+    name: "PV heute"
+    unit_of_measurement: kWh
+    accuracy_decimals: 2
+    device_class: energy
+    state_class: total_increasing
+    icon: mdi:solar-power-variant
+    update_interval: 30s
+    lambda: |-
+      if (std::isnan(id(pv_tot)) || std::isnan(id(pv_d0))) return {};
+      auto jetzt = id(sntp_time).now();
+      if (jetzt.is_valid() && zs_tag(jetzt) != id(pv_tag)) { id(pv_tag) = zs_tag(jetzt); id(pv_d0) = id(pv_tot); }
+      float v = id(pv_tot) - id(pv_d0);
+      return v < 0 ? 0 : v;
+
+  - platform: template
+    id: pv_gesamt
+    name: "PV gesamt"
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    device_class: energy
+    state_class: total_increasing
+    icon: mdi:solar-power-variant-outline
+    update_interval: 60s
+    lambda: |-
+      if (std::isnan(id(pv_tot))) return {};
+      return id(pv_tot);
+
+  # Hausverbrauch = Zählerleistung (Bezug positiv, Einspeisung negativ) + PV-Erzeugung
+  - platform: template
+    id: haus_leistung
+    name: "Hausverbrauch"
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    icon: mdi:home-lightning-bolt
+    update_interval: 10s
+    lambda: |-
+      if (id(pv_st) == "aus" || std::isnan(id(pv_w))) return {};
+      const uint32_t z = id(zaehler_last_ms);
+      if (z == 0 || millis() - z > 10000 || !id(leistung_gesamt).has_state()) return NAN;
+      float h = id(leistung_gesamt).state + id(pv_w);
+      return h < 0 ? 0 : h;
+
+  # Anteil des heutigen PV-Ertrags, der im Haus geblieben ist
+  - platform: template
+    id: pv_eigen
+    name: "Eigenverbrauch heute"
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    state_class: measurement
+    icon: mdi:home-percent
+    update_interval: 60s
+    lambda: |-
+      if (!id(pv_heute).has_state() || !id(einsp_heute).has_state()) return {};
+      float pv = id(pv_heute).state, ex = id(einsp_heute).state;
+      if (std::isnan(pv) || std::isnan(ex) || pv < 0.01f) return {};
+      float a = (pv - ex) / pv * 100.0f;
+      return a < 0 ? 0 : (a > 100 ? 100 : a);
+
+text_sensor:
+  # Zustand fürs Dashboard (nicht in Home Assistant): {"st":…,"q":…,"msg":…,"alter":…}
+  - platform: template
+    id: pv_status
+    name: "PV Status"
+    internal: true
+    update_interval: 3s
+    lambda: |-
+      char b[24];
+      if (id(pv_ok_ms) == 0) snprintf(b, sizeof(b), "null");
+      else snprintf(b, sizeof(b), "%u", (unsigned) ((millis() - id(pv_ok_ms)) / 1000));
+      return "{\"st\":\"" + id(pv_st) + "\",\"q\":\"" + pv::js(id(pv_quelle).current_option()) +
+             "\",\"msg\":\"" + pv::js(id(pv_msg)) + "\",\"alter\":" + b + "}";
+
+select:
+  - platform: template
+    id: pv_quelle
+    name: "PV Quelle"
+    icon: mdi:solar-panel
+    internal: true
+    optimistic: true
+    restore_value: true
+    options: ["Aus", "OpenDTU"]
+    initial_option: "Aus"
+    on_value:
+      - lambda: id(pv_jetzt) = true;
+
+text:
+  - platform: template
+    id: pv_adresse
+    name: "PV Adresse"
+    icon: mdi:ip-network
+    internal: true
+    mode: text
+    max_length: 64
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+  - platform: template
+    id: pv_benutzer
+    name: "PV Benutzer"
+    icon: mdi:account
+    internal: true
+    mode: text
+    max_length: 32
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+  - platform: template
+    id: pv_passwort
+    name: "PV Passwort"
+    icon: mdi:key
+    internal: true
+    mode: password
+    max_length: 64
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+
+number:
+  - platform: template
+    id: pv_intervall
+    name: "PV Abfrage"
+    icon: mdi:timer-outline
+    internal: true
+    mode: box
+    unit_of_measurement: s
+    min_value: 2
+    max_value: 60
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 5
+
+button:
+  - platform: template
+    id: pv_uebernehmen
+    name: "PV übernehmen"        # vom Dashboard nach dem Speichern: Werte zurücksetzen und sofort abfragen
+    internal: true
+    on_press:
+      - lambda: |-
+          id(pv_fehler_n) = 0;
+          id(pv_jetzt) = true;

@@ -89,14 +89,14 @@
     // Dunkle Farben: bei Systemeinstellung "dunkel" (außer Knopf steht auf Hell) oder per Knopf "Dunkel"
     const DUNKEL_VARS = `--bg:#0f1115;--card:#181b21;--bd:#262a33;--ring:#2b303a;--tile:#1f232b;--inp:#1f232b;--t1:#eceef2;--t2:#9aa1af;--ne:rgba(255,255,255,.07);
 --ampbg:linear-gradient(180deg,#2a2f38,#20242c);--ampsh:0 1px 2px rgba(0,0,0,.4);
---fl:#38bdf8;--ph:#818cf8;--zs:#2dd4bf;--hi:#38bdf8;--on:#4ade80;--st:#fb923c;--me:#94a3b8;--blt:#85B7EB;--grt:#5DCAA5;--ort:#FAC775;--rdt:#F09595`;
+--pv:#facc15;--hs:#94a3b8;--fl:#38bdf8;--ph:#818cf8;--zs:#2dd4bf;--hi:#38bdf8;--on:#4ade80;--st:#fb923c;--me:#94a3b8;--blt:#85B7EB;--grt:#5DCAA5;--ort:#FAC775;--rdt:#F09595`;
     const DUNKEL = `:root{color-scheme:light dark}:root[data-theme=hell]{color-scheme:light}:root[data-theme=dunkel]{color-scheme:dark}
 @media(prefers-color-scheme:dark){:root:not([data-theme=hell]){${DUNKEL_VARS}}}
 :root[data-theme=dunkel]{${DUNKEL_VARS}}`;
     const css = `
 :root{--bg:#f4f5f7;--card:#fff;--bd:#e7e8ec;--ring:#e3e5ea;--tile:#f7f8fa;--inp:#fff;--t1:#16181d;--t2:#6b7080;--ne:rgba(0,0,0,.05);
 --ampbg:linear-gradient(180deg,#fff,#eef0f4);--ampsh:0 1px 3px rgba(16,24,40,.12);
---fl:#0ea5e9;--ph:#6366f1;--zs:#14b8a6;--hi:#0ea5e9;--on:#22c55e;--st:#f97316;--me:#64748b;
+--pv:#d49b00;--hs:#64748b;--fl:#0ea5e9;--ph:#6366f1;--zs:#14b8a6;--hi:#0ea5e9;--on:#22c55e;--st:#f97316;--me:#64748b;
 --bl:#3b82f6;--gr:#10b981;--or:#f59e0b;--rd:#ef4444;--gy:#9aa1af;--blt:#185FA5;--grt:#0F6E56;--ort:#854F0B;--rdt:#A32D2D}
 ${DUNKEL}
 *{box-sizing:border-box}
@@ -145,7 +145,7 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .phh{display:flex;justify-content:center;align-items:center;gap:5px;font-weight:650;font-size:15px;letter-spacing:.3px}
 .upill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(var(--kc,3),minmax(0,1fr));gap:12px}
-@media(max-width:700px){.wrap{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}#k_p{order:1}#k_f{order:2}#k_i{order:3}#k_bg{order:4}#k_e{order:5}#k_eg{order:6}}
+@media(max-width:700px){.wrap{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}#k_p{order:1}#k_sol{order:2}#k_hv{order:3}#k_f{order:4}#k_i{order:5}#k_bg{order:6}#k_e{order:7}#k_eg{order:8}#k_solg{order:9}}
 .kpi{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 14%,var(--card)),var(--card) 70%);border:1px solid var(--bd);border-left:4px solid var(--acc);border-radius:12px;padding:10px 14px}
 .kpi[hidden],.kpis[hidden]{display:none}
 .kl{font-size:12px;color:var(--t2)}
@@ -153,8 +153,8 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .kv small{font-size:14px;font-weight:400;color:var(--t2)}
 .ks:empty{display:none}
 @keyframes fluss{to{stroke-dashoffset:-11}}
-.kpi.pk{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px}.kpi.pk .pkt{grid-column:2;grid-row:1/3;color:var(--acc);transition:color .4s}.pkt svg{display:block}
-@media(max-width:700px){.kv{font-size:clamp(19px,6vw,25px)}.kv small{font-size:12px}.kpi.pk{grid-template-columns:1fr}.kpi.pk .pkt{grid-column:1;grid-row:auto;margin-top:4px}.kpi.pk .pkt svg{width:100%;height:auto;max-width:150px}}
+.kpi.pk{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px}.kpi.pk .pkt{grid-column:2;grid-row:1/3;color:var(--acc);transition:color .4s}.pkt svg,.pkt span{display:block}#k_ps3 svg{max-width:236px;width:100%;height:auto}
+@media(max-width:700px){.kv{font-size:clamp(19px,6vw,25px)}.kv small{font-size:12px}.kpi.pk{grid-template-columns:1fr}.kpi.pk .pkt{grid-column:1;grid-row:auto;margin-top:4px}.kpi.pk .pkt svg{width:100%;height:auto;max-width:150px}.kpi.pk #k_ps3 svg{max-width:none}}
 .ks{font-size:12px;color:var(--t2);min-height:17px}
 .zr{display:flex;justify-content:space-between;align-items:center;padding:5px 0}
 .zr+.zr{border-top:1px solid var(--bd)}
@@ -171,7 +171,7 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .tog{margin-left:auto;font:inherit;font-size:13px;font-weight:400;border:1px solid var(--bd);border-radius:8px;padding:3px 12px;background:var(--card);color:var(--t1);cursor:pointer}
 .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}.sgrid.eins{grid-template-columns:minmax(0,1fr)}
 .scol{display:flex;flex-direction:column;gap:10px;min-width:0}.scol[hidden]{display:none}
-@media(max-width:760px){.sgrid{grid-template-columns:minmax(0,1fr)}.scol{display:contents}#sub_me{order:1}#sub_on{order:2}#sub_mq{order:3}}
+@media(max-width:760px){.sgrid{grid-template-columns:minmax(0,1fr)}.scol{display:contents}#sub_me{order:1}#sub_on{order:2}#sub_mq{order:3}#sub_pv{order:3}}
 .sub{background:var(--tile);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
 .sub[hidden]{display:none}
 .subh{display:flex;align-items:center;gap:7px;font-weight:650;margin-bottom:6px}
@@ -240,6 +240,14 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
 <line id="k_pd" x1="43" y1="24" x2="121" y2="24" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 11"/>
 ${KREIS(22)}${KREIS(142)}${MAST(22, 24, .85)}${HAUS(142, 23, .85)}
 <g id="k_psun" transform="translate(157 8)" stroke="var(--gr)" stroke-width="1.8" stroke-linecap="round" fill="none" style="display:none"><circle r="3.2"/><path d="M0 -6.5V-5.5M0 5.5V6.5M-6.5 0H-5.5M5.5 0H6.5M-4.6 -4.6l.7 .7M3.9 3.9l.7 .7M-4.6 4.6l.7 -.7M3.9 -3.9l.7 -.7"/></g></svg>`;
+    // mit PV: Sonne – Haus – Mast; Punkte von der Sonne zum Haus, zwischen Haus und Mast je nach Bezug/Einspeisung
+    const SONNE = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle r="4.5"/><path d="M0 -11V-8.5M0 8.5V11M-11 0H-8.5M8.5 0H11M-7.8 -7.8l1.8 1.8M6 6l1.8 1.8M-7.8 7.8l1.8 -1.8M6 -6l1.8 -1.8"/></g>`;
+    const KREISF = (x, f) => `<circle cx="${x}" cy="24" r="19" fill="color-mix(in srgb,${f} 10%,var(--card))" stroke="${f}" stroke-width="2"/>`;
+    const LEITUNG = (id, x1, x2, f) => `<line x1="${x1}" y1="24" x2="${x2}" y2="24" stroke="var(--bd)" stroke-width="3" stroke-linecap="round"/><line id="${id}" x1="${x1}" y1="24" x2="${x2}" y2="24" stroke="${f}" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 11"/>`;
+    const FLUSS3 = `<svg width="236" height="48" viewBox="0 0 236 48" aria-hidden="true">
+${LEITUNG('k_pd3s', 41, 97, 'var(--pv)')}${LEITUNG('k_pd3n', 139, 195, 'currentColor')}
+${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor')}
+<g style="color:var(--pv)">${SONNE(22, 24, .85)}</g><g style="color:var(--hs)">${HAUS(118, 23, .85)}</g>${MAST(214, 24, .85)}</svg>`;
     const kpi = (id, acc, label, farbe, einheit) =>
       `<div class="kpi" id="${id}" style="--acc:var(${acc})" hidden><div class="kl">${label}</div><div class="kv"><span id="${id}v" style="color:var(${farbe})">–</span> <small id="${id}u">${einheit}</small></div><div class="ks" id="${id}s"></div></div>`;
 
@@ -247,18 +255,21 @@ ${KREIS(22)}${KREIS(142)}${MAST(22, 24, .85)}${HAUS(142, 23, .85)}
 <div class="wrap">
  <div class="top">
   <h1>${ic(P.bolt, 22)} <span id="ttl">Stromzähler</span> <span class="ver" id="ver" hidden></span></h1>
-  <span class="st"><span class="grpw"><span class="grp" id="grp"><span id="g_live"><i class="dot" id="cdot"></i><span id="ctxt">verbinde…</span></span><span id="g_mq" hidden><i class="dot"></i>MQTT</span><span id="g_on" hidden><i class="dot"></i>Ortsnetz</span></span></span>
+  <span class="st"><span class="grpw"><span class="grp" id="grp"><span id="g_live"><i class="dot" id="cdot"></i><span id="ctxt">verbinde…</span></span><span id="g_mq" hidden><i class="dot"></i>MQTT</span><span id="g_on" hidden><i class="dot"></i>Ortsnetz</span><span id="g_pv" hidden><i class="dot"></i>PV</span></span></span>
    <span class="zm"><button id="zout" aria-label="Verkleinern" title="Verkleinern">${ic(P.zout, 17)}</button><span class="zv" id="zv" title="Antippen: zurück auf Automatisch">Auto</span><button id="zin" aria-label="Vergrößern" title="Vergrößern">${ic(P.zin, 17)}</button></span>
    <button class="thm" id="thm" type="button"></button>
    <a class="lnk" href="/?esphome" title="ESPHome-Oberfläche: alle Einträge, Logs, Firmware-Upload">ESPHome ${ic(P.ext, 14)}</a></span>
  </div>
  <div class="kpis" id="kpis" hidden>
-  <div class="kpi pk" id="k_p" style="--acc:var(--gy)" hidden><div class="kl">Leistung jetzt</div><div class="kv"><span id="k_pv">–</span> <small id="k_pu">W</small></div><div class="pkt" id="k_ps" role="img" aria-label="kein Fluss">${FLUSS}</div></div>
+  <div class="kpi pk" id="k_p" style="--acc:var(--gy)" hidden><div class="kl">Leistung jetzt</div><div class="kv"><span id="k_pv">–</span> <small id="k_pu">W</small></div><div class="pkt" id="k_ps" role="img" aria-label="kein Fluss"><span id="k_ps2">${FLUSS}</span><span id="k_ps3" style="display:none">${FLUSS3}</span></div></div>
+  ${kpi('k_sol', '--pv', 'PV jetzt', '--pv', 'W')}
+  ${kpi('k_hv', '--hs', 'Hausverbrauch', '--t1', 'W')}
   ${kpi('k_i', '--bl', 'Heute bezogen', '--bl', 'kWh')}
   ${kpi('k_e', '--gr', 'Heute eingespeist', '--gr', 'kWh')}
   ${kpi('k_f', '--t2', 'Netzfrequenz', '--t1', 'Hz')}
   ${kpi('k_bg', '--bl', 'Bezug gesamt', '--t1', 'kWh')}
   ${kpi('k_eg', '--gr', 'Einspeisung gesamt', '--t1', 'kWh')}
+  ${kpi('k_solg', '--pv', 'PV gesamt', '--t1', 'kWh')}
  </div>
  <div class="spalte" id="col_l">
  ${card('c_ph', '--ph', 'sine', 'Phasen', `
@@ -294,6 +305,7 @@ ${KREIS(22)}${KREIS(142)}${MAST(22, 24, .85)}${HAUS(142, 23, .85)}
     <select class="in full" id="me_sel" aria-label="Zähler auswählen"></select>
     <div class="sm mut" id="me_stat" style="margin-top:8px">–</div>
     <div class="row" id="me_pins_r" hidden><span class="lb">Lesekopf</span><span id="me_pins" title="Pins, mit denen diese Firmware gebaut ist (RX = TX des Lesekopfs)">–</span></div>
+    <div class="row" id="me_gl_r" hidden><span class="lb">Glättung</span><span><input class="in" type="number" min="0" max="300" id="me_gl" style="max-width:80px" aria-label="Glättung in Sekunden" title="Fenster für „Leistung geglättet“ (0 = aus)"> <span class="mut">s</span> <span class="mut" id="me_glv"></span></span></div>
     <div class="fb" id="me_fb"></div>
     <details id="me_det"><summary>Rohdaten des letzten Telegramms</summary>
      <pre id="me_raw">–</pre>
@@ -325,6 +337,22 @@ ${KREIS(22)}${KREIS(142)}${MAST(22, 24, .85)}${HAUS(142, 23, .85)}
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
      <span class="fb" id="mq_fb">Mit „Übernehmen“ speichern. Geänderte Verbindungsdaten übernimmt der ESP mit einem kurzen Neustart (Verlauf und Einstellungen bleiben erhalten).</span>
      <button class="btn" id="b_mq">Übernehmen</button></div>
+   </div>
+   <div class="sub" id="sub_pv" style="--sacc:var(--pv)" hidden>
+    <div class="subh"><span style="color:var(--pv)">${ic(P.sun, 16)}</span>PV-Erzeugung</div>
+    <div class="mqst" id="pv_st">–</div>
+    <div class="row"><span class="lb">Quelle</span><select class="in" data-pv="pv_quelle" aria-label="Quelle"></select></div>
+    <div id="pv_felder">
+     <div class="row"><span class="lb">Adresse</span><input class="in" type="text" data-pv="pv_adresse" placeholder="192.168.1.60" aria-label="Adresse" autocomplete="off"></div>
+     <div class="row"><span class="lb">Benutzer</span><input class="in" type="text" data-pv="pv_benutzer" placeholder="optional" aria-label="Benutzer" autocomplete="off"></div>
+     <div class="row"><span class="lb">Passwort</span><input class="in" type="password" data-pv="pv_passwort" placeholder="unverändert" aria-label="Passwort" autocomplete="new-password"></div>
+     <div class="row"><span class="lb">Abfrage alle</span><span><input class="in" type="number" min="2" max="60" data-pv="pv_abfrage" style="max-width:80px" aria-label="Abfrage alle … Sekunden"> <span class="mut">s</span></span></div>
+     <div class="row" id="pv_r_wert" hidden><span class="lb">Gerade</span><span id="pv_wert">–</span></div>
+    </div>
+    <div class="hint" style="padding-left:0" id="pv_hint">OpenDTU: Adresse der DTU eintragen. Benutzer/Passwort nur, wenn in OpenDTU der Lesezugriff geschützt ist (Benutzer „admin“).</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
+     <span class="fb" id="pv_fb">Mit „Übernehmen“ speichern – ohne Neustart, der ESP fragt sofort ab.</span>
+     <button class="btn" id="b_pv">Übernehmen</button></div>
    </div>
    <div class="sub" id="sub_fw" style="--sacc:var(--zs)" hidden>
     <div class="subh"><span style="color:var(--zs)">${ic(P.cloud, 16)}</span>Firmware</div>
@@ -396,6 +424,17 @@ ${KREIS(22)}${KREIS(142)}${MAST(22, 24, .85)}${HAUS(142, 23, .85)}
     const phaseW = i => fresh('leistung_l' + (i + 1)) ? S['leistung_l' + (i + 1)] : null;
     const phaseU = i => fresh('spannung_l' + (i + 1)) ? S['spannung_l' + (i + 1)] : null;
     const totalW = () => fresh('leistung_gesamt') ? S.leistung_gesamt : null;
+    // PV-Erzeugung: Zustand vom ESP {"st":"aus|warte|ok|schlaeft|fehler","q":…,"msg":…,"alter":…}
+    let pvCache = { roh: null, j: {} };
+    const pvInfo = () => {
+      if (pvCache.roh !== T.pv_status) {
+        let j = {};
+        try { j = JSON.parse(T.pv_status || '{}') || {}; } catch (_) { j = {}; }
+        pvCache = { roh: T.pv_status, j };
+      }
+      return pvCache.j;
+    };
+    const pvAn = () => !!E.pv_status && !!pvInfo().st && pvInfo().st !== 'aus';
 
     // ---------- Karten ----------
     // Ortsnetz-Ampel: "gesamt grün · L1 grün · L2 gelb · L3 –" -> {gesamt: 'g', L1: 'g', ...}
@@ -411,6 +450,14 @@ ${KREIS(22)}${KREIS(142)}${MAST(22, 24, .85)}${HAUS(142, 23, .85)}
     const AMPEL_FARBE = { g: 'var(--gr)', y: 'var(--or)', r: 'var(--rd)' };
 
     // ---------- Kennzahlen ----------
+    const setDisplay = (id, v) => { const el = $(id); if (el && el.style.display !== v) el.style.display = v; };
+    // Punkte auf einer Leitung: je mehr Leistung, desto schneller (0,35 s … 3 s pro Schritt); nur bei Änderung neu setzen
+    const animiere = (id, w, rueck) => {
+      const dauer = !w ? 0 : Math.max(0.35, Math.min(3, 600 / Math.abs(w)));
+      const anim = dauer ? `fluss ${dauer.toFixed(2)}s linear infinite${rueck ? ' reverse' : ''}` : 'none';
+      const d = $(id);
+      if (d.dataset.a !== anim) { d.dataset.a = anim; d.style.animation = anim; d.style.opacity = dauer ? '' : '.3'; }   // ohne Fluss: Punkte blass
+    };
     function renderKpi() {
       const w = totalW();
       // Tab-Titel: aktuelle Leistung, z. B. "1.472 W · Stromzähler"
@@ -422,16 +469,39 @@ ${KREIS(22)}${KREIS(142)}${MAST(22, 24, .85)}${HAUS(142, 23, .85)}
         $('k_pv').style.color = col(w);
         $('k_p').style.setProperty('--acc', col(w));
         // Fluss: Richtung nach Vorzeichen, je mehr Leistung, desto schneller (0,35 s … 3 s pro Schritt)
-        const txt = w < 0 ? 'Einspeisung · Haus → Netz' : w > 0 ? 'Bezug · Netz → Haus' : 'kein Fluss';
+        const txt = (pvAn() ? 'PV → Haus · ' : '') + (w < 0 ? 'Einspeisung · Haus → Netz' : w > 0 ? 'Bezug · Netz → Haus' : 'kein Fluss mit dem Netz');
         const ps = $('k_ps');
         if (ps.getAttribute('aria-label') !== txt) { ps.setAttribute('aria-label', txt); ps.title = txt; }
-        const r = Math.round(w), dauer = r === 0 ? 0 : Math.max(0.35, Math.min(3, 600 / Math.abs(r)));
-        const anim = dauer ? `fluss ${dauer.toFixed(2)}s linear infinite${r < 0 ? ' reverse' : ''}` : 'none';
-        const d = $('k_pd');
-        if (d.dataset.a !== anim) { d.dataset.a = anim; d.style.animation = anim; }   // nur bei Änderung, sonst springt die Animation
-        const sun = $('k_psun'), sd = r < 0 ? '' : 'none';
-        if (sun.style.display !== sd) sun.style.display = sd;
+        const r = Math.round(w);
+        const pvW = pvAn() ? (fresh('pv_leistung') ? S.pv_leistung : null) : null;
+        const mitPv = pvAn();
+        setDisplay('k_ps2', mitPv ? 'none' : '');
+        setDisplay('k_ps3', mitPv ? '' : 'none');
+        if (mitPv) {
+          // Haus → Mast ist die Leitungsrichtung: Einspeisung vorwärts, Bezug rückwärts
+          animiere('k_pd3n', r, r > 0);
+          animiere('k_pd3s', isNum(pvW) ? Math.round(pvW) : 0, false);
+        } else {
+          animiere('k_pd', r, r < 0);
+          setDisplay('k_psun', r < 0 ? '' : 'none');
+        }
       }
+      // PV-Erzeugung (pakete/pv.yaml)
+      const pa = pvAn();
+      const pvW = pa && fresh('pv_leistung') ? S.pv_leistung : null;
+      show('k_sol', pa);
+      if (pa) {
+        $('k_solv').textContent = isNum(pvW) ? Math.round(pvW).toLocaleString('de-DE') : '–';
+        $('k_sols').textContent = isNum(S.pv_heute) ? 'heute ' + num(S.pv_heute, 2) + ' kWh' : pvInfo().st === 'fehler' ? 'Quelle nicht erreichbar' : '';
+      }
+      const hv = pa && fresh('hausverbrauch') ? S.hausverbrauch : null;
+      show('k_hv', pa);
+      if (pa) {
+        $('k_hvv').textContent = isNum(hv) ? Math.round(hv).toLocaleString('de-DE') : '–';
+        $('k_hvs').textContent = isNum(S.eigenverbrauch_heute) ? 'Eigenverbrauch ' + num(S.eigenverbrauch_heute, 0) + ' %' : '';
+      }
+      show('k_solg', pa && isNum(S.pv_gesamt));
+      $('k_solgv').textContent = num(S.pv_gesamt, 1);
       const gestern = k => hist && hist.t && hist.t[0] && isNum(hist[k][0]) ? 'gestern ' + num(hist[k][0], 1) + ' kWh' : '';
       show('k_i', isNum(S.bezug_heute));
       $('k_iv').textContent = num(S.bezug_heute, 2);
@@ -448,7 +518,7 @@ ${KREIS(22)}${KREIS(142)}${MAST(22, 24, .85)}${HAUS(142, 23, .85)}
       $('k_bgv').textContent = num(S.bezug_gesamt, 1);
       show('k_eg', isNum(S.einspeisung_gesamt));
       $('k_egv').textContent = num(S.einspeisung_gesamt, 1);
-      const sichtbar = ['k_p', 'k_i', 'k_e', 'k_f', 'k_bg', 'k_eg'].filter(id => !$(id).hidden).length;
+      const sichtbar = ['k_p', 'k_sol', 'k_hv', 'k_i', 'k_e', 'k_f', 'k_bg', 'k_eg', 'k_solg'].filter(id => !$(id).hidden).length;
       $('kpis').hidden = sichtbar === 0;
       $('kpis').style.setProperty('--kc', sichtbar <= 4 ? Math.max(sichtbar, 1) : 3);   // 4 nebeneinander, 5–6 zu je 3
     }
@@ -507,6 +577,19 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       setHidden('fw_pins_r', !(!has && pins)); setText('fw_pins', pins);
       show('sub_me', has);
       if (!has) return;
+      // Glättung für "Leistung geglättet"
+      setHidden('me_gl_r', !E.glaettung);
+      if (E.glaettung) {
+        const gl = $('me_gl');
+        if (!gl.onchange) {
+          gl.onchange = () => { const v = Math.max(0, Math.min(300, Math.round(parseFloat(gl.value) || 0))); act('glaettung', 'set', { value: v }, 'me_fb'); T.glaettung = v; };
+          gl.onkeydown = ev => { if (ev.key === 'Enter') gl.blur(); };
+        }
+        const gv = parseFloat(T.glaettung);
+        if (gl !== document.activeElement && isNum(gv) && gl.value !== String(Math.round(gv))) gl.value = String(Math.round(gv));
+        const g = fresh('leistung_geglaettet') ? S.leistung_geglaettet : null;
+        setText('me_glv', isNum(g) ? '· geglättet ' + watt(g) : '');
+      }
       const sel = $('me_sel');
       const opts = (E.zaehler && E.zaehler.options) || [];
       const sig = opts.join('|');
@@ -674,6 +757,61 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       setHTML('mq_st', `<b>● ${esc(teile[0])}</b><span class="mut">${esc(teile.slice(1).join(' · '))}</span>`);
     }
 
+    // ---------- PV-Erzeugung (pakete/pv.yaml) ----------
+    const PV_FARBE = { ok: 'var(--gr)', schlaeft: 'var(--gr)', warte: 'var(--or)', fehler: 'var(--rd)' };
+    const PV_WORT = { aus: 'aus', warte: 'verbinde', ok: 'verbunden', schlaeft: 'verbunden', fehler: 'nicht erreichbar' };
+    let pvBuilt = '';
+    function renderPv() {
+      const has = !!E.pv_status && !!E.pv_quelle;
+      show('sub_pv', has);
+      if (!has) return;
+      const sel = $('sub_pv').querySelector('select'), opts = (E.pv_quelle.options || []).join('|');
+      if (pvBuilt !== opts) {
+        const erst = !pvBuilt;
+        pvBuilt = opts;
+        setHTML(sel, (E.pv_quelle.options || []).map(o => `<option>${esc(o)}</option>`).join(''));
+        if (erst) {
+          sel.onchange = () => { sel.dataset.geaendert = '1'; renderPv(); };
+          $('sub_pv').querySelectorAll('input').forEach(el => {
+            el.oninput = () => { el.dataset.geaendert = '1'; };
+            el.onkeydown = ev => { if (ev.key === 'Enter') $('b_pv').click(); };
+          });
+          $('b_pv').onclick = async () => {
+            let ok = true;
+            for (const el of $('sub_pv').querySelectorAll('[data-pv]')) {
+              const k = el.dataset.pv;
+              if (!E[k] || !el.dataset.geaendert) continue;
+              if (k === 'pv_passwort' && el.value === '') continue;    // leer = Passwort unverändert lassen
+              const wert = k === 'pv_passwort' ? el.value : el.value.trim();
+              ok = ok && await act(k, 'set', k === 'pv_quelle' ? { option: wert } : { value: wert }, 'pv_fb');
+              if (ok) { delete el.dataset.geaendert; if (k === 'pv_passwort') el.value = ''; else T[k] = wert; }
+            }
+            if (ok && E.pv_uebernehmen) ok = await act('pv_uebernehmen', 'press', null, 'pv_fb');
+            if (ok) $('pv_fb').textContent = '✓ übernommen – erste Abfrage läuft';
+          };
+        }
+      }
+      $('sub_pv').querySelectorAll('[data-pv]').forEach(el => {
+        const k = el.dataset.pv;
+        if (el === document.activeElement || el.dataset.geaendert || k === 'pv_passwort') return;
+        const v = T[k] != null ? String(T[k]) : '';
+        const soll = k === 'pv_abfrage' && v !== '' ? String(Math.round(parseFloat(v))) : v;
+        if (el.value !== soll) el.value = soll;
+      });
+      const quelle = sel.value || 'Aus', j = pvInfo(), st = j.st || 'aus';
+      setHidden('pv_felder', quelle === 'Aus');
+      setHidden('pv_hint', quelle !== 'OpenDTU');
+      const f = PV_FARBE[st] || 'var(--gy)';
+      let zusatz = j.msg || (st === 'aus' ? 'keine PV-Quelle eingerichtet' : '');
+      if (st === 'ok' || st === 'schlaeft') zusatz += isNum(j.alter) ? ' · vor ' + j.alter + ' s' : '';
+      if (st === 'fehler' && isNum(j.alter)) zusatz += ' · letzte Antwort vor ' + (j.alter < 120 ? j.alter + ' s' : Math.round(j.alter / 60) + ' min');
+      $('pv_st').style.setProperty('--mqc', f);
+      setHTML('pv_st', `<b>● ${esc(PV_WORT[st] || st)}</b><span class="mut">${esc(zusatz)}</span>`);
+      const w = fresh('pv_leistung') ? S.pv_leistung : null;
+      setHidden('pv_r_wert', !(st === 'ok' || st === 'schlaeft'));
+      setHTML('pv_wert', `<b>${watt(w)}</b> <span class="mut">· heute ${num(S.pv_heute, 2)} kWh · gesamt ${num(S.pv_gesamt, 1)} kWh</span>`);
+    }
+
     // ---------- Firmware: Update von GitHub, Werkseinstellungen (nur fertige Firmware) ----------
     let fwBuilt = false, fwVersion = '', resetTimer = 0, pruefeSeit = 0, pruefeStand = '', instSeit = 0, instAlt = '', instTimer = 0;
     const UPD = { state: null, latest: '', current: '' };
@@ -796,6 +934,13 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
         mq.firstChild.style.background = live ? (mqFarbe(T.mqtt_status) || 'var(--gy)') : 'var(--gy)';
         mq.title = 'MQTT: ' + (T.mqtt_status || '–');
       }
+      // PV: sichtbar, wenn eine Quelle eingerichtet ist
+      const pv = $('g_pv'), pa = pvAn();
+      pv.hidden = !pa;
+      if (pa) {
+        pv.firstChild.style.background = live ? PV_FARBE[pvInfo().st] || 'var(--gy)' : 'var(--gy)';
+        pv.title = 'PV: ' + (PV_WORT[pvInfo().st] || '–') + (pvInfo().msg ? ' · ' + pvInfo().msg : '');
+      }
       // Ortsnetz: sichtbar, wenn die Komponente eingebaut ist
       const onDa = !!E.ortsnetz_senden;
       on.hidden = !onDa;
@@ -810,16 +955,17 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
 
     // Einstellungen: Karte nur, wenn es etwas einzustellen gibt; beim Laden immer zugeklappt
     function renderEinstellungen() {
-      const me = !$('sub_me').hidden, on = !$('sub_on').hidden, mq = !$('sub_mq').hidden, fw = !$('sub_fw').hidden;
-      show('c_set', me || on || mq || fw);
+      const me = !$('sub_me').hidden, on = !$('sub_on').hidden, mq = !$('sub_mq').hidden, fw = !$('sub_fw').hidden, pv = !$('sub_pv').hidden;
+      show('c_set', me || on || mq || fw || pv);
       // zwei Spalten: links Zähler (+ MQTT), rechts Ortsnetz; ohne Ortsnetz kommt MQTT nach rechts
       const ziel = on ? $('scol_l') : $('scol_r');
       if ($('sub_mq').parentNode !== ziel) ziel.appendChild($('sub_mq'));
+      if ($('sub_mq').nextElementSibling !== $('sub_pv')) $('sub_mq').after($('sub_pv'));   // PV direkt unter MQTT
       if ($('scol_l').lastElementChild !== $('sub_fw')) $('scol_l').appendChild($('sub_fw'));   // Firmware immer links unten
       const rechtsLeer = ![...$('scol_r').children].some(c => !c.hidden), linksLeer = ![...$('scol_l').children].some(c => !c.hidden);
       $('scol_r').hidden = rechtsLeer; $('scol_l').hidden = linksLeer;
       $('sgrid').classList.toggle('eins', rechtsLeer || linksLeer);
-      setText('set_teile', '· ' + [me ? 'Zähler' : '', on ? 'Ortsnetz · Standort' : '', mq ? 'MQTT' : '', fw ? 'Firmware' : ''].filter(Boolean).join(' · '));
+      setText('set_teile', '· ' + [me ? 'Zähler' : '', on ? 'Ortsnetz · Standort' : '', mq ? 'MQTT' : '', pv ? 'PV' : '', fw ? 'Firmware' : ''].filter(Boolean).join(' · '));
     }
 
     // Einstellmaske: Zeilen werden einmal gebaut, danach nur Werte aktualisiert
@@ -1091,7 +1237,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     }, true);
     document.addEventListener('change', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
     document.addEventListener('focusout', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
-    function render() { renderKpi(); renderPhases(); renderHistory(); renderMeter(); renderMqtt(); renderFirmware(); renderOrtsnetz(); renderKlima(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
+    function render() { renderKpi(); renderPhases(); renderHistory(); renderMeter(); renderMqtt(); renderPv(); renderFirmware(); renderOrtsnetz(); renderKlima(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
     function schedule() {
       if (pend) return;
       pend = true;

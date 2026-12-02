@@ -13,6 +13,7 @@ uart:
   rx_pin: ${rx_pin}
   tx_pin: ${tx_pin}
   baud_rate: 9600
+  rx_buffer_size: 2048     # reicht auch, wenn die Hauptschleife kurz blockiert (z. B. PV-Abfrage)
   data_bits: 8
   parity: NONE
   stop_bits: 1

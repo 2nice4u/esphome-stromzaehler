@@ -25,7 +25,7 @@ uart:
   data_bits: 8
   parity: NONE
   stop_bits: 1
-  rx_buffer_size: 1024
+  rx_buffer_size: 2048     # reicht auch, wenn die Hauptschleife kurz blockiert (z. B. PV-Abfrage)
 
 select:
   - platform: template

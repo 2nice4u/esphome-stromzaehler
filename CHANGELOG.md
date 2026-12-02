@@ -1,5 +1,16 @@
 # Änderungen
 
+## Unveröffentlicht (1.5.0)
+
+- **PV-Erzeugung (optional):** Leistung und Ertrag von einer OpenDTU holen, einstellbar im Dashboard
+  (Einstellungen → PV-Erzeugung). Neue Kennzahlen PV jetzt, Hausverbrauch und PV gesamt, Leistungsfluss
+  Sonne → Haus ↔ Netz, Punkt „PV“ in der Statusgruppe. Einträge PV Leistung, PV heute, PV gesamt, Hausverbrauch
+  und Eigenverbrauch heute in Home Assistant. Nachtzustand und Gesamtertrag 0 nach DTU-Neustart werden abgefangen.
+- **Geglättete Leistung:** neuer Eintrag „Leistung geglättet“ (gleitender Mittelwert), Fenster „Glättung“ im
+  Dashboard und in Home Assistant einstellbar.
+- UART-Empfangspuffer auf 2 KB vergrößert, damit kurze Wartezeiten der Hauptschleife keine Telegramme kosten.
+- README: Hinweis „neue Version sofort holen“ (`refresh: 0s`).
+
 ## 1.4.0
 
 - **Klima-Sensor (optional, eigene Builds):** `pakete/klima.yaml` erkennt beim Start SHT4x, AHT20,

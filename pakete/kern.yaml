@@ -117,6 +117,36 @@ sensor:
       if (std::isnan(id(d0_exp))) { id(d0_exp) = id(einsp_gesamt).state; if (id(d0_tag) == 0) id(d0_tag) = zs_tag(id(sntp_time).now()); }
       return id(einsp_gesamt).state - id(d0_exp);
 
+  # ---- Geglättete Leistung: gleitender Mittelwert über "Glättung" Sekunden (0/1 = aus) ----
+  # Für Anzeige und Automationen. Schnelle Regelungen (Nulleinspeisung) besser mit "Leistung gesamt".
+  - platform: template
+    id: leistung_glatt
+    name: "Leistung geglättet"
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    update_interval: 1s
+    filters:
+      - delta: 1.0               # nur bei Änderung senden
+    lambda: |-
+      static float ring[300];
+      static uint16_t pos = 0, n = 0;
+      const uint32_t last = id(zaehler_last_ms);
+      if (last == 0 || millis() - last > 10000 || !id(leistung_gesamt).has_state() || std::isnan(id(leistung_gesamt).state)) {
+        n = 0;
+        return NAN;              // keine frischen Zählerdaten
+      }
+      ring[pos] = id(leistung_gesamt).state;
+      pos = (pos + 1) % 300;
+      if (n < 300) n++;
+      const int fenster = (int) id(glaettung).state;
+      if (fenster <= 1) return id(leistung_gesamt).state;
+      const int m = fenster < n ? fenster : n;
+      float s = 0;
+      for (int i = 1; i <= m; i++) s += ring[(pos + 300 - i) % 300];
+      return s / m;
+
   # ---- Diagnose ----
   - platform: template
     name: "Zählerdaten Alter"      # Sekunden seit den letzten Zählerdaten
@@ -219,3 +249,18 @@ interval:
           id(d0_exp) = id(einsp_gesamt).has_state() ? id(einsp_gesamt).state : NAN;
           id(d0_tag) = heute;
       - component.update: verlauf
+
+number:
+  - platform: template
+    id: glaettung
+    name: "Glättung"               # Fenster für "Leistung geglättet" in Sekunden (0 = aus)
+    icon: mdi:chart-bell-curve-cumulative
+    entity_category: config
+    unit_of_measurement: s
+    mode: box
+    min_value: 0
+    max_value: 300
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 10
