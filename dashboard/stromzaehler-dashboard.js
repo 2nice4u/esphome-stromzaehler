@@ -131,6 +131,7 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .sm{font-size:12px}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kl_mm{display:grid;grid-template-columns:auto auto 1fr;gap:2px 6px;margin-top:6px;font-size:12px;min-height:34px}.kl_mm b{font-weight:600;white-space:nowrap}#kl_tiles .tv{white-space:nowrap}.kl_mm .mut{text-align:right}
 .t{background:var(--tile);border:1px solid var(--bd);border-radius:9px;padding:8px 10px}
 .tl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--t2)}
 .tv{font-size:21px;font-weight:600;margin-top:2px}
@@ -270,7 +271,7 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
    <div class="row" id="kl_r_tp"><span class="lb">${ic(P.dew, 16)}Taupunkt</span><span id="kl_tp"></span></div>
    <div class="row"><span class="lb">${ic(P.chip, 16)}Sensor</span><span class="sm mut" id="kl_sens" style="text-align:right">–</span></div>
   </div>
-  <div class="sm mut" id="kl_hint" style="margin-top:4px">Spanne = Tiefst- und Höchstwert seit Mitternacht</div>`, `<span class="olink" id="kl_ort" style="color:var(--t2)" hidden></span>`)}
+  <div class="sm mut" id="kl_hint" style="margin-top:4px">Tiefst- und Höchstwert seit Mitternacht mit Uhrzeit</div>`, `<span class="olink" id="kl_ort" style="color:var(--t2)" hidden></span>`)}
  </div>
  ${card('c_set', '--st', 'sliders', 'Einstellungen', `
   <div id="set_body" hidden><div class="sgrid" id="sgrid"><div class="scol" id="scol_l">
@@ -571,15 +572,25 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       j = j || {};
       const v = k => fresh(k) ? S[k] : null;
       const t = v('temperatur'), h = v('luftfeuchte'), p = v('luftdruck'), tp = v('taupunkt');
-      const spanne = (a, b, d) => isNum(a) && isNum(b) ? num(a, d) + ' – ' + num(b, d) : '';
-      const kachel = (icon, farbe, label, wert, einheit, unten) =>
-        `<div class="t"><div class="tl"><span style="color:${farbe}">${ic(P[icon], 15)}</span>${label}</div><div class="tv">${wert} <small>${einheit}</small></div><div class="sm mut" style="min-height:18px">${unten}</div></div>`;
+      const z = Array.isArray(j.zeit) ? j.zeit : [];
+      // Tiefst-/Höchstwert seit Mitternacht mit Uhrzeit
+      const zahl = (v, d) => d < 0 ? String(Math.round(v)) : num(v, d);   // d < 0: ganze Zahl ohne Tausenderpunkt (hPa)
+      const mm = (lo, hi, d, u, i) => {
+        if (!isNum(lo) && !isNum(hi)) return '<div class="kl_mm"></div>';
+        const zeile = (pf, farbe, v, zt) => `<span style="color:${farbe}">${pf}</span><b>${isNum(v) ? zahl(v, d) + (u ? ' ' + u : '') : '–'}</b><span class="mut">${esc(zt || '')}</span>`;
+        return `<div class="kl_mm" title="seit Mitternacht">${zeile('↓', 'var(--fl)', lo, z[i])}${zeile('↑', 'var(--rd)', hi, z[i + 1])}</div>`;
+      };
+      const kachel = (icon, farbe, label, wert, einheit, zusatz, unten) =>
+        `<div class="t"><div class="tl"><span style="color:${farbe}">${ic(P[icon], 15)}</span>${label}</div><div class="tv">${wert} <small>${einheit}</small>${zusatz}</div>${unten}</div>`;
       let tend = '';
-      if (isNum(j.dp3h)) tend = j.dp3h > 1 ? '↗ steigend' : j.dp3h < -1 ? '↘ fallend' : '→ stabil';
+      if (isNum(j.dp3h)) {
+        const pf = j.dp3h > 1 ? '↗' : j.dp3h < -1 ? '↘' : '→', wort = j.dp3h > 1 ? 'steigend' : j.dp3h < -1 ? 'fallend' : 'stabil';
+        tend = ` <small class="mut" title="${wort}: ${num(j.dp3h, 1)} hPa in 3 Stunden">${pf}</small>`;
+      }
       const druck = isNum(p) || (j.s || '').indexOf('BM') >= 0;
-      const k = [kachel('thermo', 'var(--or)', 'Temperatur', num(t, 1), '°C', spanne(j.tmin, j.tmax, 1)),
-        kachel('drop', 'var(--fl)', 'Luftfeuchte', num(h, 0), '%', spanne(j.hmin, j.hmax, 0))];
-      if (druck) k.push(kachel('gauge', 'var(--ph)', 'Luftdruck', num(p, 0), 'hPa', tend));
+      const k = [kachel('thermo', 'var(--or)', 'Temperatur', num(t, 1), '°C', '', mm(j.tmin, j.tmax, 1, '', 0)),
+        kachel('drop', 'var(--fl)', 'Luftfeuchte', num(h, 0), '%', '', mm(j.hmin, j.hmax, 0, '', 2))];
+      if (druck) k.push(kachel('gauge', 'var(--ph)', 'Luftdruck', isNum(p) ? zahl(p, -1) : '–', 'hPa', tend, mm(j.pmin, j.pmax, -1, '', 4)));
       const tiles = $('kl_tiles'), cls = druck ? 'g3' : 'g2';
       if (tiles.className !== cls) tiles.className = cls;
       setHTML(tiles, k.join(''));

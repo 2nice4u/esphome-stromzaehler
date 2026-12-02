@@ -408,7 +408,7 @@ SHT vor AHT20 vor HTU21D vor BMP/BME280 (deren Temperatur ist durch Eigenerwärm
 
 Andere Pins: `sda_pin: GPIO…` / `scl_pin: GPIO…` unter `substitutions:`. Versorgung 3V3 und GND.
 
-- Die Kachel zeigt Temperatur und Feuchte mit Tiefst-/Höchstwert seit Mitternacht (bleibt über Neustarts
+- Die Kachel zeigt Temperatur, Feuchte und Luftdruck mit Tiefst-/Höchstwert seit Mitternacht samt Uhrzeit (bleibt über Neustarts
   erhalten), Luftdruck mit Tendenz der letzten 3 Stunden (steigend/fallend ab 1 hPa), den Taupunkt und den Abstand
   dazu: grün ab 5 K, orange 2–5 K, rot unter 2 K – dann kann sich im Schrank Kondenswasser bilden.
 - Darunter steht, welcher Sensor gefunden wurde und an welchen Pins. „kein Sensor gefunden“: Verkabelung und Pins

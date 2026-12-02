@@ -18,11 +18,15 @@ i2c:
   scan: true                     # gefundene Adressen stehen beim Start im Log
 
 globals:
-  - id: kl_mm                    # Tiefst-/Höchstwerte heute: t_min, t_max, h_min, h_max
-    type: float[4]
+  - id: kl_mw                    # Tiefst-/Höchstwerte heute: t_min, t_max, h_min, h_max, p_min, p_max
+    type: float[6]
     restore_value: true
-    initial_value: "{NAN, NAN, NAN, NAN}"
-  - id: kl_tag                   # Tag (fortlaufende Nummer), zu dem kl_mm gehört
+    initial_value: "{NAN, NAN, NAN, NAN, NAN, NAN}"
+  - id: kl_mz                    # Uhrzeit dazu in Minuten seit 0:00 (0xFFFF = unbekannt)
+    type: uint16_t[6]
+    restore_value: true
+    initial_value: "{0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF}"
+  - id: kl_tag                   # Tag (fortlaufende Nummer), zu dem kl_mw gehört
     type: uint32_t
     restore_value: true
     initial_value: "0"
@@ -141,25 +145,31 @@ text_sensor:
       const char *np = klima::druck().hole(p);
       // neuer Tag: Tiefst-/Höchstwerte zurücksetzen
       auto jetzt = id(sntp_time).now();
+      uint16_t minute = 0xFFFF;
       if (jetzt.is_valid()) {
+        minute = jetzt.hour * 60 + jetzt.minute;
         uint32_t tag = zs_tag(jetzt);
         if (tag != id(kl_tag)) {
           id(kl_tag) = tag;
-          for (int i = 0; i < 4; i++) id(kl_mm)[i] = NAN;
+          for (int i = 0; i < 6; i++) { id(kl_mw)[i] = NAN; id(kl_mz)[i] = 0xFFFF; }
         }
       }
-      if (!std::isnan(t)) {
-        if (std::isnan(id(kl_mm)[0]) || t < id(kl_mm)[0]) id(kl_mm)[0] = t;
-        if (std::isnan(id(kl_mm)[1]) || t > id(kl_mm)[1]) id(kl_mm)[1] = t;
-      }
-      if (!std::isnan(h)) {
-        if (std::isnan(id(kl_mm)[2]) || h < id(kl_mm)[2]) id(kl_mm)[2] = h;
-        if (std::isnan(id(kl_mm)[3]) || h > id(kl_mm)[3]) id(kl_mm)[3] = h;
-      }
+      // [i] = Tiefstwert, [i+1] = Höchstwert
+      auto merke = [&](int i, float v) {
+        if (std::isnan(v)) return;
+        if (std::isnan(id(kl_mw)[i]) || v < id(kl_mw)[i]) { id(kl_mw)[i] = v; id(kl_mz)[i] = minute; }
+        if (std::isnan(id(kl_mw)[i + 1]) || v > id(kl_mw)[i + 1]) { id(kl_mw)[i + 1] = v; id(kl_mz)[i + 1] = minute; }
+      };
+      merke(0, roundf(t * 10) / 10);   // gerundet wie angezeigt, sonst springt die Uhrzeit bei winzigen Änderungen
+      merke(2, roundf(h));
+      merke(4, roundf(p));
       bool tend = klima::druckverlauf().tendenz(d3h);
       std::string s = "{\"s\":\"" + klima::sensorname(nt, nh, np) + "\"";
       s += ",\"ort\":\"${klima_ort}\",\"sda\":\"${sda_pin}\",\"scl\":\"${scl_pin}\"";
-      s += ",\"tmin\":" + klima::jz(id(kl_mm)[0], 1) + ",\"tmax\":" + klima::jz(id(kl_mm)[1], 1);
-      s += ",\"hmin\":" + klima::jz(id(kl_mm)[2], 0) + ",\"hmax\":" + klima::jz(id(kl_mm)[3], 0);
-      s += ",\"dp3h\":" + (tend ? klima::jz(d3h, 1) : std::string("null")) + "}";
+      s += ",\"tmin\":" + klima::jz(id(kl_mw)[0], 1) + ",\"tmax\":" + klima::jz(id(kl_mw)[1], 1);
+      s += ",\"hmin\":" + klima::jz(id(kl_mw)[2], 0) + ",\"hmax\":" + klima::jz(id(kl_mw)[3], 0);
+      s += ",\"pmin\":" + klima::jz(id(kl_mw)[4], 0) + ",\"pmax\":" + klima::jz(id(kl_mw)[5], 0);
+      s += ",\"zeit\":[";
+      for (int i = 0; i < 6; i++) s += (i ? "," : "") + klima::uhrzeit(id(kl_mz)[i]);
+      s += "],\"dp3h\":" + (tend ? klima::jz(d3h, 1) : std::string("null")) + "}";
       return s;

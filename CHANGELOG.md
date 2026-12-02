@@ -5,7 +5,7 @@
 - **Klima-Sensor (optional, eigene Builds):** `pakete/klima.yaml` erkennt beim Start SHT4x, AHT20,
   HTU21D/SHT21/Si7021 und BMP280, `pakete/klima-sht3x-bme280.yaml` dasselbe mit SHT3x und BME280. Feste Einträge
   Temperatur, Luftfeuchte, Luftdruck, Taupunkt und Klimasensor in Home Assistant.
-- **Klima-Kachel im Dashboard:** Werte mit Tiefst-/Höchstwert seit Mitternacht, Drucktendenz (3 h), Taupunkt mit
+- **Klima-Kachel im Dashboard:** Werte mit Tiefst-/Höchstwert seit Mitternacht samt Uhrzeit (auch Luftdruck), Drucktendenz (3 h), Taupunkt mit
   farbigem Abstand (Kondenswasser-Warnung), gefundener Sensor und I²C-Pins. Steht rechts unter Ortsnetz.
 - I²C-Pins je Board als Substitution `sda_pin`/`scl_pin` (wt32-eth01 33/32, esp32dev und d1-mini-esp32 21/22,
   esp32-c3 6/7), Schild der Kachel über `klima_ort`.

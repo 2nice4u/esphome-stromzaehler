@@ -66,6 +66,14 @@ inline std::string jz(float x, int stellen) {
   return b;
 }
 
+// Minuten seit 0:00 als "HH:MM" für JSON (null, wenn unbekannt)
+inline std::string uhrzeit(uint16_t m) {
+  if (m >= 24 * 60) return "null";
+  char b[10];
+  snprintf(b, sizeof(b), "\"%02u:%02u\"", (unsigned) (m / 60), (unsigned) (m % 60));
+  return b;
+}
+
 // Name des Sensors für die Anzeige, z. B. "SHT4x + BMP280" oder "BME280"
 inline std::string sensorname(const char *t, const char *h, const char *p) {
   std::string s;
