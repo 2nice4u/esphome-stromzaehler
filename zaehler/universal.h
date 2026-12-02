@@ -31,6 +31,27 @@ enum Feld { BEZUG = 0, EINSP, LEISTUNG, P1, P2, P3, U1, U2, U3, FREQ, FELDER };
 
 enum Modus { AUTO = 0, SML, D0_PUSH, D0_300, D0_SCHNELL };
 
+// Gründe, aus denen ein Telegramm verworfen wird
+enum Fehler { F_PRUEFSUMME = 0, F_KEIN_ENDE, F_OHNE_WERTE, F_ABGEBROCHEN, F_ANZAHL };
+inline const char *fehler_name(int f) {
+  switch (f) {
+    case F_PRUEFSUMME: return "Prüfsumme";
+    case F_KEIN_ENDE: return "ohne Ende";
+    case F_OHNE_WERTE: return "ohne Werte";
+    case F_ABGEBROCHEN: return "abgebrochen";
+    default: return "?";
+  }
+}
+inline const char *fehler_text(int f) {
+  switch (f) {
+    case F_PRUEFSUMME: return "SML-Prüfsumme falsch (Bytes verfälscht oder verloren)";
+    case F_KEIN_ENDE: return "SML-Telegramm ohne Ende (über 4000 Bytes)";
+    case F_OHNE_WERTE: return "Telegramm ohne bekannte Werte";
+    case F_ABGEBROCHEN: return "D0-Telegramm abgebrochen (10 s keine Daten)";
+    default: return "?";
+  }
+}
+
 inline const char *modus_name(Modus m) {
   switch (m) {
     case SML: return "SML 9600 8N1";
@@ -187,18 +208,40 @@ class Leser {
   bool lk13_init = false;  // Logarex LK13BE: Init-Sequenz senden
   std::string roh;         // letztes Telegramm lesbar (für Dashboard/Fehlersuche)
   uint32_t telegramme = 0, fehler = 0, verworfen = 0, bytes_gesamt = 0;
+  uint32_t fehler_je[F_ANZAHL] = {0, 0, 0, 0};
+  int letzter_fehler = -1;                 // Grund des letzten Fehlers (für das Log)
+  static constexpr int FENSTER = 1000;     // Fehlerquote über die letzten 1000 Telegramme
+
+  // Anteil verworfener Telegramme in Prozent über die letzten FENSTER Telegramme (NAN: noch keine)
+  float fehlerquote() const { return fenster_n_ == 0 ? NAN : 100.0f * fenster_fehler_ / fenster_n_; }
+  int fenster_anzahl() const { return fenster_n_; }
   uint32_t abfrage_ms = 60000;   // D0-Anfrage: Abstand zwischen zwei Abfragen
 
   std::string status(uint32_t jetzt) const {
-    char b[200];
+    char b[320];
     std::string m = modus_name(aktiv_);
     if (gewaehlt_ == AUTO) m = (erkannt_ ? "erkannt: " : "suche: ") + m;
     if (telegramme_ok_ms_ == 0)
       snprintf(b, sizeof(b), "%s · noch kein gültiges Telegramm (%u Bytes empfangen)", m.c_str(), (unsigned) bytes_gesamt);
     else
-      snprintf(b, sizeof(b), "%s · %u Telegramme · vor %u s · %u Fehler · %u Werte verworfen", m.c_str(),
-               (unsigned) telegramme, (unsigned) ((jetzt - telegramme_ok_ms_) / 1000), (unsigned) fehler,
-               (unsigned) verworfen);
+    {
+      std::string gr;
+      for (int i = 0; i < F_ANZAHL; i++) {
+        if (!fehler_je[i]) continue;
+        char t[40];
+        snprintf(t, sizeof(t), "%s%u× %s", gr.empty() ? "" : ", ", (unsigned) fehler_je[i], fehler_name(i));
+        gr += t;
+      }
+      char q[60] = "";
+      float fq = fehlerquote();
+      if (!std::isnan(fq)) {
+        snprintf(q, sizeof(q), " · Fehlerquote %.1f %% (letzte %d)", fq, fenster_n_);
+        for (char *c = q; *c; c++) if (*c == '.') *c = ',';
+      }
+      snprintf(b, sizeof(b), "%s · vor %u s%s\nSeit Start: %u Telegramme · %u Fehler%s%s%s · %u Werte verworfen",
+               m.c_str(), (unsigned) ((jetzt - telegramme_ok_ms_) / 1000), q, (unsigned) telegramme,
+               (unsigned) fehler, gr.empty() ? "" : " (", gr.c_str(), gr.empty() ? "" : ")", (unsigned) verworfen);
+    }
     return b;
   }
 
@@ -213,6 +256,25 @@ class Leser {
     auto_idx_ = 0;
     setze_aktiv_(m == AUTO ? AUTO_FOLGE[0] : m, 0);
     start_offen_ = true;   // Zeitbezug erst beim nächsten tick() (Uhrzeit hier unbekannt)
+    fenster_n_ = fenster_pos_ = fenster_fehler_ = 0;   // Quote neu, wenn der Zähler gewechselt wird
+  }
+  // Ergebnis eines Telegramms ins Fenster der letzten FENSTER Telegramme schreiben
+  void fenster_(bool fehlerhaft) {
+    int byte = fenster_pos_ >> 3, bit = 1 << (fenster_pos_ & 7);
+    if (fenster_n_ == FENSTER) {
+      if (fenster_bits_[byte] & bit) fenster_fehler_--;
+    } else {
+      fenster_n_++;
+    }
+    if (fehlerhaft) { fenster_bits_[byte] |= bit; fenster_fehler_++; }
+    else fenster_bits_[byte] &= ~bit;
+    fenster_pos_ = (fenster_pos_ + 1) % FENSTER;
+  }
+  void fehler_(int grund) {
+    fehler++;
+    fehler_je[grund]++;
+    letzter_fehler = grund;
+    fenster_(true);
   }
   void setze_aktiv_(Modus m, uint32_t jetzt) {
     aktiv_ = m;
@@ -236,6 +298,7 @@ class Leser {
   void erfolg_(uint32_t jetzt) {
     telegramme++;
     telegramme_ok_ms_ = jetzt;
+    fenster_(false);
     if (gewaehlt_ == AUTO) erkannt_ = true;
   }
 
@@ -249,7 +312,7 @@ class Leser {
     }
     if (!im_telegramm_) return false;
     puffer_.push_back(c);
-    if (puffer_.size() > 4000) { im_telegramm_ = false; fehler++; return false; }
+    if (puffer_.size() > 4000) { im_telegramm_ = false; fehler_(F_KEIN_ENDE); return false; }
     size_t n = puffer_.size();
     // Ende: 1b1b1b1b 1a <Füllbytes> <CRC CRC>
     if (n >= 16 && puffer_[n - 4] == 0x1a && puffer_[n - 5] == 0x1b && puffer_[n - 6] == 0x1b &&
@@ -258,7 +321,7 @@ class Leser {
       uint16_t x = crc_x25(puffer_.data(), n - 2), k = crc_kermit(puffer_.data(), n - 2);
       bool ok = ((uint16_t) (puffer_[n - 2] | (puffer_[n - 1] << 8)) == x) ||
                 ((uint16_t) ((puffer_[n - 2] << 8) | puffer_[n - 1]) == k);
-      if (!ok) { fehler++; return false; }
+      if (!ok) { fehler_(F_PRUEFSUMME); return false; }
       return sml_auswerten_(puffer_.data() + 8, n - 16, jetzt);
     }
     return false;
@@ -321,7 +384,7 @@ class Leser {
       }
     }
     if (!w.da[LEISTUNG] && !std::isnan(p_bez)) w.setzen(LEISTUNG, p_bez - (std::isnan(p_lief) ? 0.0 : p_lief));
-    if (anzahl == 0) { fehler++; return false; }
+    if (anzahl == 0) { fehler_(F_OHNE_WERTE); return false; }
     roh = "SML-Telegramm (" + std::to_string(n + 16) + " Bytes):\n" + r;
     werte_ = w;
     erfolg_(jetzt);
@@ -414,7 +477,7 @@ class Leser {
     bool irgendwas = false;
     for (int i = 0; i < FELDER; i++) irgendwas |= w.da[i];
     roh = "D0-Telegramm:\n" + roh_neu_ + "!";
-    if (!irgendwas) return false;
+    if (!irgendwas) { fehler_(F_OHNE_WERTE); return false; }
     werte_ = w;
     erfolg_(jetzt);
     return true;
@@ -562,6 +625,9 @@ class Leser {
   int mono_abgelehnt_[2] = {0, 0};
   bool bcc_folgt_ = false;
   std::map<std::string, Format> format_;
+  // Fenster für die Fehlerquote (1 Bit je Telegramm)
+  uint8_t fenster_bits_[(FENSTER + 7) / 8] = {0};
+  int fenster_n_ = 0, fenster_pos_ = 0, fenster_fehler_ = 0;
 };
 
 inline void Leser::tick(uint32_t jetzt) {
@@ -592,7 +658,7 @@ inline void Leser::tick(uint32_t jetzt) {
     } else if (d0_zustand_ == D0_DATEN && jetzt - letztes_byte_ > 10000) {
       d0_zustand_ = D0_RUHE;                     // Telegramm abgebrochen
       im_telegramm_ = false;
-      fehler++;
+      fehler_(F_ABGEBROCHEN);
       if (uart.baud != 300) { uart.baud = 300; uart_neu = true; }
       naechste_abfrage_ = jetzt + 15000;
     }

@@ -20,6 +20,10 @@ ortsnetz_auslastung:
   voltage_l3: u_l3
   frequency: netz_f
   smartmeter_model: "${zaehler_modell}"
+  # Gesendeter Datensatz (JSON, für die Min/Mittel/Max-Tabelle im Dashboard) – für Home Assistant zu lang
+  last_payload:
+    name: "Ortsnetz letzte Übertragung"
+    internal: true
   # location_precision: 3               # Nachkommastellen beim Senden: 3 ≈ 100 m … 6 ≈ 0,1 m (Standard 3)
   # location: !secret ona_standort      # in secrets.yaml: ona_standort: "52.425219, 11.203260"
   # grid_power: leistung_gesamt         # Netzleistung mitsenden (Bezug +, Einspeisung −)

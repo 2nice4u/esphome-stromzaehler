@@ -135,6 +135,13 @@ interval:
             }
           }
           L.tick(millis());
+          // verworfene Telegramme mit Grund ins Log
+          static uint32_t fehler_alt = 0;
+          if (L.fehler != fehler_alt) {
+            ESP_LOGW("zaehler", "Telegramm verworfen: %s (%u Fehler seit Start, Quote %.1f %%)",
+                     zu::fehler_text(L.letzter_fehler), (unsigned) L.fehler, L.fehlerquote());
+            fehler_alt = L.fehler;
+          }
           if (L.uart_neu) {
             L.uart_neu = false;
             u->flush();
@@ -182,6 +189,19 @@ text_sensor:
     lambda: |-
       const std::string &r = zu::leser().roh;
       return r.empty() ? std::string("(noch kein Telegramm)") : r;
+
+sensor:
+  # Anteil verworfener Telegramme über die letzten 1000 (z. B. Lesekopf verrutscht oder abgefallen)
+  - platform: template
+    id: zaehler_fehlerquote
+    name: "Zähler Fehlerquote"
+    icon: mdi:alert-circle-outline
+    unit_of_measurement: "%"
+    accuracy_decimals: 1
+    state_class: measurement
+    entity_category: diagnostic
+    update_interval: 60s
+    lambda: return zu::leser().fehlerquote();
 
 # Sensoren (gleiche IDs wie bei den festen Zählerprofilen)
 packages:

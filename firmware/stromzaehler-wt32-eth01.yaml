@@ -1,7 +1,7 @@
 # Fertige Firmware für WT32-ETH01, Netzwerkkabel – wird bei jedem Release von GitHub gebaut
 # (.github/workflows/firmware.yml) und als .factory.bin / .ota.bin ans Release gehängt.
 # Lesekopf an GPIO3/RX0 (TX vom Kopf) / GPIO1/TX0
-# Ohne secrets: WLAN über Hotspot/Improv, Zähler und Ortsnetz im Dashboard einstellen.
+# Ohne secrets: WLAN über Hotspot/Improv, Zähler, Ortsnetz und MQTT im Dashboard einstellen.
 # Selbst bauen mit eigenen Zugangsdaten: stromzaehler.yaml im Hauptordner verwenden.
 
 substitutions:
@@ -16,3 +16,4 @@ packages:
   zugang: !include ../pakete/firmware-zugang.yaml
   dashboard: !include ../pakete/dashboard.yaml
   ortsnetz: !include ../pakete/ortsnetz.yaml
+  mqtt: !include ../pakete/mqtt.yaml

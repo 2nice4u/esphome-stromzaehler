@@ -156,7 +156,7 @@ SML-Zähler). Die festen D0-Profile nutzen die externe Komponente
 ## Fertige Firmware (ohne ESPHome)
 
 Zu jedem [Release](https://github.com/2nice4u/esphome-stromzaehler/releases) baut GitHub fertige Firmware-Dateien
-– Universal-Firmware mit Dashboard und Ortsnetz-Auslastung (eingebaut, aber aus, bis du sie einschaltest).
+– Universal-Firmware mit Dashboard, Ortsnetz-Auslastung und MQTT (eingebaut, aber aus, bis du sie einschaltest).
 Eine `secrets.yaml` braucht es dafür nicht.
 
 | Board | Erstes Flashen (USB) | Update (übers Netz) |
@@ -228,8 +228,13 @@ Im ESPHome-Dashboard von Home Assistant: den ganzen Ordner in `/config/esphome/`
 - **Ortsnetz:** Ampeln für Gesamt und L1–L3 (normal / erhöht / hoch), Speicherempfehlung, Status, Statistik und
   ein Link zur Karte auf ortsnetz-auslastung.de.
 - **Einstellungen:** eine einklappbare Karte am Ende (beim Laden zu) mit den Bereichen Zähler und Ortsnetz.
+- **Statusgruppe oben:** ● live (Daten vom ESP) · ● MQTT · ● Ortsnetz. Grün = in Ordnung, orange = verbindet bzw.
+  wartet, rot = Fehler, grau = aus. MQTT erscheint nur, wenn es eingeschaltet ist; Ortsnetz nur, wenn eingebaut.
+  Beim Drüberfahren steht der genaue Status da.
 - **Zähler** (in den Einstellungen, nur Universal): Auswahl des Zählers, Status (Protokoll, Telegramme, Fehler,
   verworfene Werte) und die Rohdaten des letzten Telegramms mit „Kopieren“ – für Rückmeldungen.
+- **Verlauf und Tageswerte** bleiben im Flash gespeichert und überstehen Neustarts und Firmware-Updates. War das
+  Gerät über Mitternacht aus, steht für den verpassten Tag kein Wert im Verlauf.
 - **Lupe:** oben rechts vergrößern/verkleinern, „Auto“ passt sich der Bildschirmbreite an.
 - **Hell/Dunkel:** der Knopf neben der Lupe schaltet Auto (wie das System) → Hell → Dunkel. Die Wahl merkt sich der
   Browser. Daneben führt **ESPHome ↗** zur normalen ESPHome-Weboberfläche.
@@ -264,6 +269,39 @@ Das Gerät braucht dafür Zugang zu `www.ortsnetz-auslastung.de` per HTTPS (Port
 aktiviert in `pakete/basis.yaml` bei `web_server` den Block `auth:` und trägt `web_user`/`web_password` in
 die `secrets.yaml` ein.
 
+**Version der Ortsnetz-Komponente:** `pakete/ortsnetz.yaml` bindet sie mit festem Tag ein (z. B. `@v1.0.1`), damit
+Dashboard und Komponente zusammenpassen. Wer immer den neuesten Entwicklungsstand will, kann `@main` eintragen
+(mit `refresh: 1d`) – dann landen aber auch ungetestete Änderungen in der Firmware.
+
+## MQTT (optional)
+
+Für ioBroker, Node-RED, openHAB, FHEM oder andere Systeme ohne Home Assistant. In der fertigen Firmware eingebaut
+(ab Werk aus); wer selbst baut, aktiviert in `stromzaehler.yaml` die Zeile `mqtt:`.
+
+Im Dashboard unter **Einstellungen → MQTT**: Broker, Port, Benutzer, Passwort und Topic (optional Client-ID)
+eintragen, **Übernehmen**, „MQTT aktiv“ einschalten. Oben im Statusfeld steht, ob die Verbindung steht – oder warum
+nicht. Alles bleibt über Neustarts gespeichert, neu flashen ist nicht nötig.
+
+- **Geänderte Verbindungsdaten** (Broker, Port, Benutzer, Passwort, Topic, Client-ID) übernimmt der ESP mit einem
+  kurzen Neustart – ESPHome richtet den MQTT-Client nur einmal nach dem Start ein. Verlauf, Tageswerte und
+  Einstellungen bleiben dabei erhalten. Ein-/Ausschalten und Discovery gehen ohne Neustart.
+- Beim Übernehmen steht im Log `MQTT an: <broker>, Benutzer '…', Passwort N Zeichen, …` (das Passwort selbst
+  nie) – praktisch, wenn der Broker die Anmeldung ablehnt.
+
+- Werte unter `<Topic>/sensor/<name>/state`, z. B. `stromzaehler/sensor/leistung_gesamt/state`, dazu
+  `<Topic>/status` (online/offline).
+- Läuft parallel zur ESPHome-API. **Home-Assistant-Discovery** nur einschalten, wenn Home Assistant das Gerät nicht
+  schon über ESPHome hat – sonst erscheint jeder Sensor doppelt. Nach dem Ausschalten bleiben bereits angelegte
+  MQTT-Einträge in Home Assistant stehen, bis man sie dort löscht.
+- Im Mosquitto-Log von Home Assistant tauchen evtl. alle paar Sekunden Zeilen wie `Client esphome-dashboard-…
+  disconnected: not authorised` auf. Die kommen vom ESPHome-Add-on in Home Assistant, nicht vom Stromzähler.
+- Zum Ausprobieren neben Home Assistant: eigenes Topic (z. B. `stromzaehler-test`), Discovery aus, und die Werte
+  z. B. im MQTT Explorer ansehen.
+- Das Passwort zeigt die Weboberfläche nie an (nur `********`). Einstellungen (auch Zählerauswahl und Ortsnetz)
+  lassen sich wie bei ESPHome üblich auch per MQTT-Befehl ändern – den Broker also nicht offen ins Internet stellen.
+- Nur unverschlüsseltes MQTT (Port 1883). TLS braucht zusammen mit dem HTTPS-Senden an ortsnetz-auslastung.de zu
+  viel Speicher.
+
 ## Einträge in Home Assistant
 
 | Eintrag | Bedeutung |
@@ -271,10 +309,11 @@ die `secrets.yaml` ein.
 | Bezug gesamt / Einspeisung gesamt | Zählerstände in kWh (fürs Energie-Dashboard) |
 | Leistung gesamt | W, positiv = Bezug, negativ = Einspeisung |
 | Leistung L1–L3, Spannung L1–L3, Netzfrequenz | soweit der Zähler sie liefert |
-| Bezug heute / Einspeisung heute | seit 0:00 bzw. seit dem Start |
+| Bezug heute / Einspeisung heute | seit 0:00 (bleibt über Neustarts erhalten; erst nach dem Zeitabgleich) |
 | Zählerdaten Alter | Sekunden seit den letzten Zählerdaten (Diagnose) |
 | Zähler | Auswahl des Zählers (nur Universal) |
-| Zähler-Status | Protokoll, Anzahl Telegramme, Fehler, verworfene Werte (nur Universal) |
+| Zähler-Status | Protokoll, Fehlerquote, Telegramme, Fehler mit Grund, verworfene Werte (nur Universal) |
+| Zähler Fehlerquote | % verworfener Telegramme der letzten 1000 – z. B. für eine Warnung, wenn der Lesekopf abfällt |
 | Zählermodell, Projektversion, Laufzeit, WLAN-Signal | Diagnose |
 | Neustart, Neustart (Safe Mode) | Knöpfe |
 
@@ -287,6 +326,10 @@ die `secrets.yaml` ein.
 - **Universal: „noch kein gültiges Telegramm (0 Bytes empfangen)“:** Es kommt gar nichts an – Lesekopf,
   Verdrahtung, Stromversorgung prüfen. Bytes, aber kein Telegramm: anderes Protokoll wählen bzw.
   „Automatisch erkennen“ laufen lassen.
+- **Universal: Fehlerquote:** zeigt, wie viele der letzten 1000 Telegramme kaputt ankamen. Unter 1 % (grün) ist
+  normal. Gründe stehen im Status, z. B. „8× Prüfsumme, 1× ohne Ende“, und jeder einzelne Fehler im Log
+  (`Telegramm verworfen: …`). Prüfsummenfehler: Lesekopf sitzt schief, Fremdlicht oder Bytes gingen verloren.
+  Steigt die Quote über 5 % (rot), Lesekopf neu ausrichten und abdecken.
 - **Universal: „Werte verworfen“ steigt ständig:** Rohdaten ansehen – meist sitzt der Lesekopf schief
   (Übertragungsfehler) oder der Zähler hat ein ungewöhnliches Format. Bitte melden (siehe unten).
 - **Feste D0-Profile: Werte fehlen trotz Telegramm im Log:** Das Prüfmuster passt nicht zur Auflösung des
@@ -326,11 +369,13 @@ zaehler/sml/            ← feste SML-Profile (+ _basis.yaml mit der Auswertung)
 zaehler/d0/             ← feste D0-Profile (+ _basis.yaml)
 tests/                  ← Test des Lesers ohne ESP
 pakete/basis.yaml       ← kern.yaml + API-Schlüssel und OTA-Passwort aus secrets.yaml
-pakete/kern.yaml        ← Web-Server, Zeit, Tageswerte, 7-Tage-Verlauf, Diagnose
+pakete/kern.yaml        ← Web-Server, Zeit, Tageswerte, 7-Tage-Verlauf (im Flash), Diagnose
+pakete/kern.h           ← Hilfsfunktion für den Tageswechsel
 pakete/firmware-zugang.yaml  ← API und OTA der fertigen Firmware (ohne Passwort)
 pakete/wlan-einrichtung.yaml ← WLAN der fertigen Firmware (Hotspot, Improv)
 pakete/dashboard.yaml   ← bindet dashboard/stromzaehler-dashboard.js ein
 pakete/ortsnetz.yaml    ← Ortsnetz-Auslastung
+pakete/mqtt.yaml        ← MQTT mit Einstellung im Dashboard
 ```
 
 Alle Zählerprofile liefern dieselben Sensor-IDs (`bezug_gesamt`, `einsp_gesamt`, `leistung_gesamt`,

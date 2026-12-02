@@ -51,6 +51,7 @@
       target: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
       batt: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2"/>',
       battc: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2M12 9l-2 3h3l-2 3"/>',
+      radio: '<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/>',
       cloud: '<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8a4 4 0 0 1-.5 10H7"/><path d="M12 16v-5M9.5 13.5L12 11l2.5 2.5"/>',
       stat: '<path d="M4 19h16"/><path d="M7 15V9M12 16V5M17 14V8"/>',
       sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
@@ -94,6 +95,11 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .st{font-size:13px;color:var(--t2);display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--gy);margin-right:5px}
 .zm{display:inline-flex;align-items:center;gap:6px}
+.grp{display:inline-flex;align-items:center;gap:12px;height:30px;padding:0 12px;border-radius:999px;background:var(--ne);font-size:12px;color:var(--t1);white-space:nowrap}
+.grp>span{display:inline-flex;align-items:center}.grp>span[hidden]{display:none}.grp .dot{width:8px;height:8px}
+.grpw{display:inline-flex}@media(max-width:700px){.grpw{flex-basis:100%}}
+.mqst{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;font-size:13px;margin-bottom:6px;color:var(--t1);background:color-mix(in srgb,var(--mqc,var(--gy)) 13%,transparent)}
+.mqst b{color:var(--mqc,var(--t2));white-space:nowrap}
 .zm button{width:30px;height:30px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--t1);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 .zm .zv{min-width:50px;text-align:center;font-size:12px;font-weight:600;padding:4px 8px;border-radius:999px;background:var(--ne);color:var(--t1);cursor:pointer;user-select:none}
 .thm{height:30px;border-radius:999px;border:1px solid var(--bd);background:var(--card);color:var(--t1);display:inline-flex;align-items:center;gap:5px;padding:0 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
@@ -140,7 +146,9 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .tog{white-space:nowrap}@media(max-width:520px){#set_teile{display:none}}
 #c_set>.b{padding:0}#c_set>.h{padding-bottom:10px}#set_body{padding:0 14px 14px}
 .tog{margin-left:auto;font:inherit;font-size:13px;font-weight:400;border:1px solid var(--bd);border-radius:8px;padding:3px 12px;background:var(--card);color:var(--t1);cursor:pointer}
-.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;align-items:start}
+.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}.sgrid.eins{grid-template-columns:minmax(0,1fr)}
+.scol{display:flex;flex-direction:column;gap:10px;min-width:0}.scol[hidden]{display:none}
+@media(max-width:760px){.sgrid{grid-template-columns:minmax(0,1fr)}.scol{display:contents}#sub_me{order:1}#sub_on{order:2}#sub_mq{order:3}}
 .sub{background:var(--tile);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
 .sub[hidden]{display:none}
 .subh{display:flex;align-items:center;gap:7px;font-weight:650;margin-bottom:6px}
@@ -172,6 +180,7 @@ select.in{padding-right:4px}
 .btn{display:inline-flex;align-items:center;gap:6px;border-radius:999px;border:none;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;background:rgba(249,115,22,.15);color:var(--st);white-space:nowrap;flex:none}
 .fb{font-size:12px;color:var(--t2);min-height:18px}
 .full{width:100%;flex:none;max-width:none}
+.fq{display:inline-block;padding:0 7px;border-radius:999px;font-weight:600;color:var(--fq);background:color-mix(in srgb,var(--fq) 14%,transparent)}
 .hint{font-size:12px;color:var(--t2);padding:0 0 8px 23px;margin-top:-2px}
 .inw{display:flex;gap:6px;flex:0 1 230px;min-width:150px}.inw .in{flex:1;width:auto;min-width:0}
 .mapbtn{width:32px;height:30px;flex:none;border-radius:7px;border:1px solid var(--bd);background:var(--inp);color:var(--st);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
@@ -202,7 +211,7 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
 <div class="wrap">
  <div class="top">
   <h1>${ic(P.bolt, 22)} <span id="ttl">Stromzähler</span> <span class="ver" id="ver" hidden></span></h1>
-  <span class="st"><span><span class="dot" id="cdot"></span><span id="ctxt">verbinde…</span></span>
+  <span class="st"><span class="grpw"><span class="grp" id="grp"><span id="g_live"><i class="dot" id="cdot"></i><span id="ctxt">verbinde…</span></span><span id="g_mq" hidden><i class="dot"></i>MQTT</span><span id="g_on" hidden><i class="dot"></i>Ortsnetz</span></span></span>
    <span class="zm"><button id="zout" aria-label="Verkleinern" title="Verkleinern">${ic(P.zout, 17)}</button><span class="zv" id="zv" title="Antippen: zurück auf Automatisch">Auto</span><button id="zin" aria-label="Vergrößern" title="Vergrößern">${ic(P.zin, 17)}</button></span>
    <button class="thm" id="thm" type="button"></button>
    <a class="lnk" href="/?esphome" title="ESPHome-Oberfläche: alle Einträge, Logs, Firmware-Upload">ESPHome ${ic(P.ext, 14)}</a></span>
@@ -236,7 +245,7 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
   <div id="on_stats"></div>`, `<a class="olink" href="https://www.ortsnetz-auslastung.de/" target="_blank" rel="noopener">ortsnetz-auslastung.de ↗</a>`)}
  </div>
  ${card('c_set', '--st', 'sliders', 'Einstellungen', `
-  <div id="set_body" hidden><div class="sgrid">
+  <div id="set_body" hidden><div class="sgrid" id="sgrid"><div class="scol" id="scol_l">
    <div class="sub" id="sub_me" style="--sacc:var(--me)" hidden>
     <div class="subh"><span style="color:var(--me)">${ic(P.meter, 16)}</span>Zähler</div>
     <select class="in full" id="me_sel" aria-label="Zähler auswählen"></select>
@@ -249,12 +258,30 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
       <button class="btn btn2" id="me_copy">Kopieren</button></div>
     </details>
    </div>
+   </div><div class="scol" id="scol_r">
    <div class="sub" id="sub_on" style="--sacc:var(--st)" hidden>
     <div class="subh"><span style="color:var(--st)">${ic(P.sliders, 16)}</span>Ortsnetz</div>
     <div id="set"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
      <span class="fb" id="set_fb">Änderungen gelten sofort und bleiben gespeichert.</span>
      <button class="btn" id="b_now" hidden>${ic(P.play, 14)} Jetzt senden</button></div>
+   </div>
+   <div class="sub" id="sub_mq" style="--sacc:var(--fl)" hidden>
+    <div class="subh"><span style="color:var(--fl)">${ic(P.radio, 16)}</span>MQTT</div>
+    <div class="mqst" id="mq_st">–</div>
+    <div class="row"><span class="lb">MQTT aktiv</span><button class="sw" role="switch" aria-checked="false" aria-label="MQTT aktiv" data-mq="mqtt_aktiv"></button></div>
+    <div class="row"><span class="lb">Broker</span><input class="in" type="text" data-mq="mqtt_broker" placeholder="192.168.1.10" aria-label="Broker" autocomplete="off"></div>
+    <div class="row"><span class="lb">Port</span><input class="in" type="number" min="1" max="65535" data-mq="mqtt_port" style="max-width:110px" aria-label="Port"></div>
+    <div class="row"><span class="lb">Benutzer</span><input class="in" type="text" data-mq="mqtt_benutzer" placeholder="optional" aria-label="Benutzer" autocomplete="off"></div>
+    <div class="row"><span class="lb">Passwort</span><input class="in" type="password" data-mq="mqtt_passwort" placeholder="unverändert" aria-label="Passwort" autocomplete="new-password"></div>
+    <div class="row"><span class="lb">Topic</span><input class="in" type="text" data-mq="mqtt_topic" aria-label="Topic" autocomplete="off"></div>
+    <div class="row"><span class="lb">Client-ID</span><input class="in" type="text" data-mq="mqtt_client_id" placeholder="Standard" aria-label="Client-ID" autocomplete="off"></div>
+    <div class="row"><span class="lb">Home-Assistant-Discovery</span><button class="sw" role="switch" aria-checked="false" aria-label="Home-Assistant-Discovery" data-mq="mqtt_home_assistant_discovery"></button></div>
+    <div class="hint" style="padding-left:0">Discovery nur einschalten, wenn Home Assistant das Gerät <b>nicht</b> schon über ESPHome hat – sonst erscheint jeder Sensor doppelt.</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
+     <span class="fb" id="mq_fb">Mit „Übernehmen“ speichern. Geänderte Verbindungsdaten übernimmt der ESP mit einem kurzen Neustart (Verlauf und Einstellungen bleiben erhalten).</span>
+     <button class="btn" id="b_mq">Übernehmen</button></div>
+   </div>
    </div>
   </div></div>`, `<span class="mut" id="set_teile" style="font-weight:400;font-size:13px"></span><button class="tog" id="set_tog" aria-expanded="false">aufklappen ▾</button>`, 'full')}
 </div>`;
@@ -426,7 +453,14 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
         };
       }
       if (sel !== document.activeElement && T.zaehler != null && sel.value !== T.zaehler) sel.value = T.zaehler;
-      $('me_stat').textContent = T.zaehler_status || '–';
+      // Status: Zeile 1 mit farbiger Fehlerquote, Zeile 2 Summen seit Start
+      const st = esc(T.zaehler_status || '–').split('\n');
+      st[0] = st[0].replace(/Fehlerquote ([\d,]+) % \(letzte (\d+)\)/, (m, q, n) => {
+        const v = parseFloat(q.replace(',', '.'));
+        const f = v < 1 ? 'var(--gr)' : v < 5 ? 'var(--or)' : 'var(--rd)';
+        return `<span class="fq" style="--fq:${f}" title="Anteil verworfener Telegramme der letzten ${n}">Fehlerquote ${q} %</span>`;
+      });
+      setHTML('me_stat', st.join('<br>'));
       if (T.zaehler_rohdaten != null) $('me_raw').textContent = T.zaehler_rohdaten;
     }
 
@@ -467,11 +501,87 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       renderSettings();
     }
 
+    // ---------- MQTT ----------
+    // Farbe aus dem Status-Text des ESP: verbunden / verbinde / keine Verbindung / aus
+    const mqFarbe = t => !t || t === 'aus' ? null : /^verbunden/.test(t) ? 'var(--gr)' : /^(verbinde|Neustart)/.test(t) ? 'var(--or)' : 'var(--rd)';
+    let mqBuilt = false;
+    function renderMqtt() {
+      const has = !!E.mqtt_aktiv;
+      show('sub_mq', has);
+      if (!has) return;
+      if (!mqBuilt) {
+        mqBuilt = true;
+        $('sub_mq').querySelectorAll('.sw').forEach(b => b.onclick = async () => {
+          const an = b.getAttribute('aria-checked') !== 'true';
+          if (await act(b.dataset.mq, an ? 'turn_on' : 'turn_off', null, 'mq_fb')) {
+            T[b.dataset.mq] = an;
+            b.setAttribute('aria-checked', an ? 'true' : 'false');
+          }
+        });
+        $('sub_mq').querySelectorAll('input').forEach(el => {
+          el.oninput = () => { el.dataset.geaendert = '1'; };
+          el.onkeydown = ev => { if (ev.key === 'Enter') $('b_mq').click(); };
+        });
+        $('b_mq').onclick = async () => {
+          let ok = true;
+          for (const el of $('sub_mq').querySelectorAll('input')) {
+            const k = el.dataset.mq;
+            if (!E[k] || !el.dataset.geaendert) continue;
+            if (k === 'mqtt_passwort' && el.value === '' ) continue;   // leer = Passwort unverändert lassen
+            const wert = k === 'mqtt_passwort' ? el.value : el.value.trim();   // Passwort unverändert (auch Leerzeichen)
+            ok = ok && await act(k, 'set', { value: wert }, 'mq_fb');
+            if (ok) { delete el.dataset.geaendert; if (k === 'mqtt_passwort') el.value = ''; else T[k] = wert; }
+          }
+          if (ok && E.mqtt_uebernehmen) ok = await act('mqtt_uebernehmen', 'press', null, 'mq_fb');
+          if (ok) $('mq_fb').textContent = '✓ übernommen – bei neuen Verbindungsdaten startet der ESP kurz neu';
+        };
+      }
+      $('sub_mq').querySelectorAll('[data-mq]').forEach(el => {
+        const k = el.dataset.mq;
+        if (el.classList.contains('sw')) { el.setAttribute('aria-checked', T[k] === true ? 'true' : 'false'); return; }
+        if (el === document.activeElement || el.dataset.geaendert || k === 'mqtt_passwort') return;
+        const v = T[k] != null ? String(T[k]) : '';
+        if (el.value !== v) el.value = k === 'mqtt_port' && v !== '' ? String(Math.round(parseFloat(v))) : v;
+      });
+      const st = T.mqtt_status || '–', f = mqFarbe(st);
+      const teile = st.split(' · ');
+      $('mq_st').style.setProperty('--mqc', f || 'var(--gy)');
+      setHTML('mq_st', `<b>● ${esc(teile[0])}</b><span class="mut">${esc(teile.slice(1).join(' · '))}</span>`);
+    }
+
+    // Statusgruppe in der Kopfzeile: live · MQTT · Ortsnetz
+    function renderStatus(live) {
+      const mq = $('g_mq'), on = $('g_on');
+      // MQTT: nur sichtbar, wenn eingebaut und eingeschaltet
+      const mqAn = !!E.mqtt_aktiv && T.mqtt_aktiv === true;
+      mq.hidden = !mqAn;
+      if (mqAn) {
+        mq.firstChild.style.background = live ? (mqFarbe(T.mqtt_status) || 'var(--gy)') : 'var(--gy)';
+        mq.title = 'MQTT: ' + (T.mqtt_status || '–');
+      }
+      // Ortsnetz: sichtbar, wenn die Komponente eingebaut ist
+      const onDa = !!E.ortsnetz_senden;
+      on.hidden = !onDa;
+      if (onDa) {
+        const st = String(T.ortsnetz_status || '');
+        let f = 'var(--gy)';
+        if (live && T.ortsnetz_senden === true) f = /^2\d\d/.test(st) ? 'var(--gr)' : /^(sammelt|wartet)/.test(st) ? 'var(--or)' : st ? 'var(--rd)' : 'var(--gy)';
+        on.firstChild.style.background = f;
+        on.title = 'Ortsnetz: ' + (T.ortsnetz_senden === true ? (st || '–') : 'Senden aus');
+      }
+    }
+
     // Einstellungen: Karte nur, wenn es etwas einzustellen gibt; beim Laden immer zugeklappt
     function renderEinstellungen() {
-      const me = !$('sub_me').hidden, on = !$('sub_on').hidden;
-      show('c_set', me || on);
-      $('set_teile').textContent = '· ' + [me ? 'Zähler' : '', on ? 'Ortsnetz · Standort' : ''].filter(Boolean).join(' · ');
+      const me = !$('sub_me').hidden, on = !$('sub_on').hidden, mq = !$('sub_mq').hidden;
+      show('c_set', me || on || mq);
+      // zwei Spalten: links Zähler (+ MQTT), rechts Ortsnetz; ohne Ortsnetz kommt MQTT nach rechts
+      const ziel = on ? $('scol_l') : $('scol_r');
+      if ($('sub_mq').parentNode !== ziel) ziel.appendChild($('sub_mq'));
+      const rechtsLeer = ![...$('scol_r').children].some(c => !c.hidden), linksLeer = ![...$('scol_l').children].some(c => !c.hidden);
+      $('scol_r').hidden = rechtsLeer; $('scol_l').hidden = linksLeer;
+      $('sgrid').classList.toggle('eins', rechtsLeer || linksLeer);
+      $('set_teile').textContent = '· ' + [me ? 'Zähler' : '', on ? 'Ortsnetz · Standort' : '', mq ? 'MQTT' : ''].filter(Boolean).join(' · ');
     }
 
     // Einstellmaske: Zeilen werden einmal gebaut, danach nur Werte aktualisiert
@@ -742,7 +852,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     }, true);
     document.addEventListener('change', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
     document.addEventListener('focusout', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
-    function render() { renderKpi(); renderPhases(); renderHistory(); renderMeter(); renderOrtsnetz(); renderSpalten(); }
+    function render() { renderKpi(); renderPhases(); renderHistory(); renderMeter(); renderMqtt(); renderOrtsnetz(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
     function schedule() {
       if (pend) return;
       pend = true;
@@ -787,13 +897,14 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       es.addEventListener('state', e => { lastMsg = Date.now(); onState(e); });
       es.addEventListener('ping', () => { lastMsg = Date.now(); });
       es.onopen = () => { lastMsg = Date.now(); };
-      es.onerror = () => { $('cdot').style.background = 'var(--rd)'; $('ctxt').textContent = 'getrennt – verbinde neu…'; };
+      es.onerror = () => { $('cdot').style.background = 'var(--rd)'; $('ctxt').textContent = 'getrennt'; renderStatus(false); };
     }
     setInterval(() => {
       const ok = Date.now() - lastMsg < 30000;
       if (Date.now() < pauseBis) return;   // Auswahlliste offen: auch Uhrzeit und Punkt nicht ändern
       $('cdot').style.background = ok ? 'var(--gr)' : 'var(--rd)';
-      if (ok) $('ctxt').textContent = 'live · ' + new Date(lastMsg).toLocaleTimeString('de-DE');
+      if (ok) $('ctxt').textContent = 'live ' + new Date(lastMsg).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+      $('g_live').title = ok ? 'Daten vom ESP, zuletzt ' + new Date(lastMsg).toLocaleTimeString('de-DE') : 'keine Verbindung zum ESP';
       schedule();                     // veraltete Werte ausblenden, auch wenn nichts mehr kommt
     }, 1000);
 

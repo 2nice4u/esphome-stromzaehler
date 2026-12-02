@@ -1,0 +1,246 @@
+# MQTT (optional) – Broker, Zugangsdaten und Topic werden im Dashboard eingestellt
+# (Einstellungen → MQTT), ohne neu zu flashen. Ab Werk aus.
+#
+# Gesendet werden alle Werte, die auch Home Assistant bekommt, unter <Topic>/sensor/<name>/state,
+# dazu <Topic>/status (online/offline). Läuft parallel zur ESPHome-API.
+# Home-Assistant-Discovery nur einschalten, wenn Home Assistant das Gerät NICHT schon über ESPHome hat –
+# sonst erscheint jeder Sensor doppelt.
+#
+# Die Einstellungen sind "intern": sie erscheinen nur im Dashboard, nicht in Home Assistant und nicht per MQTT.
+# Das Passwort zeigt die Weboberfläche nie an (nur ********).
+
+substitutions:
+  mqtt_topic_vorgabe: ${name}  # Vorgabe für das Feld "Topic" im Dashboard
+
+mqtt:
+  id: mqtt_client
+  broker: 0.0.0.0              # Platzhalter – der echte Broker kommt aus dem Dashboard
+  topic_prefix: ${name}        # Vorgabe, wird durch "MQTT Topic" ersetzt
+  enable_on_boot: false        # erst verbinden, wenn im Dashboard eingeschaltet
+  reboot_timeout: 0s           # ohne Broker nie neu starten
+  discovery: false
+  discover_ip: false
+  log_topic: null
+  on_connect:
+    - lambda: |-
+        id(mqtt_seit) = millis();
+        id(mqtt_grund) = -1;
+  on_disconnect:
+    - lambda: id(mqtt_grund) = (int) reason;
+
+globals:
+  - id: mqtt_seit
+    type: uint32_t
+    initial_value: "0"
+  - id: mqtt_grund               # letzter Trennungsgrund (-1: keiner)
+    type: int
+    initial_value: "-1"
+  - id: mqtt_bereit              # erst nach dem Start Einstellungen anwenden
+    type: bool
+    initial_value: "false"
+  - id: mqtt_init_sig            # Verbindungsdaten, mit denen der MQTT-Client eingerichtet wurde
+    type: std::string
+  - id: mqtt_neustart            # neue Verbindungsdaten: ESP startet gleich neu
+    type: bool
+    initial_value: "false"
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: id(mqtt_bereit) = true;
+        - script.execute: mqtt_anwenden
+
+script:
+  # ESPHome richtet den MQTT-Client nur einmal ein (beim ersten Verbinden nach dem Start). Spätere Änderungen an
+  # Broker, Port, Benutzer, Passwort, Topic oder Client-ID wirken erst nach einem Neustart – deshalb startet der
+  # ESP dann von selbst neu. Ein-/Ausschalten und Discovery gehen ohne Neustart.
+  - id: mqtt_anwenden
+    mode: restart
+    then:
+      - lambda: |-
+          if (!id(mqtt_bereit) || id(mqtt_neustart)) return;
+          auto *m = id(mqtt_client);
+          const std::string broker = id(mqtt_broker).state;
+          std::string t = id(mqtt_topic).state;
+          while (!t.empty() && (t.back() == '/' || t.back() == ' ')) t.pop_back();
+          if (t.empty()) t = "${name}";
+          const std::string &pw = id(mqtt_passwort).state;
+          const std::string &cid = id(mqtt_client_id).state;
+          char port_s[8];
+          snprintf(port_s, sizeof(port_s), "%u", (unsigned) id(mqtt_port).state);
+          const std::string sig = broker + "\n" + port_s + "\n" + id(mqtt_benutzer).state + "\n" + pw + "\n" + t + "\n" + cid;
+
+          if (!id(mqtt_aktiv).state || broker.empty()) {
+            m->disable();
+            id(mqtt_grund) = -1;
+            ESP_LOGI("mqtt_einst", "MQTT aus");
+            return;
+          }
+          if (!id(mqtt_init_sig).empty() && sig != id(mqtt_init_sig)) {
+            ESP_LOGW("mqtt_einst", "Neue Verbindungsdaten – Neustart, damit sie übernommen werden");
+            id(mqtt_neustart) = true;
+            return;
+          }
+          // Diagnose: Benutzer und Länge des Passworts (das Passwort selbst wird nicht geloggt)
+          ESP_LOGI("mqtt_einst", "MQTT an: %s:%s, Benutzer '%s', Passwort %u Zeichen, Topic %s, Client-ID %s, Discovery %s",
+                   broker.c_str(), port_s, id(mqtt_benutzer).state.c_str(), (unsigned) pw.size(), t.c_str(),
+                   cid.empty() ? "(Standard)" : cid.c_str(), id(mqtt_discovery).state ? "an" : "aus");
+          if (id(mqtt_init_sig).empty()) {      // erstes Einschalten seit dem Start: Daten setzen
+            m->set_broker_address(broker);
+            m->set_broker_port((uint16_t) id(mqtt_port).state);
+            m->set_username(id(mqtt_benutzer).state);
+            m->set_password(pw);
+            if (!cid.empty()) m->set_client_id(cid);
+            m->set_topic_prefix(t);
+            m->set_birth_message(mqtt::MQTTMessage{t + "/status", "online", 0, true});
+            m->set_last_will(mqtt::MQTTMessage{t + "/status", "offline", 0, true});
+            m->set_shutdown_message(mqtt::MQTTMessage{t + "/status", "offline", 0, true});
+            id(mqtt_init_sig) = sig;
+          }
+          if (id(mqtt_discovery).state)
+            m->set_discovery_info(std::string("homeassistant"), mqtt::MQTT_LEGACY_UNIQUE_ID_GENERATOR,
+                                  mqtt::MQTT_NONE_OBJECT_ID_GENERATOR, true, false);
+          else
+            m->disable_discovery();
+          m->disable();                         // neu verbinden (Discovery wird beim Verbinden gesendet)
+          id(mqtt_grund) = -1;
+          m->enable();
+      - if:
+          condition:
+            lambda: return id(mqtt_neustart);
+          then:
+            - delay: 2s                         # Antwort ans Dashboard und Speichern abwarten
+            - lambda: App.safe_reboot();
+
+switch:
+  - platform: template
+    id: mqtt_aktiv
+    name: "MQTT aktiv"
+    icon: mdi:access-point-network
+    internal: true
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on: { then: [script.execute: mqtt_anwenden] }
+    on_turn_off: { then: [script.execute: mqtt_anwenden] }
+  - platform: template
+    id: mqtt_discovery
+    name: "MQTT Home-Assistant-Discovery"
+    icon: mdi:home-assistant
+    internal: true
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on: { then: [script.execute: mqtt_anwenden] }
+    on_turn_off: { then: [script.execute: mqtt_anwenden] }
+
+text:
+  - platform: template
+    id: mqtt_broker
+    name: "MQTT Broker"
+    icon: mdi:server-network
+    internal: true
+    mode: text
+    max_length: 64
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+  - platform: template
+    id: mqtt_benutzer
+    name: "MQTT Benutzer"
+    icon: mdi:account
+    internal: true
+    mode: text
+    max_length: 64
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+  - platform: template
+    id: mqtt_passwort
+    name: "MQTT Passwort"
+    icon: mdi:key
+    internal: true
+    mode: password
+    max_length: 64
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+  - platform: template
+    id: mqtt_client_id
+    name: "MQTT Client-ID"
+    icon: mdi:identifier
+    internal: true
+    mode: text
+    max_length: 64
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+  - platform: template
+    id: mqtt_topic
+    name: "MQTT Topic"
+    icon: mdi:folder-outline
+    internal: true
+    mode: text
+    max_length: 64
+    optimistic: true
+    restore_value: true
+    initial_value: "${mqtt_topic_vorgabe}"
+
+number:
+  - platform: template
+    id: mqtt_port
+    name: "MQTT Port"
+    icon: mdi:numeric
+    internal: true
+    mode: box
+    min_value: 1
+    max_value: 65535
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 1883
+
+button:
+  - platform: template
+    id: mqtt_uebernehmen
+    name: "MQTT übernehmen"
+    icon: mdi:check
+    internal: true
+    on_press:
+      - script.execute: mqtt_anwenden
+
+text_sensor:
+  - platform: template
+    id: mqtt_status
+    name: "MQTT Status"
+    icon: mdi:access-point-network
+    internal: true
+    update_interval: 2s
+    lambda: |-
+      if (id(mqtt_neustart)) return std::string("Neustart · neue Verbindungsdaten werden übernommen");
+      if (!id(mqtt_aktiv).state) return std::string("aus");
+      const std::string &b = id(mqtt_broker).state;
+      if (b.empty()) return std::string("kein Broker eingetragen");
+      char adr[90];
+      snprintf(adr, sizeof(adr), "%s:%u", b.c_str(), (unsigned) id(mqtt_port).state);
+      char t[200];
+      if (id(mqtt_client)->is_connected()) {
+        uint32_t min = (millis() - id(mqtt_seit)) / 60000;
+        if (min < 60) snprintf(t, sizeof(t), "verbunden · %s · seit %u min", adr, (unsigned) min);
+        else snprintf(t, sizeof(t), "verbunden · %s · seit %u h", adr, (unsigned) (min / 60));
+        return std::string(t);
+      }
+      const char *g = nullptr;
+      switch (id(mqtt_grund)) {
+        case -1: g = nullptr; break;
+        case 0: g = "Broker nicht erreichbar oder Anmeldung abgelehnt (Benutzer/Passwort prüfen)"; break;
+        case 1: g = "Protokollversion abgelehnt"; break;
+        case 2: g = "Client-ID abgelehnt"; break;
+        case 3: g = "Broker nicht verfügbar"; break;
+        case 4: g = "Benutzer/Passwort ungültig"; break;
+        case 5: g = "Anmeldung abgelehnt (Benutzer/Passwort prüfen)"; break;
+        case 8: g = "Broker-Name nicht gefunden (DNS)"; break;
+        default: g = "Fehler"; break;
+      }
+      if (g == nullptr) snprintf(t, sizeof(t), "verbinde · %s", adr);
+      else snprintf(t, sizeof(t), "keine Verbindung · %s · %s", adr, g);
+      return std::string(t);

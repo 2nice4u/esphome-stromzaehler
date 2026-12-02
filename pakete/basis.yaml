@@ -6,6 +6,7 @@ packages:
 
 # Verbindung zu Home Assistant (verschlüsselt)
 api:
+  reboot_timeout: 0s     # kein Neustart, wenn kein Home Assistant verbunden ist (läuft auch eigenständig)
   encryption:
     key: !secret api_key
 

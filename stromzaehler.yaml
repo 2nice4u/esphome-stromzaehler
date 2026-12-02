@@ -8,7 +8,7 @@
 #   2. Board wählen          -> genau eine Zeile "board:" aktiv lassen
 #   3. Zähler wählen         -> genau eine Zeile "zaehler:" aktiv lassen
 #                               (Standard "universal": Zähler erst im Dashboard wählen)
-#   4. Extras an/aus         -> Dashboard, Ortsnetz-Auslastung
+#   4. Extras an/aus         -> Dashboard, Ortsnetz-Auslastung, MQTT
 #   5. secrets.yaml anlegen  (Vorlage: secrets.yaml.example)
 #
 #  Welcher Zähler? Steht vorne auf dem Zähler (Hersteller + Typ).
@@ -58,3 +58,4 @@ packages:
   # ---- 4. Extras ----
   dashboard: !include pakete/dashboard.yaml     # eigenes Web-Dashboard unter http://<gerät>/
   # ortsnetz: !include pakete/ortsnetz.yaml     # Spannung an ortsnetz-auslastung.de senden
+  # mqtt: !include pakete/mqtt.yaml             # Werte per MQTT senden (Broker im Dashboard einstellen)

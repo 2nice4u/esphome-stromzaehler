@@ -4,9 +4,12 @@
 #   p_l1..p_l3 (W), u_l1..u_l3 (V), netz_f (Hz)  – fehlende Werte bleiben einfach leer
 
 substitutions:
-  projekt_version: "1.2.0"
+  projekt_version: "1.3.0"
+  repo_pfad: ""             # nur für firmware/*.yaml: "../"
 
 esphome:
+  includes:
+    - ${repo_pfad}pakete/kern.h
   name: ${name}
   friendly_name: ${friendly_name}
   project:
@@ -48,33 +51,38 @@ time:
               id(h_ts)[0]  = id(sntp_time).now().timestamp - 3600;   // = gestern
               id(d0_imp) = imp;
               id(d0_exp) = exp;
+              id(d0_tag) = zs_tag(id(sntp_time).now());
           - component.update: verlauf
           - component.update: bezug_heute
           - component.update: einsp_heute
 
-# Tageswerte und Verlauf liegen nur im RAM (nach Neustart/OTA leer).
-# Wer das nicht will: bei d0_*, h_* restore_value: true (schreibt etwa einmal am Tag in den Flash).
+# Tageswerte und Verlauf bleiben im Flash gespeichert (Neustart, Firmware-Update). Geschrieben wird nur,
+# wenn sich etwas ändert – etwa einmal am Tag.
 globals:
   - id: d0_imp              # Zählerstand Bezug um 0:00 (bzw. beim Start)
     type: float
-    restore_value: false
+    restore_value: true
     initial_value: "NAN"
   - id: d0_exp
     type: float
-    restore_value: false
+    restore_value: true
     initial_value: "NAN"
   - id: h_imp               # Bezug der letzten 7 Tage, [0] = gestern
     type: float[7]
-    restore_value: false
+    restore_value: true
     initial_value: "{NAN, NAN, NAN, NAN, NAN, NAN, NAN}"
   - id: h_exp
     type: float[7]
-    restore_value: false
+    restore_value: true
     initial_value: "{NAN, NAN, NAN, NAN, NAN, NAN, NAN}"
   - id: h_ts                # Zeitstempel des jeweiligen Tages
     type: uint32_t[7]
-    restore_value: false
+    restore_value: true
     initial_value: "{0, 0, 0, 0, 0, 0, 0}"
+  - id: d0_tag              # Tag (fortlaufende Nummer), zu dem d0_imp/d0_exp gehören
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
   - id: zaehler_last_ms     # letzte Zählerdaten (millis), 0 = noch keine
     type: uint32_t
     restore_value: false
@@ -92,7 +100,8 @@ sensor:
     update_interval: 30s
     lambda: |-
       if (!id(bezug_gesamt).has_state() || std::isnan(id(bezug_gesamt).state)) return {};
-      if (std::isnan(id(d0_imp))) id(d0_imp) = id(bezug_gesamt).state;
+      if (!id(sntp_time).now().is_valid()) return {};   // erst nach Zeitabgleich (Tageswechsel prüfen)
+      if (std::isnan(id(d0_imp))) { id(d0_imp) = id(bezug_gesamt).state; if (id(d0_tag) == 0) id(d0_tag) = zs_tag(id(sntp_time).now()); }
       return id(bezug_gesamt).state - id(d0_imp);
 
   - platform: template
@@ -105,7 +114,8 @@ sensor:
     update_interval: 30s
     lambda: |-
       if (!id(einsp_gesamt).has_state() || std::isnan(id(einsp_gesamt).state)) return {};
-      if (std::isnan(id(d0_exp))) id(d0_exp) = id(einsp_gesamt).state;
+      if (!id(sntp_time).now().is_valid()) return {};   // erst nach Zeitabgleich (Tageswechsel prüfen)
+      if (std::isnan(id(d0_exp))) { id(d0_exp) = id(einsp_gesamt).state; if (id(d0_tag) == 0) id(d0_tag) = zs_tag(id(sntp_time).now()); }
       return id(einsp_gesamt).state - id(d0_exp);
 
   # ---- Diagnose ----
@@ -174,3 +184,32 @@ button:
   - platform: safe_mode
     name: "Neustart (Safe Mode)"
     entity_category: config
+
+interval:
+  # War das Gerät um Mitternacht aus (Neustart, Update, Stromausfall), fehlt der Tagesabschluss:
+  # verpasste Tage ohne Wert in den Verlauf schieben und "heute" ab jetzt neu zählen.
+  - interval: 20s
+    then:
+      - lambda: |-
+          auto jetzt = id(sntp_time).now();
+          if (!jetzt.is_valid() || id(d0_tag) == 0) return;
+          if (jetzt.hour == 0 && jetzt.minute < 2) return;     // Mitternacht erledigt on_time
+          uint32_t heute = zs_tag(jetzt);
+          if (heute <= id(d0_tag)) return;
+          uint32_t fehlt = heute - id(d0_tag);
+          ESP_LOGI("verlauf", "Tageswechsel verpasst (%u Tag(e)) – Verlauf ohne Wert, heute neu ab jetzt", (unsigned) fehlt);
+          int k = fehlt > 7 ? 7 : (int) fehlt;
+          for (int i = 6; i >= k; i--) {
+            id(h_imp)[i] = id(h_imp)[i - k];
+            id(h_exp)[i] = id(h_exp)[i - k];
+            id(h_ts)[i]  = id(h_ts)[i - k];
+          }
+          for (int i = 0; i < k; i++) {
+            id(h_imp)[i] = NAN;
+            id(h_exp)[i] = NAN;
+            id(h_ts)[i]  = jetzt.timestamp - 86400u * (i + 1);
+          }
+          id(d0_imp) = id(bezug_gesamt).has_state() ? id(bezug_gesamt).state : NAN;
+          id(d0_exp) = id(einsp_gesamt).has_state() ? id(einsp_gesamt).state : NAN;
+          id(d0_tag) = heute;
+      - component.update: verlauf

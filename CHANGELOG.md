@@ -1,5 +1,22 @@
 # Änderungen
 
+## 1.3.0
+
+- **MQTT (optional):** Broker, Port, Benutzer, Passwort und Topic im Dashboard einstellen (Einstellungen → MQTT),
+  ohne neu zu flashen. Status mit Grund bei Fehlern, Home-Assistant-Discovery schaltbar (ab Werk aus). In der
+  fertigen Firmware eingebaut, ab Werk aus; eigene Builds: Zeile `mqtt:` in `stromzaehler.yaml`.
+- **Statusgruppe in der Kopfzeile:** ● live · ● MQTT · ● Ortsnetz mit Farbe je Zustand, am Handy in eigener Zeile.
+- **Fehlerquote:** Anteil verworfener Telegramme der letzten 1000, farbig im Dashboard und als Sensor
+  „Zähler Fehlerquote“. Fehler mit Grund (Prüfsumme, ohne Ende, ohne Werte, abgebrochen) im Status und im Log.
+- MQTT: Geänderte Verbindungsdaten werden mit einem automatischen Neustart übernommen (ESPHome richtet den
+  MQTT-Client nur einmal ein – vorher wurden Änderungen erst nach einem Neustart wirksam). Optionales Feld
+  Client-ID, Diagnose im Log (Benutzer, Passwortlänge), Leerzeichen im Passwort bleiben erhalten.
+- **Verlauf und Tageswerte bleiben erhalten** (Flash) – auch nach Neustart und Firmware-Update. Verpasste
+  Tageswechsel (Gerät über Mitternacht aus) werden erkannt und ohne Wert in den Verlauf geschoben.
+- Eigene Builds starten nicht mehr alle 15 min neu, wenn kein Home Assistant verbunden ist.
+- Einstellungen: zwei Spalten (links Zähler und MQTT, rechts Ortsnetz).
+- „Ortsnetz letzte Übertragung“ nur noch im Dashboard (für Home Assistant zu lang, dort „Unbekannt“).
+
 ## 1.2.0
 
 - **Fertige Firmware zum Herunterladen:** GitHub baut zu jedem Release für alle vier Boards eine `.factory.bin`

@@ -103,6 +103,25 @@ int main() {
   { Leser L; L.waehlen("Automatisch erkennen"); uint32_t big = 4000000000u;
     L.tick(big); CHECK(L.aktiv() == SML); L.tick(big + 10000); CHECK(L.aktiv() == SML);
     L.tick(big + 16000); CHECK(L.aktiv() == D0_PUSH); }
+  // 11) Fehlerquote über die letzten 1000 Telegramme und Fehlergründe
+  { Leser L; L.waehlen("Logarex LK13BE · SML"); L.tick(t);
+    CHECK(std::isnan(L.fehlerquote()));
+    for (int i = 0; i < 9; i++) feed(L, sml, t);
+    std::string bad = sml; bad[40] ^= 0x55; feed(L, bad, t);
+    CHECK(L.fehler == 1 && L.fehler_je[F_PRUEFSUMME] == 1 && L.letzter_fehler == F_PRUEFSUMME);
+    CHECK(near(L.fehlerquote(), 10.0) && L.fenster_anzahl() == 10);
+    std::string st = L.status(t);
+    CHECK(st.find("Fehlerquote 10,0 %") != std::string::npos && st.find("1× Prüfsumme") != std::string::npos);
+    std::cout << st << "\n";
+    for (int i = 0; i < 1000; i++) feed(L, sml, t);      // fehlerhaftes Telegramm fällt aus dem Fenster
+    CHECK(L.fenster_anzahl() == 1000 && near(L.fehlerquote(), 0.0) && L.fehler == 1);
+    L.waehlen("Automatisch erkennen"); CHECK(std::isnan(L.fehlerquote())); }
+  // 12) D0: abgebrochenes Telegramm zählt als Fehler mit Grund
+  { Leser L; L.waehlen("Iskra MT174 · D0 Anfrage"); L.tick(t);
+    t += 2000; L.tick(t); L.ausgabe.clear();
+    feed(L, "/ISk5MT174-0001\r\n", t); t += 500; L.tick(t);
+    feed(L, "\x02" "1.8.0(0011404.4", t); t += 11000; L.tick(t);
+    CHECK(L.fehler_je[F_ABGEBROCHEN] == 1 && near(L.fehlerquote(), 100.0)); }
   std::cout << (fails ? "TESTS FEHLGESCHLAGEN: " : "alle Tests ok ") << fails << "\n";
   return fails != 0;
 }
