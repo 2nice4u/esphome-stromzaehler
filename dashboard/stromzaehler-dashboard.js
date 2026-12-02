@@ -211,7 +211,8 @@ summary{cursor:pointer;font-size:13px;color:var(--t2)}
 pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile);border:1px solid var(--bd);border-radius:8px;padding:8px;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:8px 0}
 [hidden]{display:none!important}
 .btnrot{background:var(--rd);color:#fff}
-.fwbar{height:8px;border-radius:4px;background:var(--ne);overflow:hidden;margin:8px 0 2px}.fwbar i{display:block;height:100%;width:0;background:var(--zs);transition:width .4s}
+.fwbar{height:8px;border-radius:4px;background:var(--ne);overflow:hidden;margin:8px 0 2px}.fwbar i{display:block;height:100%;width:30%;background:var(--zs);border-radius:4px;animation:fwlauf 1.3s ease-in-out infinite}
+@keyframes fwlauf{0%{margin-left:-30%}100%{margin-left:100%}}@media(prefers-reduced-motion:reduce){.fwbar i{animation:none;width:100%;opacity:.5}}
 .btn2{background:var(--ne);color:var(--t1)}
 `;
 
@@ -586,7 +587,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     }
 
     // ---------- Firmware: Update von GitHub, Werkseinstellungen (nur fertige Firmware) ----------
-    let fwBuilt = false, fwVersion = '', resetTimer = 0, pruefeSeit = 0, pruefeStand = '';
+    let fwBuilt = false, fwVersion = '', resetTimer = 0, pruefeSeit = 0, pruefeStand = '', instSeit = 0, instAlt = '', instTimer = 0;
     const UPD = { state: null, latest: '', current: '' };
     function renderFirmware() {
       const hasUpd = !!E.firmware, hasReset = !!E.werkseinstellungen;
@@ -602,7 +603,11 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
           }
         };
         $('b_fw_inst').onclick = async () => {
-          if (await act('firmware', 'install', null, 'fw_fb')) $('fw_fb').textContent = 'lade von GitHub … der ESP startet danach neu';
+          if (await act('firmware', 'install', null, 'fw_fb')) {
+            // Der ESP meldet beim Laden keinen Fortschritt (Download läuft im Hauptprogramm) – Zeit im Browser zählen
+            instSeit = Date.now(); instAlt = fwVersion;
+            clearInterval(instTimer); instTimer = setInterval(schedule, 1000);
+          }
         };
         const frage = an => { $('b_reset').hidden = an; $('reset_frage').hidden = !an; clearTimeout(resetTimer); if (an) resetTimer = setTimeout(() => frage(false), 10000); };
         $('b_reset').onclick = () => frage(true);
@@ -620,11 +625,12 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       $('fw_reset').hidden = !hasReset;
       $('b_fw_check').hidden = !E.firmware_pruefen;
       $('fw_r_upd').hidden = !hasUpd;
-      const st = UPD.state, inst = st === 'INSTALLING';
+      const st = UPD.state;
+      let inst = st === 'INSTALLING';
       let txt = '–';
       if (st === 'NO UPDATE') txt = '<span style="color:var(--gr)">✓ aktuell</span>';
       else if (st === 'UPDATE AVAILABLE') txt = `<b style="color:var(--zs)">v${esc(UPD.latest)} verfügbar</b>`;
-      else if (inst) txt = `<span style="color:var(--or)">wird installiert${isNum(S.firmware_fortschritt) ? ' · ' + Math.round(S.firmware_fortschritt) + ' %' : ' …'}</span>`;
+      else if (inst) txt = '<span style="color:var(--or)">wird installiert …</span>';
       else if (hasUpd) txt = '<span class="mut">kein Update gefunden – noch nicht geprüft, GitHub nicht erreichbar oder neuestes Release ohne Update-Datei</span>';
       setHTML('fw_neu', txt);
       // Rückmeldung zu "Jetzt prüfen": Ergebnis da → Text weg; nach 30 s ohne Ergebnis → Hinweis aufs Log
@@ -632,9 +638,24 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
         if (UPD.state + '|' + UPD.latest !== pruefeStand || UPD.state === 'NO UPDATE' || UPD.state === 'UPDATE AVAILABLE') { $('fw_fb').textContent = ''; pruefeSeit = 0; }
         else if (Date.now() - pruefeSeit > 30000) { $('fw_fb').textContent = 'kein Ergebnis von GitHub – Details im Log (ESPHome ↗)'; pruefeSeit = 0; }
       }
-      $('b_fw_inst').hidden = st !== 'UPDATE AVAILABLE';
+      // Update läuft: Zeit zählen, Neustart erkennen, danach neue Version melden
+      if (instSeit) {
+        const sek = Math.round((Date.now() - instSeit) / 1000), weg = Date.now() - lastMsg > 4000;
+        if (fwVersion && fwVersion !== instAlt) {
+          $('fw_fb').innerHTML = `<span style="color:var(--gr)">✓ aktualisiert auf v${esc(fwVersion)}</span>`;
+          instSeit = 0; clearInterval(instTimer);
+        } else if (sek > 180) {
+          $('fw_fb').textContent = 'Kein Neustart mit neuer Version erkannt – Details im Log (ESPHome ↗)';
+          instSeit = 0; clearInterval(instTimer);
+        } else {
+          inst = true;
+          $('fw_fb').textContent = weg ? `ESP startet neu … (${sek} s)` : `lade von GitHub … ${sek} s (dauert meist 20–40 s), danach Neustart`;
+        }
+      }
+      if (instSeit) setHTML('fw_neu', '<span style="color:var(--or)">wird installiert …</span>');
+      $('b_fw_inst').hidden = st !== 'UPDATE AVAILABLE' || !!instSeit;
+      $('b_fw_check').hidden = $('b_fw_check').hidden || !!instSeit;
       $('fw_bar').hidden = !inst;
-      if (inst) $('fw_bar_i').style.width = (isNum(S.firmware_fortschritt) ? S.firmware_fortschritt : 0) + '%';
     }
 
     // Statusgruppe in der Kopfzeile: live · MQTT · Ortsnetz
