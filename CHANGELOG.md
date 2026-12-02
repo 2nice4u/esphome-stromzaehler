@@ -1,12 +1,12 @@
 # Änderungen
 
-## Unveröffentlicht
+## 1.4.0
 
 - **Klima-Sensor (optional, eigene Builds):** `pakete/klima.yaml` erkennt beim Start SHT4x, AHT20,
   HTU21D/SHT21/Si7021 und BMP280, `pakete/klima-sht3x-bme280.yaml` dasselbe mit SHT3x und BME280. Feste Einträge
   Temperatur, Luftfeuchte, Luftdruck, Taupunkt und Klimasensor in Home Assistant.
-- **Klima-Kachel im Dashboard:** Werte mit Tiefst-/Höchstwert seit Mitternacht samt Uhrzeit (auch Luftdruck), Drucktendenz (3 h), Taupunkt mit
-  farbigem Abstand (Kondenswasser-Warnung), gefundener Sensor und I²C-Pins. Steht rechts unter Ortsnetz.
+- **Klima-Kachel im Dashboard:** Werte mit Tiefst-/Höchstwert seit Mitternacht samt Uhrzeit (auch Luftdruck),
+  Drucktendenz (3 h), Taupunkt mit farbigem Abstand (Kondenswasser-Warnung), gefundener Sensor und I²C-Pins. Steht rechts unter Ortsnetz.
 - **Neuer Look im Dashboard:** Kennzahlen, Karten, Phasen und Klima mit farbigem Randbalken links und sanftem
   Farbverlauf nach rechts. Die Leistungskachel und die Phasen färben sich nach der Leistung (grün Einspeisung,
   blau < 500 W, orange < 2 kW, rot darüber).
