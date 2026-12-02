@@ -145,12 +145,16 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .phh{display:flex;justify-content:center;align-items:center;gap:5px;font-weight:650;font-size:15px;letter-spacing:.3px}
 .upill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(var(--kc,3),minmax(0,1fr));gap:12px}
-@media(max-width:700px){.wrap{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}.kv{font-size:22px}#k_p{order:1}#k_f{order:2}#k_i{order:3}#k_bg{order:4}#k_e{order:5}#k_eg{order:6}}
+@media(max-width:700px){.wrap{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}#k_p{order:1}#k_f{order:2}#k_i{order:3}#k_bg{order:4}#k_e{order:5}#k_eg{order:6}}
 .kpi{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 14%,var(--card)),var(--card) 70%);border:1px solid var(--bd);border-left:4px solid var(--acc);border-radius:12px;padding:10px 14px}
 .kpi[hidden],.kpis[hidden]{display:none}
 .kl{font-size:12px;color:var(--t2)}
-.kv{font-size:26px;font-weight:650;line-height:1.25;font-variant-numeric:tabular-nums;transition:color .4s}
-.kv small{font-size:12px;font-weight:400;color:var(--t2)}
+.kv{font-size:32px;white-space:nowrap;font-weight:650;line-height:1.25;font-variant-numeric:tabular-nums;transition:color .4s}
+.kv small{font-size:14px;font-weight:400;color:var(--t2)}
+.ks:empty{display:none}
+@keyframes fluss{to{stroke-dashoffset:-11}}
+.kpi.pk{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px}.kpi.pk .pkt{grid-column:2;grid-row:1/3;color:var(--acc);transition:color .4s}.pkt svg{display:block}
+@media(max-width:700px){.kv{font-size:clamp(19px,6vw,25px)}.kv small{font-size:12px}.kpi.pk{grid-template-columns:1fr}.kpi.pk .pkt{grid-column:1;grid-row:auto;margin-top:4px}.kpi.pk .pkt svg{width:100%;height:auto;max-width:150px}}
 .ks{font-size:12px;color:var(--t2);min-height:17px}
 .zr{display:flex;justify-content:space-between;align-items:center;padding:5px 0}
 .zr+.zr{border-top:1px solid var(--bd)}
@@ -227,6 +231,15 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
       `<div class="t"><div class="tl"><span style="color:${color}">${ic(P[icon], 15)}</span>${label}</div><div class="tv"><span id="${id}">–</span> <small>${unit}</small></div></div>`;
     const card = (id, acc, icon, title, body, kopf, cls) =>
       `<section class="c ${cls || ''}" id="${id}" style="--acc:var(${acc})" hidden><div class="h">${ic(P[icon], 18)}<span id="${id}_t">${title}</span>${kopf || ''}</div><div class="b">${body}</div></section>`;
+    // Leistungsfluss: Strommast – Leitung – Haus, Punkte laufen in Richtung der Leistung
+    const MAST = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M-6 13 L-1.5 -11 Q0 -13 1.5 -11 L6 13"/><path d="M-8 -5 Q0 -7 8 -5"/><path d="M-6.5 2 Q0 .5 6.5 2"/><path d="M-3.5 -2 L4.5 8 M3.5 -2 L-4.5 8"/></g>`;
+    const HAUS = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M-10 0 L-1.6 -8.2 Q0 -9.6 1.6 -8.2 L10 0"/><path d="M-7.5 -2 V9 Q-7.5 12 -4.5 12 H4.5 Q7.5 12 7.5 9 V-2"/><path d="M-2.5 12 V6 Q-2.5 4 0 4 Q2.5 4 2.5 6 V12"/></g>`;
+    const KREIS = x => `<circle cx="${x}" cy="24" r="19" fill="color-mix(in srgb,currentColor 10%,var(--card))" stroke="currentColor" stroke-width="2"/>`;
+    const FLUSS = `<svg width="164" height="48" viewBox="0 0 164 48" aria-hidden="true">
+<line x1="43" y1="24" x2="121" y2="24" stroke="var(--bd)" stroke-width="3" stroke-linecap="round"/>
+<line id="k_pd" x1="43" y1="24" x2="121" y2="24" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 11"/>
+${KREIS(22)}${KREIS(142)}${MAST(22, 24, .85)}${HAUS(142, 23, .85)}
+<g id="k_psun" transform="translate(157 8)" stroke="var(--gr)" stroke-width="1.8" stroke-linecap="round" fill="none" style="display:none"><circle r="3.2"/><path d="M0 -6.5V-5.5M0 5.5V6.5M-6.5 0H-5.5M5.5 0H6.5M-4.6 -4.6l.7 .7M3.9 3.9l.7 .7M-4.6 4.6l.7 -.7M3.9 -3.9l.7 -.7"/></g></svg>`;
     const kpi = (id, acc, label, farbe, einheit) =>
       `<div class="kpi" id="${id}" style="--acc:var(${acc})" hidden><div class="kl">${label}</div><div class="kv"><span id="${id}v" style="color:var(${farbe})">–</span> <small id="${id}u">${einheit}</small></div><div class="ks" id="${id}s"></div></div>`;
 
@@ -240,7 +253,7 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
    <a class="lnk" href="/?esphome" title="ESPHome-Oberfläche: alle Einträge, Logs, Firmware-Upload">ESPHome ${ic(P.ext, 14)}</a></span>
  </div>
  <div class="kpis" id="kpis" hidden>
-  ${kpi('k_p', '--gy', 'Leistung jetzt', '--t1', 'W')}
+  <div class="kpi pk" id="k_p" style="--acc:var(--gy)" hidden><div class="kl">Leistung jetzt</div><div class="kv"><span id="k_pv">–</span> <small id="k_pu">W</small></div><div class="pkt" id="k_ps" role="img" aria-label="kein Fluss">${FLUSS}</div></div>
   ${kpi('k_i', '--bl', 'Heute bezogen', '--bl', 'kWh')}
   ${kpi('k_e', '--gr', 'Heute eingespeist', '--gr', 'kWh')}
   ${kpi('k_f', '--t2', 'Netzfrequenz', '--t1', 'Hz')}
@@ -408,7 +421,16 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
         $('k_pv').textContent = (w < 0 ? '−' : '') + Math.abs(Math.round(w)).toLocaleString('de-DE');   // immer in W
         $('k_pv').style.color = col(w);
         $('k_p').style.setProperty('--acc', col(w));
-        setHTML('k_ps', w < 0 ? ic(P.left, 14) + ' Einspeisung · Haus → Netz' : w > 0 ? ic(P.right, 14) + ' Bezug · Netz → Haus' : 'kein Fluss');
+        // Fluss: Richtung nach Vorzeichen, je mehr Leistung, desto schneller (0,35 s … 3 s pro Schritt)
+        const txt = w < 0 ? 'Einspeisung · Haus → Netz' : w > 0 ? 'Bezug · Netz → Haus' : 'kein Fluss';
+        const ps = $('k_ps');
+        if (ps.getAttribute('aria-label') !== txt) { ps.setAttribute('aria-label', txt); ps.title = txt; }
+        const r = Math.round(w), dauer = r === 0 ? 0 : Math.max(0.35, Math.min(3, 600 / Math.abs(r)));
+        const anim = dauer ? `fluss ${dauer.toFixed(2)}s linear infinite${r < 0 ? ' reverse' : ''}` : 'none';
+        const d = $('k_pd');
+        if (d.dataset.a !== anim) { d.dataset.a = anim; d.style.animation = anim; }   // nur bei Änderung, sonst springt die Animation
+        const sun = $('k_psun'), sd = r < 0 ? '' : 'none';
+        if (sun.style.display !== sd) sun.style.display = sd;
       }
       const gestern = k => hist && hist.t && hist.t[0] && isNum(hist[k][0]) ? 'gestern ' + num(hist[k][0], 1) + ' kWh' : '';
       show('k_i', isNum(S.bezug_heute));
@@ -424,10 +446,8 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
       setHTML('k_fs', a ? `<span style="color:${AMPEL_FARBE[a]}">●</span> Ortsnetz ${AMPEL_WORT[a]}` : '');
       show('k_bg', isNum(S.bezug_gesamt));
       $('k_bgv').textContent = num(S.bezug_gesamt, 1);
-      $('k_bgs').textContent = 'Zählerstand';
       show('k_eg', isNum(S.einspeisung_gesamt));
       $('k_egv').textContent = num(S.einspeisung_gesamt, 1);
-      $('k_egs').textContent = 'Zählerstand';
       const sichtbar = ['k_p', 'k_i', 'k_e', 'k_f', 'k_bg', 'k_eg'].filter(id => !$(id).hidden).length;
       $('kpis').hidden = sichtbar === 0;
       $('kpis').style.setProperty('--kc', sichtbar <= 4 ? Math.max(sichtbar, 1) : 3);   // 4 nebeneinander, 5–6 zu je 3

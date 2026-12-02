@@ -10,6 +10,9 @@
 - **Neuer Look im Dashboard:** Kennzahlen, Karten, Phasen und Klima mit farbigem Randbalken links und sanftem
   Farbverlauf nach rechts. Die Leistungskachel und die Phasen färben sich nach der Leistung (grün Einspeisung,
   blau < 500 W, orange < 2 kW, rot darüber).
+- **Leistungsfluss in der Kachel „Leistung jetzt“:** Strommast und Haus in Kreisen, dazwischen laufende Punkte –
+  Richtung nach Bezug/Einspeisung, Tempo nach Leistung, Farbe nach Leistungsstufe; bei Einspeisung eine Sonne am Haus.
+- Größere Zahlen in den Kennzahlen, „Zählerstand“ als Unterzeile entfällt.
 - I²C-Pins je Board als Substitution `sda_pin`/`scl_pin` (wt32-eth01 33/32, esp32dev und d1-mini-esp32 21/22,
   esp32-c3 6/7), Schild der Kachel über `klima_ort`.
 
