@@ -131,7 +131,8 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .sm{font-size:12px}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.kl_mm{display:grid;grid-template-columns:auto auto 1fr;gap:2px 6px;margin-top:6px;font-size:12px;min-height:34px}.kl_mm b{font-weight:600;white-space:nowrap}#kl_tiles .tv{white-space:nowrap}.kl_mm .mut{text-align:right}
+.t.kl_t{padding:0;overflow:hidden}.kl_t .kh{padding:8px 10px 6px;text-align:center;border-top:3px solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 16%,transparent),color-mix(in srgb,var(--c) 4%,transparent))}.kl_t .tl{justify-content:center}.kl_t .tv{white-space:nowrap;font-size:clamp(17px,4.4vw,21px)}
+.kl_mm{display:grid;grid-template-columns:auto auto auto;justify-content:center;gap:2px 8px;padding:6px 10px 8px;font-size:12px;min-height:34px}.kl_mm b{font-weight:600;white-space:nowrap}
 .t{background:var(--tile);border:1px solid var(--bd);border-radius:9px;padding:8px 10px}
 .tl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--t2)}
 .tv{font-size:21px;font-weight:600;margin-top:2px}
@@ -581,7 +582,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
         return `<div class="kl_mm" title="seit Mitternacht">${zeile('↓', 'var(--fl)', lo, z[i])}${zeile('↑', 'var(--rd)', hi, z[i + 1])}</div>`;
       };
       const kachel = (icon, farbe, label, wert, einheit, zusatz, unten) =>
-        `<div class="t"><div class="tl"><span style="color:${farbe}">${ic(P[icon], 15)}</span>${label}</div><div class="tv">${wert} <small>${einheit}</small>${zusatz}</div>${unten}</div>`;
+        `<div class="t kl_t" style="--c:${farbe}"><div class="kh"><div class="tl"><span style="color:${farbe}">${ic(P[icon], 15)}</span>${label}</div><div class="tv">${wert} <small>${einheit}</small>${zusatz}</div></div>${unten}</div>`;
       let tend = '';
       if (isNum(j.dp3h)) {
         const pf = j.dp3h > 1 ? '↗' : j.dp3h < -1 ? '↘' : '→', wort = j.dp3h > 1 ? 'steigend' : j.dp3h < -1 ? 'fallend' : 'stabil';
