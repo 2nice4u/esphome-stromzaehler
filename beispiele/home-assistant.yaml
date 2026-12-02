@@ -12,13 +12,10 @@
 substitutions:
   name: stromzaehler             # Gerätename (Kleinbuchstaben, Ziffern, Bindestrich)
   friendly_name: Stromzähler     # Anzeigename in Home Assistant
-  # Optional: andere Pins für den Lesekopf (sonst gelten die des Boards):
-  #   wt32-eth01: RX GPIO3 / TX GPIO1   esp32dev und d1-mini-esp32: RX GPIO16 / TX GPIO17   esp32-c3: RX GPIO20 / TX GPIO21
-  # rx_pin: GPIO16               # Empfang am ESP = TX-Ausgang des Lesekopfs
-  # tx_pin: GPIO17               # Senden am ESP = RX-Eingang des Lesekopfs (nur für D0-Anfrage nötig)
-  # Optional für ein Klima-Paket: andere I²C-Pins (sonst gelten die des Boards):
-  #   wt32-eth01: SDA GPIO33 / SCL GPIO32   esp32dev und d1-mini-esp32: SDA GPIO21 / SCL GPIO22   esp32-c3: SDA GPIO6 / SCL GPIO7
-  # sda_pin: GPIO33
+  # Andere Pins als beim Board angegeben (optional, Standard-Pins stehen unten bei "Board"):
+  # rx_pin: GPIO16               # Lesekopf: Empfang am ESP = TX-Ausgang des Lesekopfs
+  # tx_pin: GPIO17               # Lesekopf: Senden am ESP = RX-Eingang des Lesekopfs (nur für D0-Anfrage nötig)
+  # sda_pin: GPIO33              # Klima-Sensor (I²C)
   # scl_pin: GPIO32
   # klima_ort: Zählerschrank     # Schild in der Klima-Kachel ("" = keins)
 
@@ -28,11 +25,11 @@ packages:
     ref: main                    # immer der aktuelle Stand; fest auf eine Version: z. B. v1.3.2 (ab v1.3.2 möglich)
     refresh: 1d                  # höchstens einmal am Tag neu von GitHub holen (0s = bei jedem Install)
     files:
-      # Board – genau eins aktiv:
-      - boards/wt32-eth01.yaml
-      # - boards/esp32dev.yaml
-      # - boards/d1-mini-esp32.yaml
-      # - boards/esp32-c3.yaml
+      # Board – genau eins aktiv.            Lesekopf (RX/TX)   Klima-Sensor (SDA/SCL)
+      - boards/wt32-eth01.yaml               # GPIO3 / GPIO1      GPIO33 / GPIO32
+      # - boards/esp32dev.yaml               # GPIO16 / GPIO17    GPIO21 / GPIO22
+      # - boards/d1-mini-esp32.yaml          # GPIO16 / GPIO17    GPIO21 / GPIO22
+      # - boards/esp32-c3.yaml               # GPIO20 / GPIO21    GPIO6 / GPIO7
 
       # Zähler – genau eins aktiv. Universal: Auswahl im Dashboard oder automatisch erkennen
       - zaehler/universal.yaml
@@ -66,6 +63,7 @@ packages:
       - pakete/ortsnetz.yaml
       - pakete/mqtt.yaml
 
-      # Klima (Temperatur, Luftfeuchte, Luftdruck, Taupunkt) mit eigener Kachel – höchstens eins aktiv:
-      # - pakete/klima.yaml                # erkennt selbst: SHT4x, AHT20, HTU21D, BMP280
-      # - pakete/klima-sht3x-bme280.yaml   # stattdessen für SHT3x oder BME280 (gleiche Adressen wie SHT4x/BMP280)
+      # Klima-Sensor an I²C (Temperatur, Luftfeuchte, Luftdruck, Taupunkt) mit eigener Kachel – höchstens eins aktiv.
+      # Anschluss: VCC → 3V3, GND → GND, SDA/SCL an die Pins des Boards (siehe oben bei Board).
+      # - pakete/klima.yaml                # SHT4x, AHT20, HTU21D/SHT21/Si7021, BMP280 – auch AHT20+BMP280-Platine
+      # - pakete/klima-sht3x-bme280.yaml   # stattdessen: SHT3x/SHT31/SHT35, AHT20, HTU21D, BME280

@@ -20,11 +20,12 @@ substitutions:
   friendly_name: Stromzähler   # Anzeigename in Home Assistant
 
 packages:
-  # ---- 2. Board (genau eins) ----
-  # board: !include boards/esp32dev.yaml        # ESP32-DevKit, WLAN       Lesekopf an GPIO16/17
-  # board: !include boards/d1-mini-esp32.yaml   # Wemos D1 mini ESP32, WLAN  Lesekopf an IO16/IO17
-  # board: !include boards/esp32-c3.yaml        # ESP32-C3 (Super Mini), WLAN Lesekopf an GPIO20/21
-  board: !include boards/wt32-eth01.yaml        # WT32-ETH01, Netzwerkkabel   Lesekopf an GPIO3/1
+  # ---- 2. Board (genau eins) ----                                       Lesekopf (RX/TX)  Klima (SDA/SCL)
+  # board: !include boards/esp32dev.yaml        # ESP32-DevKit, WLAN        GPIO16 / GPIO17   GPIO21 / GPIO22
+  # board: !include boards/d1-mini-esp32.yaml   # Wemos D1 mini ESP32, WLAN GPIO16 / GPIO17   GPIO21 / GPIO22
+  # board: !include boards/esp32-c3.yaml        # ESP32-C3 (Super Mini)     GPIO20 / GPIO21   GPIO6 / GPIO7
+  board: !include boards/wt32-eth01.yaml        # WT32-ETH01, Netzwerkkabel GPIO3 / GPIO1     GPIO33 / GPIO32
+  # Andere Pins: unter substitutions z. B. rx_pin: GPIO4 / tx_pin / sda_pin / scl_pin eintragen.
 
   # ---- 3. Zähler (genau einer) ----
   # Universal: Zähler später im Dashboard auswählen oder automatisch erkennen lassen (68 Einträge)
@@ -59,6 +60,7 @@ packages:
   dashboard: !include pakete/dashboard.yaml     # eigenes Web-Dashboard unter http://<gerät>/
   # ortsnetz: !include pakete/ortsnetz.yaml     # Spannung an ortsnetz-auslastung.de senden
   # mqtt: !include pakete/mqtt.yaml             # Werte per MQTT senden (Broker im Dashboard einstellen)
-  # Klima-Sensor an I²C mit eigener Kachel – höchstens eine Zeile aktiv (Pins: sda_pin/scl_pin, siehe README):
-  # klima: !include pakete/klima.yaml               # erkennt selbst: SHT4x, AHT20, HTU21D, BMP280
-  # klima: !include pakete/klima-sht3x-bme280.yaml  # stattdessen für SHT3x oder BME280
+  # Klima-Sensor an I²C mit eigener Kachel – höchstens eine Zeile aktiv.
+  # Anschluss: VCC → 3V3, GND → GND, SDA/SCL an die Pins des Boards (siehe oben bei Board).
+  # klima: !include pakete/klima.yaml               # SHT4x, AHT20, HTU21D/SHT21/Si7021, BMP280 – auch AHT20+BMP280-Platine
+  # klima: !include pakete/klima-sht3x-bme280.yaml  # stattdessen: SHT3x/SHT31/SHT35, AHT20, HTU21D, BME280
