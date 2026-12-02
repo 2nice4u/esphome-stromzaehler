@@ -4,7 +4,6 @@
 // Einstellungen per REST (POST /<domain>/<name>/<aktion>).
 (function () {
   'use strict';
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', main); else main();
 
   // ---------- Tab-Icon: Tacho mit Blitz (wie die Phasen-Kacheln) ----------
   const FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f172a"/>' +
@@ -616,7 +615,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       if (st === 'NO UPDATE') txt = '<span style="color:var(--gr)">✓ aktuell</span>';
       else if (st === 'UPDATE AVAILABLE') txt = `<b style="color:var(--zs)">v${esc(UPD.latest)} verfügbar</b>`;
       else if (inst) txt = `<span style="color:var(--or)">wird installiert${isNum(S.firmware_fortschritt) ? ' · ' + Math.round(S.firmware_fortschritt) + ' %' : ' …'}</span>`;
-      else if (hasUpd) txt = '<span class="mut">noch nicht geprüft oder GitHub nicht erreichbar</span>';
+      else if (hasUpd) txt = '<span class="mut">kein Update gefunden – noch nicht geprüft, GitHub nicht erreichbar oder neuestes Release ohne Update-Datei</span>';
       setHTML('fw_neu', txt);
       $('b_fw_inst').hidden = st !== 'UPDATE AVAILABLE';
       $('fw_bar').hidden = !inst;
@@ -992,4 +991,6 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     render();
     connect();
   }
+  // Start erst hier, nachdem alle Konstanten oben definiert sind (sonst ReferenceError, wenn das DOM schon fertig ist)
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', main); else main();
 })();
