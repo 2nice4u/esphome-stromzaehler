@@ -2,12 +2,14 @@
 # (.github/workflows/firmware.yml) und als .factory.bin / .ota.bin ans Release gehängt.
 # Lesekopf an GPIO20 (TX vom Kopf) / GPIO21
 # Ohne secrets: WLAN über Hotspot/Improv, Zähler, Ortsnetz und MQTT im Dashboard einstellen.
+# API-Schlüssel setzt Home Assistant beim Hinzufügen, Updates kommen auf Knopfdruck von GitHub.
 # Selbst bauen mit eigenen Zugangsdaten: stromzaehler.yaml im Hauptordner verwenden.
 
 substitutions:
   name: stromzaehler
   friendly_name: Stromzähler
   repo_pfad: "../"
+  fw_board: esp32-c3                 # für das Update von GitHub (manifest-esp32-c3.json)
 
 packages:
   board: !include ../boards/hw/esp32-c3.yaml
@@ -18,3 +20,4 @@ packages:
   dashboard: !include ../pakete/dashboard.yaml
   ortsnetz: !include ../pakete/ortsnetz.yaml
   mqtt: !include ../pakete/mqtt.yaml
+  update: !include ../pakete/github-update.yaml

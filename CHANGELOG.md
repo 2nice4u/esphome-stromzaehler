@@ -1,5 +1,17 @@
 # Änderungen
 
+## 1.3.1
+
+- **Fertige Firmware: verschlüsselte Verbindung zu Home Assistant ohne Abtippen.** Home Assistant erzeugt beim
+  Hinzufügen selbst einen Schlüssel und setzt ihn im Gerät (ESPHome `encryption:` ohne festen Schlüssel).
+- **Update aus dem Dashboard und aus Home Assistant direkt von GitHub** (fertige Firmware): Einstellungen →
+  Firmware zeigt installierte und neueste Version, „Jetzt prüfen“, „Jetzt aktualisieren“ mit Fortschritt.
+  Die GitHub Action legt dafür je Board eine `manifest-<board>.json` ans Release; die Firmware-Version kommt bei
+  Releases aus dem Tag.
+- **Werkseinstellungen** im Dashboard (fertige Firmware), mit Sicherheitsabfrage.
+- **Tab-Symbol** (Tacho mit Blitz) und aktuelle Leistung im Tab-Titel.
+- README: Hinweis zur Standort-Darstellung auf ortsnetz-auslastung.de.
+
 ## 1.3.0
 
 - **MQTT (optional):** Broker, Port, Benutzer, Passwort und Topic im Dashboard einstellen (Einstellungen → MQTT),

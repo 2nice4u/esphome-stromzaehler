@@ -1,10 +1,21 @@
 # Zugang der fertigen Firmware (GitHub-Release) – ohne secrets.
-# API ohne Verschlüsselung, ESPHome-OTA ohne Passwort: Wer das absichern will, baut selbst
-# mit stromzaehler.yaml und eigener secrets.yaml (Flashen per OTA über die fertige Firmware geht).
-# Dashboard und Datei-Upload schützt man mit web_server: auth (siehe README).
+#
+# API-Verschlüsselung ohne festen Schlüssel: Home Assistant erzeugt beim Hinzufügen selbst einen Schlüssel und
+# setzt ihn im Gerät. Ab dann nimmt der ESP nur noch verschlüsselte Verbindungen an (auch das ESPHome-OTA nutzt
+# den Schlüssel). Entfernen lässt er sich nur mit "Werkseinstellungen" (Dashboard → Einstellungen → Firmware).
+# Dashboard und Datei-Upload in der Weboberfläche haben kein Passwort (siehe README).
 
 api:
   reboot_timeout: 0s     # kein Neustart, wenn kein Home Assistant verbunden ist
+  encryption: {}         # Schlüssel setzt Home Assistant beim ersten Verbinden
 
 ota:
   - platform: esphome
+
+button:
+  # Löscht alle Einstellungen (WLAN, API-Schlüssel, Zähler, Ortsnetz, MQTT, Verlauf) und startet neu.
+  # Nur im Dashboard (mit Sicherheitsabfrage), nicht in Home Assistant.
+  - platform: factory_reset
+    id: werkseinstellungen
+    name: "Werkseinstellungen"
+    internal: true

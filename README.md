@@ -181,6 +181,19 @@ RX0/TX0 verwenden, IO0 beim Einschalten auf GND (Lesekopf vorher abziehen).
 Danach `http://stromzaehler.local/` (oder die IP aus dem Router) öffnen und unter **Einstellungen** Zähler und
 bei Bedarf Ortsnetz einstellen.
 
+**Home Assistant:** Das Gerät wird automatisch gefunden – einfach hinzufügen. Dabei erzeugt Home Assistant selbst
+einen Schlüssel und setzt ihn im Gerät; ab dann ist die Verbindung verschlüsselt und andere Programme im Netz
+können sich nicht mehr verbinden. Abtippen muss man nichts. Bis zum ersten Hinzufügen könnte theoretisch auch ein
+anderes Programm im Netz den Schlüssel setzen – im Heimnetz unkritisch. Geht der Schlüssel in Home Assistant
+verloren (z. B. Neuinstallation ohne Backup), hilft nur **Werkseinstellungen** (Dashboard → Einstellungen →
+Firmware): das löscht alles (WLAN, Schlüssel, Zähler, Ortsnetz, MQTT, Verlauf), danach den ESP neu einrichten.
+
+**Update aus dem Dashboard:** Unter **Einstellungen → Firmware** steht die installierte und die neueste Version
+auf GitHub (geprüft alle 6 h oder mit „Jetzt prüfen“). „Jetzt aktualisieren“ lädt die passende `.ota.bin` direkt
+von GitHub, prüft die Prüfsumme und startet neu; Einstellungen und Verlauf bleiben. Das Update erscheint auch in
+Home Assistant unter *Einstellungen → Updates*. Installiert wird nie automatisch, nur auf Knopfdruck. Der ESP
+vertraut dabei den Dateien im Release dieses Repos (die Build-Bescheinigung kann er selbst nicht prüfen).
+
 **Update von Hand:** `http://stromzaehler.local/` → **ESPHome ↗** → Abschnitt „OTA Update“ → passende `.ota.bin`
 wählen → hochladen. Die Einstellungen bleiben erhalten. Mit ESPHome geht auch
 `esphome upload <yaml> --device stromzaehler.local --file stromzaehler-esp32dev.ota.bin`.
@@ -195,10 +208,13 @@ wählen → hochladen. Die Einstellungen bleiben erhalten. Mit ESPHome geht auch
 Die Action bindet fremde Actions nur mit festem Commit-Hash ein, hat beim Bauen nur Leserechte und läuft nie bei
 Pull Requests. Dependabot schlägt Updates der Actions monatlich als Pull Request vor.
 
-**Sicherheit:** Die fertige Firmware hat kein Passwort – sonst hätten alle dasselbe. Home Assistant verbindet sich
-ohne Verschlüsselungsschlüssel, und jeder im eigenen Netz kann Einstellungen ändern und Firmware hochladen. Wer das
-nicht will, baut selbst mit `stromzaehler.yaml` und eigener `secrets.yaml` (siehe unten) und spielt das
-Ergebnis einfach per „OTA Update“ über die fertige Firmware. Die Einstellungen bleiben auch dabei erhalten.
+**Sicherheit:** Die Verbindung zu Home Assistant ist verschlüsselt (siehe oben). Das Dashboard und der
+Datei-Upload in der Weboberfläche haben aber kein Passwort – sonst hätten alle dasselbe: Jeder im eigenen Netz kann
+Einstellungen ändern und Firmware hochladen. Wer das nicht will, baut selbst mit `stromzaehler.yaml` und eigener
+`secrets.yaml` (siehe unten, dort auch `web_server: auth`) und spielt das Ergebnis per „OTA Update“ über die
+fertige Firmware. Die Einstellungen bleiben dabei erhalten; in Home Assistant dann einmal den Schlüssel aus der
+eigenen `secrets.yaml` eintragen. Update aus dem Dashboard und Werkseinstellungen gibt es nur in der fertigen
+Firmware.
 
 ## Schnellstart (selbst bauen)
 
@@ -233,6 +249,8 @@ Im ESPHome-Dashboard von Home Assistant: den ganzen Ordner in `/config/esphome/`
   Beim Drüberfahren steht der genaue Status da.
 - **Zähler** (in den Einstellungen, nur Universal): Auswahl des Zählers, Status (Protokoll, Telegramme, Fehler,
   verworfene Werte) und die Rohdaten des letzten Telegramms mit „Kopieren“ – für Rückmeldungen.
+- **Tab im Browser:** eigenes Symbol (Tacho mit Blitz) und die aktuelle Leistung im Titel, z. B. „1.472 W ·
+  Stromzähler“ – man sieht sie, ohne den Tab zu öffnen.
 - **Verlauf und Tageswerte** bleiben im Flash gespeichert und überstehen Neustarts und Firmware-Updates. War das
   Gerät über Mitternacht aus, steht für den verpassten Tag kein Wert im Verlauf.
 - **Lupe:** oben rechts vergrößern/verkleinern, „Auto“ passt sich der Bildschirmbreite an.
@@ -253,6 +271,10 @@ Danach im Dashboard unter **Einstellungen → Ortsnetz** Standort eintragen, die
 Sensoren prüfen und „Senden“ einschalten. Die Genauigkeit legt fest, wie genau der Standort auf der öffentlichen
 Karte erscheint: 3 Nachkommastellen (ca. 100 m, Standard) reichen für die Auswertung im Ortsnetz, 6 zeigen das
 Haus. Das Dashboard zeigt darunter, welcher Standort gesendet wird.
+
+**Standort und Datenschutz:** Gesendet wird nur so genau, wie unter „Genauigkeit“ eingestellt (ab Werk 3 Stellen ≈
+100 m). Zusätzlich zeigt die Karte von ortsnetz-auslastung.de die Punkte nach unserer Beobachtung nicht exakt an –
+in unserem Test lag der Punkt auch mit 6 Stellen etwa 100 m neben dem Haus. Verlassen sollte man sich darauf nicht.
 
 **Standort auf der Karte wählen:** Der Knopf mit dem Kartensymbol neben dem Standortfeld öffnet eine Karte
 (OpenStreetMap) mit Adresssuche. Auf das eigene Haus klicken, „Übernehmen“ – fertig. Ein gestricheltes Feld zeigt,
@@ -371,8 +393,9 @@ tests/                  ← Test des Lesers ohne ESP
 pakete/basis.yaml       ← kern.yaml + API-Schlüssel und OTA-Passwort aus secrets.yaml
 pakete/kern.yaml        ← Web-Server, Zeit, Tageswerte, 7-Tage-Verlauf (im Flash), Diagnose
 pakete/kern.h           ← Hilfsfunktion für den Tageswechsel
-pakete/firmware-zugang.yaml  ← API und OTA der fertigen Firmware (ohne Passwort)
+pakete/firmware-zugang.yaml  ← API (Schlüssel setzt Home Assistant), OTA, Werkseinstellungen der fertigen Firmware
 pakete/wlan-einrichtung.yaml ← WLAN der fertigen Firmware (Hotspot, Improv)
+pakete/github-update.yaml    ← Update der fertigen Firmware direkt von GitHub
 pakete/dashboard.yaml   ← bindet dashboard/stromzaehler-dashboard.js ein
 pakete/ortsnetz.yaml    ← Ortsnetz-Auslastung
 pakete/mqtt.yaml        ← MQTT mit Einstellung im Dashboard

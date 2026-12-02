@@ -1,0 +1,50 @@
+# Firmware-Update direkt von GitHub – nur für die fertige Firmware (firmware/*.yaml).
+# Bei eigenen Builds NICHT einbinden: das Update würde die eigene Firmware samt Zugangsdaten ersetzen.
+#
+# Der ESP fragt alle 6 h (und auf Knopfdruck) die Datei manifest-<board>.json des neuesten Releases ab.
+# Ist dort eine andere Version eingetragen, erscheint das Update im Dashboard und in Home Assistant
+# (Einstellungen → Updates). Installiert wird nur auf Knopfdruck. Die Prüfsumme (MD5) wird kontrolliert.
+
+substitutions:
+  fw_board: esp32dev
+  update_quelle: "https://github.com/2nice4u/esphome-stromzaehler/releases/latest/download/manifest-${fw_board}.json"
+
+http_request:
+  id: http_client
+  timeout: 15s
+  buffer_size_rx: 2048     # GitHub leitet auf lange Download-Adressen weiter
+  verify_ssl: true
+
+ota:
+  - platform: http_request
+    id: ota_github
+
+update:
+  - platform: http_request
+    id: firmware_update
+    name: "Firmware"
+    source: ${update_quelle}
+    update_interval: 6h
+
+button:
+  - platform: template
+    id: firmware_pruefen
+    name: "Firmware prüfen"
+    icon: mdi:cloud-search
+    internal: true
+    on_press:
+      - component.update: firmware_update
+
+sensor:
+  # Fortschritt beim Installieren (für das Dashboard)
+  - platform: template
+    id: firmware_fortschritt
+    name: "Firmware Fortschritt"
+    internal: true
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: 2s
+    lambda: |-
+      const auto &i = id(firmware_update).update_info;
+      if (id(firmware_update).state != update::UPDATE_STATE_INSTALLING || !i.has_progress) return NAN;
+      return i.progress;

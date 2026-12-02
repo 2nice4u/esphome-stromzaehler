@@ -6,10 +6,24 @@
   'use strict';
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', main); else main();
 
+  // ---------- Tab-Icon: Tacho mit Blitz (wie die Phasen-Kacheln) ----------
+  const FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f172a"/>' +
+    '<path d="M17 47A20 20 0 1 1 47 47" fill="none" stroke="#334155" stroke-width="7" stroke-linecap="round"/>' +
+    '<path d="M17 47A20 20 0 0 1 40 13.5" fill="none" stroke="#38bdf8" stroke-width="7" stroke-linecap="round"/>' +
+    '<path d="M34 19L24 35h8l-2 11 11-17h-8z" fill="#fbbf24"/></svg>';
+  function favicon() {
+    document.querySelectorAll('link[rel~=icon]').forEach(l => l.remove());
+    const l = document.createElement('link');
+    l.rel = 'icon'; l.type = 'image/svg+xml';
+    l.href = 'data:image/svg+xml,' + encodeURIComponent(FAVICON);
+    document.head.appendChild(l);
+  }
+
   // ---------- ESPHome-Standardansicht (/?esphome) ----------
   // Lädt die offizielle ESPHome-Oberfläche (Steuerung, Logs, OTA-Upload). Braucht Internet im Browser.
   function esphomeView() {
     document.title = 'Stromzähler – ESPHome';
+    favicon();
     document.body.innerHTML =
       '<div style="font:14px system-ui,sans-serif;padding:8px 12px;background:#E6F1FB;color:#0C447C">' +
       '<a href="/" style="color:inherit;font-weight:600">← Zurück zum Dashboard</a></div><esp-app></esp-app>';
@@ -196,6 +210,9 @@ select.in{padding-right:4px}
 details{margin-top:10px;border-top:1px solid var(--bd);padding-top:8px}
 summary{cursor:pointer;font-size:13px;color:var(--t2)}
 pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile);border:1px solid var(--bd);border-radius:8px;padding:8px;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:8px 0}
+[hidden]{display:none!important}
+.btnrot{background:var(--rd);color:#fff}
+.fwbar{height:8px;border-radius:4px;background:var(--ne);overflow:hidden;margin:8px 0 2px}.fwbar i{display:block;height:100%;width:0;background:var(--zs);transition:width .4s}
 .btn2{background:var(--ne);color:var(--t1)}
 `;
 
@@ -282,6 +299,23 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
      <span class="fb" id="mq_fb">Mit „Übernehmen“ speichern. Geänderte Verbindungsdaten übernimmt der ESP mit einem kurzen Neustart (Verlauf und Einstellungen bleiben erhalten).</span>
      <button class="btn" id="b_mq">Übernehmen</button></div>
    </div>
+   <div class="sub" id="sub_fw" style="--sacc:var(--zs)" hidden>
+    <div class="subh"><span style="color:var(--zs)">${ic(P.cloud, 16)}</span>Firmware</div>
+    <div class="row"><span class="lb">Installiert</span><span id="fw_ist">–</span></div>
+    <div class="row" id="fw_r_upd" hidden><span class="lb">Auf GitHub</span><span id="fw_neu">–</span></div>
+    <div class="fwbar" id="fw_bar" hidden><i id="fw_bar_i"></i></div>
+    <div class="fb" id="fw_fb"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+     <button class="btn" id="b_fw_inst" hidden>Jetzt aktualisieren</button>
+     <button class="btn btn2" id="b_fw_check" hidden>Jetzt prüfen</button>
+     <a class="btn btn2" id="fw_notes" href="https://github.com/2nice4u/esphome-stromzaehler/releases" target="_blank" rel="noopener" style="text-decoration:none">Änderungen ↗</a>
+    </div>
+    <div id="fw_reset" hidden style="margin-top:14px;padding-top:10px;border-top:1px solid var(--bd)">
+     <div class="sm mut" style="margin-bottom:6px">Werkseinstellungen löschen <b>alles</b>: WLAN, API-Schlüssel von Home Assistant, Zähler, Ortsnetz, MQTT und Verlauf. Danach startet der ESP mit dem Hotspot „stromzaehler“ neu.</div>
+     <button class="btn btn2" id="b_reset">Werkseinstellungen …</button>
+     <span id="reset_frage" hidden><button class="btn btnrot" id="b_reset_ja">Ja, alles löschen</button> <button class="btn btn2" id="b_reset_nein">Abbrechen</button></span>
+    </div>
+   </div>
    </div>
   </div></div>`, `<span class="mut" id="set_teile" style="font-weight:400;font-size:13px"></span><button class="tog" id="set_tog" aria-expanded="false">aufklappen ▾</button>`, 'full')}
 </div>`;
@@ -347,6 +381,9 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
     // ---------- Kennzahlen ----------
     function renderKpi() {
       const w = totalW();
+      // Tab-Titel: aktuelle Leistung, z. B. "1.472 W · Stromzähler"
+      const titel = isNum(w) ? (w < 0 ? '−' : '') + Math.abs(Math.round(w)).toLocaleString('de-DE') + ' W · Stromzähler' : 'Stromzähler';
+      if (document.title !== titel) document.title = titel;
       show('k_p', isNum(w));
       if (isNum(w)) {
         $('k_pv').textContent = (w < 0 ? '−' : '') + Math.abs(Math.round(w)).toLocaleString('de-DE');   // immer in W
@@ -549,6 +586,43 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       setHTML('mq_st', `<b>● ${esc(teile[0])}</b><span class="mut">${esc(teile.slice(1).join(' · '))}</span>`);
     }
 
+    // ---------- Firmware: Update von GitHub, Werkseinstellungen (nur fertige Firmware) ----------
+    let fwBuilt = false, fwVersion = '', resetTimer = 0;
+    const UPD = { state: null, latest: '', current: '' };
+    function renderFirmware() {
+      const hasUpd = !!E.firmware, hasReset = !!E.werkseinstellungen;
+      show('sub_fw', hasUpd || hasReset);
+      if (!hasUpd && !hasReset) return;
+      if (!fwBuilt) {
+        fwBuilt = true;
+        $('b_fw_check').onclick = async () => { if (await act('firmware_pruefen', 'press', null, 'fw_fb')) $('fw_fb').textContent = 'prüfe auf GitHub …'; };
+        $('b_fw_inst').onclick = async () => {
+          if (await act('firmware', 'install', null, 'fw_fb')) $('fw_fb').textContent = 'lade von GitHub … der ESP startet danach neu';
+        };
+        const frage = an => { $('b_reset').hidden = an; $('reset_frage').hidden = !an; clearTimeout(resetTimer); if (an) resetTimer = setTimeout(() => frage(false), 10000); };
+        $('b_reset').onclick = () => frage(true);
+        $('b_reset_nein').onclick = () => frage(false);
+        $('b_reset_ja').onclick = async () => {
+          frage(false);
+          if (await act('werkseinstellungen', 'press', null, 'fw_fb')) $('fw_fb').textContent = 'Einstellungen werden gelöscht, der ESP startet neu …';
+        };
+      }
+      $('fw_ist').textContent = fwVersion ? 'v' + fwVersion : (UPD.current ? 'v' + UPD.current : '–');
+      $('fw_reset').hidden = !hasReset;
+      $('b_fw_check').hidden = !E.firmware_pruefen;
+      $('fw_r_upd').hidden = !hasUpd;
+      const st = UPD.state, inst = st === 'INSTALLING';
+      let txt = '–';
+      if (st === 'NO UPDATE') txt = '<span style="color:var(--gr)">✓ aktuell</span>';
+      else if (st === 'UPDATE AVAILABLE') txt = `<b style="color:var(--zs)">v${esc(UPD.latest)} verfügbar</b>`;
+      else if (inst) txt = `<span style="color:var(--or)">wird installiert${isNum(S.firmware_fortschritt) ? ' · ' + Math.round(S.firmware_fortschritt) + ' %' : ' …'}</span>`;
+      else if (hasUpd) txt = '<span class="mut">noch nicht geprüft oder GitHub nicht erreichbar</span>';
+      setHTML('fw_neu', txt);
+      $('b_fw_inst').hidden = st !== 'UPDATE AVAILABLE';
+      $('fw_bar').hidden = !inst;
+      if (inst) $('fw_bar_i').style.width = (isNum(S.firmware_fortschritt) ? S.firmware_fortschritt : 0) + '%';
+    }
+
     // Statusgruppe in der Kopfzeile: live · MQTT · Ortsnetz
     function renderStatus(live) {
       const mq = $('g_mq'), on = $('g_on');
@@ -573,15 +647,16 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
 
     // Einstellungen: Karte nur, wenn es etwas einzustellen gibt; beim Laden immer zugeklappt
     function renderEinstellungen() {
-      const me = !$('sub_me').hidden, on = !$('sub_on').hidden, mq = !$('sub_mq').hidden;
-      show('c_set', me || on || mq);
+      const me = !$('sub_me').hidden, on = !$('sub_on').hidden, mq = !$('sub_mq').hidden, fw = !$('sub_fw').hidden;
+      show('c_set', me || on || mq || fw);
       // zwei Spalten: links Zähler (+ MQTT), rechts Ortsnetz; ohne Ortsnetz kommt MQTT nach rechts
       const ziel = on ? $('scol_l') : $('scol_r');
       if ($('sub_mq').parentNode !== ziel) ziel.appendChild($('sub_mq'));
+      if ($('scol_l').lastElementChild !== $('sub_fw')) $('scol_l').appendChild($('sub_fw'));   // Firmware immer links unten
       const rechtsLeer = ![...$('scol_r').children].some(c => !c.hidden), linksLeer = ![...$('scol_l').children].some(c => !c.hidden);
       $('scol_r').hidden = rechtsLeer; $('scol_l').hidden = linksLeer;
       $('sgrid').classList.toggle('eins', rechtsLeer || linksLeer);
-      $('set_teile').textContent = '· ' + [me ? 'Zähler' : '', on ? 'Ortsnetz · Standort' : '', mq ? 'MQTT' : ''].filter(Boolean).join(' · ');
+      $('set_teile').textContent = '· ' + [me ? 'Zähler' : '', on ? 'Ortsnetz · Standort' : '', mq ? 'MQTT' : '', fw ? 'Firmware' : ''].filter(Boolean).join(' · ');
     }
 
     // Einstellmaske: Zeilen werden einmal gebaut, danach nur Werte aktualisiert
@@ -780,6 +855,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     let vp = document.querySelector('meta[name=viewport]');
     if (!vp) { vp = document.createElement('meta'); vp.name = 'viewport'; vp.content = 'width=device-width,initial-scale=1'; document.head.appendChild(vp); }
     document.title = 'Stromzähler';
+    favicon();
     document.body.innerHTML = html;
     $('b_now').onclick = () => act('ortsnetz_jetzt_senden', 'press');
     $('set_tog').onclick = () => {
@@ -852,7 +928,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     }, true);
     document.addEventListener('change', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
     document.addEventListener('focusout', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
-    function render() { renderKpi(); renderPhases(); renderHistory(); renderMeter(); renderMqtt(); renderOrtsnetz(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
+    function render() { renderKpi(); renderPhases(); renderHistory(); renderMeter(); renderMqtt(); renderFirmware(); renderOrtsnetz(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
     function schedule() {
       if (pend) return;
       pend = true;
@@ -883,7 +959,12 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       const ent = E[k] || (E[k] = { domain: en.domain, url: en.url, options: null });
       if (Array.isArray(d.option)) ent.options = d.option;
       seen[k] = Date.now();
-      if (k === 'projektversion') { const v = d.value != null ? d.value : d.state; $('ver').textContent = v ? 'v' + v : ''; $('ver').hidden = !v; return; }
+      if (k === 'projektversion') { const v = d.value != null ? d.value : d.state; fwVersion = v || ''; $('ver').textContent = v ? 'v' + v : ''; $('ver').hidden = !v; schedule(); return; }
+      if (en.domain === 'update') {
+        UPD.state = d.state; UPD.latest = d.value || UPD.latest;
+        if (d.current_version) UPD.current = d.current_version;
+        schedule(); return;
+      }
       if (k === 'verlauf_7_tage') { try { hist = JSON.parse(d.value != null ? d.value : d.state); } catch (_) { hist = null; } schedule(); return; }
       if (en.domain === 'sensor') { const v = typeof d.value === 'number' ? d.value : parseFloat(d.value); S[k] = isNaN(v) ? null : v; }
       else if (en.domain === 'switch') T[k] = d.value === true || d.state === 'ON';
