@@ -188,6 +188,14 @@ anderes Programm im Netz den Schlüssel setzen – im Heimnetz unkritisch. Geht 
 verloren (z. B. Neuinstallation ohne Backup), hilft nur **Werkseinstellungen** (Dashboard → Einstellungen →
 Firmware): das löscht alles (WLAN, Schlüssel, Zähler, Ortsnetz, MQTT, Verlauf), danach den ESP neu einrichten.
 
+Nach **Werkseinstellungen** zeigt Home Assistant beim Gerät „Aufmerksamkeit erforderlich“ bzw. „Neu einrichten“
+mit dem Hinweis, das Gerät habe die Transportverschlüsselung deaktiviert. Bestätigen – Home Assistant setzt danach
+sofort einen neuen Schlüssel, die Verbindung ist wieder verschlüsselt. Löschen und neu hinzufügen ist nicht nötig.
+
+Im Log des ESP tauchen ggf. regelmäßig Meldungen wie `Socket operation failed BAD_INDICATOR` von der Adresse des
+Home-Assistant-Rechners auf. Das ist meist das ESPHome-Add-on, das den Status unverschlüsselt abfragt und vom ESP
+abgewiesen wird – harmlos.
+
 **Update aus dem Dashboard:** Unter **Einstellungen → Firmware** steht die installierte Version mit dem Board, für das
 sie gebaut ist (z. B. „v1.3.1 · ESP32-C3“), und die neueste Version
 auf GitHub (geprüft alle 6 h oder mit „Jetzt prüfen“). „Jetzt aktualisieren“ lädt die passende `.ota.bin` direkt
