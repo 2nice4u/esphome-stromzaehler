@@ -1,0 +1,32 @@
+# esphome-stromzaehler im ESPHome Builder von Home Assistant – alles kommt direkt von GitHub.
+#
+# 1. Im ESPHome Builder: "+ New Device" → Name eingeben → überspringen, dann bei dem neuen Gerät "Edit"
+#    und den ganzen Inhalt durch diese Datei ersetzen (oder eine bestehende Gerätedatei so umbauen).
+# 2. Name und Board anpassen, ggf. ortsnetz/mqtt auskommentieren.
+# 3. In der secrets.yaml des Builders müssen stehen: wifi_ssid, wifi_password, api_key, ota_password
+#    (api_key: der bisherige Schlüssel des Geräts, dann bleibt Home Assistant verbunden).
+# 4. "Install". Zum Aktualisieren später einfach wieder "Install" – ESPHome holt vorher den neuesten Stand.
+
+substitutions:
+  name: stromzaehler             # Gerätename (Kleinbuchstaben, Ziffern, Bindestrich)
+  friendly_name: Stromzähler     # Anzeigename in Home Assistant
+
+packages:
+  stromzaehler:
+    url: https://github.com/2nice4u/esphome-stromzaehler
+    ref: main                    # immer der aktuelle Stand; fest auf eine Version: z. B. v1.3.2 (ab v1.3.2 möglich)
+    refresh: 1d                  # höchstens einmal am Tag neu von GitHub holen (0s = bei jedem Install)
+    files:
+      # Board – genau eins:
+      - boards/wt32-eth01.yaml
+      # - boards/esp32dev.yaml
+      # - boards/d1-mini-esp32.yaml
+      # - boards/esp32-c3.yaml
+      # Zähler – Universal (Auswahl im Dashboard) oder ein festes Profil, z. B. zaehler/sml/logarex-lk13be.yaml
+      - zaehler/universal.yaml
+      # Grundfunktionen und Dashboard
+      - pakete/basis.yaml
+      - pakete/dashboard.yaml
+      # Extras (Zeile auskommentieren, wenn nicht gewünscht)
+      - pakete/ortsnetz.yaml
+      - pakete/mqtt.yaml

@@ -4,12 +4,11 @@
 #   p_l1..p_l3 (W), u_l1..u_l3 (V), netz_f (Hz)  – fehlende Werte bleiben einfach leer
 
 substitutions:
-  projekt_version: "1.3.1"
-  repo_pfad: ""             # nur für firmware/*.yaml: "../"
+  projekt_version: "1.3.2"
 
 esphome:
   includes:
-    - ${repo_pfad}pakete/kern.h
+    - kern.h                 # liegt neben dieser Datei
   name: ${name}
   friendly_name: ${friendly_name}
   project:

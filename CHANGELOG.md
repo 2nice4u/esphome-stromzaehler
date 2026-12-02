@@ -1,5 +1,13 @@
 # Änderungen
 
+## 1.3.2
+
+- **Selbst bauen direkt von GitHub:** Im ESPHome Builder reicht eine kurze Datei mit `packages: … url: …`
+  (siehe `beispiele/home-assistant.yaml`). Aktualisieren = „Install“ drücken. Feste Versionen per `ref: v1.3.2`.
+- Dafür werden `universal.h`, `kern.h` und das Dashboard jetzt relativ zur jeweiligen Paketdatei eingebunden
+  (die Substitution `repo_pfad` entfällt). Für bestehende Builds ändert sich nichts.
+- README: Abschnitte „Selbst bauen mit dem ESPHome Builder“ und „Selbst bauen am PC“ mit Aktualisieren.
+
 ## 1.3.1
 
 - **Fertige Firmware: verschlüsselte Verbindung zu Home Assistant ohne Abtippen.** Home Assistant erzeugt beim

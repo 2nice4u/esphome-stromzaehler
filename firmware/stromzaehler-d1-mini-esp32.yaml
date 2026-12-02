@@ -8,7 +8,6 @@
 substitutions:
   name: stromzaehler
   friendly_name: Stromzähler
-  repo_pfad: "../"
   fw_board: d1-mini-esp32                 # für das Update von GitHub (manifest-d1-mini-esp32.json)
 
 packages:

@@ -225,18 +225,57 @@ fertige Firmware. Die Einstellungen bleiben dabei erhalten; in Home Assistant da
 eigenen `secrets.yaml` eintragen. Update aus dem Dashboard und Werkseinstellungen gibt es nur in der fertigen
 Firmware.
 
-## Schnellstart (selbst bauen)
+## Selbst bauen mit dem ESPHome Builder (Home Assistant) – empfohlen
 
-1. Repo herunterladen (grüner Knopf „Code“ → „Download ZIP“) oder `git clone`.
+Alles kommt direkt von GitHub, nur eine kurze Datei im Builder ist nötig. **Aktualisieren = „Install“ drücken.**
+
+1. Im ESPHome Builder ein Gerät anlegen (oder ein bestehendes öffnen) → **Edit** → den Inhalt durch
+   [`beispiele/home-assistant.yaml`](beispiele/home-assistant.yaml) ersetzen:
+   ```yaml
+   substitutions:
+     name: stromzaehler
+     friendly_name: Stromzähler
+
+   packages:
+     stromzaehler:
+       url: https://github.com/2nice4u/esphome-stromzaehler
+       ref: main
+       refresh: 1d
+       files:
+         - boards/wt32-eth01.yaml      # dein Board
+         - zaehler/universal.yaml
+         - pakete/basis.yaml
+         - pakete/dashboard.yaml
+         - pakete/ortsnetz.yaml        # optional
+         - pakete/mqtt.yaml            # optional
+   ```
+2. In der `secrets.yaml` des Builders müssen `wifi_ssid`, `wifi_password`, `api_key` und `ota_password` stehen
+   (bei einem schon eingebundenen Gerät den bisherigen `api_key` nehmen, dann bleibt Home Assistant verbunden).
+3. **Install.** Beim ersten Mal per USB, danach übers Netz.
+
+**Aktualisieren:** einfach wieder **Install**. ESPHome holt vorher den neuesten Stand von GitHub (mit
+`refresh: 1d` höchstens einmal am Tag; für sofort `refresh: 0s` setzen). Die Ortsnetz-Komponente kommt ebenfalls
+automatisch mit.
+
+**Auf eine bestimmte Version wechseln:** statt `ref: main` den Tag eintragen, z. B. `ref: v1.3.2`, und **Install**.
+Zurück zum aktuellen Stand mit `ref: main`. Möglich ist das ab Version 1.3.2 (ältere Versionen lassen sich nicht
+direkt von GitHub laden). Einstellungen und Verlauf bleiben beim Wechsel erhalten.
+
+**Neue Pakete:** Kommt in einer neuen Version ein Paket dazu (z. B. früher `pakete/mqtt.yaml`), steht das im
+CHANGELOG – dann die Zeile unter `files:` ergänzen.
+
+## Selbst bauen am PC (ESPHome-Kommandozeile)
+
+1. `git clone https://github.com/2nice4u/esphome-stromzaehler.git` und in den Ordner wechseln.
 2. `secrets.yaml.example` nach `secrets.yaml` kopieren und ausfüllen.
-3. In `stromzaehler.yaml` Gerätenamen und Board wählen (genau eine Zeile ohne `#`). Der Zähler bleibt auf
-   `universal.yaml`.
-4. Flashen: beim ersten Mal per USB, z. B. `esphome run stromzaehler.yaml`, danach übers Netz.
+3. `stromzaehler.yaml` in eine eigene Datei kopieren, z. B. `cp stromzaehler.yaml mein-zaehler.yaml`, und darin
+   Gerätenamen, Board und Extras wählen. Die eigene Datei überschreibt `git pull` nie.
+4. Flashen: beim ersten Mal per USB `esphome run mein-zaehler.yaml`, danach übers Netz.
 5. Im Browser `http://stromzaehler.local/` öffnen (bzw. die IP-Adresse). Unter **Einstellungen → Zähler** den eigenen
    Zähler wählen oder bei „Automatisch erkennen“ lassen.
 
-Im ESPHome-Dashboard von Home Assistant: den ganzen Ordner in `/config/esphome/` legen. Die Datei
-`stromzaehler.yaml` erscheint dann als Gerät.
+**Aktualisieren:** `git pull`, dann wieder `esphome run mein-zaehler.yaml`. `secrets.yaml` und die eigene Datei
+bleiben unangetastet. Die kurze GitHub-Variante von oben geht am PC genauso.
 
 ## Dashboard
 

@@ -8,7 +8,6 @@
 substitutions:
   name: stromzaehler
   friendly_name: Stromzähler
-  repo_pfad: "../"
   fw_board: esp32dev                 # für das Update von GitHub (manifest-esp32dev.json)
 
 packages:
