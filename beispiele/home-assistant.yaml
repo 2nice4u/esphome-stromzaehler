@@ -2,7 +2,8 @@
 #
 # 1. Im ESPHome Builder: "+ New Device" → Name eingeben → überspringen, dann bei dem neuen Gerät "Edit"
 #    und den ganzen Inhalt durch diese Datei ersetzen (oder eine bestehende Gerätedatei so umbauen).
-# 2. Name und Board anpassen, ggf. ortsnetz/mqtt auskommentieren.
+# 2. Name anpassen, unter files: genau ein Board und genau einen Zähler aktiv lassen (ohne #),
+#    Extras nach Wunsch.
 # 3. In der secrets.yaml des Builders müssen stehen: wifi_ssid, wifi_password, api_key, ota_password
 #    (api_key: der bisherige Schlüssel des Geräts, dann bleibt Home Assistant verbunden).
 # 4. "Install". Zum Aktualisieren später einfach wieder "Install" – ESPHome holt vorher den neuesten Stand.
@@ -17,16 +18,40 @@ packages:
     ref: main                    # immer der aktuelle Stand; fest auf eine Version: z. B. v1.3.2 (ab v1.3.2 möglich)
     refresh: 1d                  # höchstens einmal am Tag neu von GitHub holen (0s = bei jedem Install)
     files:
-      # Board – genau eins:
+      # Board – genau eins aktiv:
       - boards/wt32-eth01.yaml
       # - boards/esp32dev.yaml
       # - boards/d1-mini-esp32.yaml
       # - boards/esp32-c3.yaml
-      # Zähler – Universal (Auswahl im Dashboard) oder ein festes Profil, z. B. zaehler/sml/logarex-lk13be.yaml
+
+      # Zähler – genau eins aktiv. Universal: Auswahl im Dashboard oder automatisch erkennen
       - zaehler/universal.yaml
-      # Grundfunktionen und Dashboard
+      # feste SML-Profile:
+      # - zaehler/sml/logarex-lk13be.yaml
+      # - zaehler/sml/apator-norax-lepus.yaml
+      # - zaehler/sml/dzg-dws74.yaml
+      # - zaehler/sml/dzg-dws76.yaml
+      # - zaehler/sml/easymeter-q3a-q3b.yaml
+      # - zaehler/sml/ebz-dd3-sml.yaml
+      # - zaehler/sml/efr-sgm.yaml
+      # - zaehler/sml/emh-ehz.yaml
+      # - zaehler/sml/emh-mme40.yaml
+      # - zaehler/sml/holley-dtz541.yaml
+      # - zaehler/sml/iskra-mt175.yaml
+      # - zaehler/sml/iskra-mt631-681-691.yaml
+      # - zaehler/sml/landis-gyr-e220-e320.yaml
+      # - zaehler/sml/allgemein.yaml           # anderer SML-Zähler
+      # feste D0-Profile:
+      # - zaehler/d0/ebz-dd3-d0.yaml
+      # - zaehler/d0/logarex-lk11-lk13-d0.yaml
+      # - zaehler/d0/easymeter-q3d.yaml
+      # - zaehler/d0/iskra-mt174.yaml
+      # - zaehler/d0/itron-ace3000.yaml
+
+      # Grundfunktionen und Dashboard (immer)
       - pakete/basis.yaml
       - pakete/dashboard.yaml
-      # Extras (Zeile auskommentieren, wenn nicht gewünscht)
+
+      # Extras – auskommentieren, wenn nicht gewünscht
       - pakete/ortsnetz.yaml
       - pakete/mqtt.yaml

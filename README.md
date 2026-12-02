@@ -228,6 +228,8 @@ Firmware.
 ## Selbst bauen mit dem ESPHome Builder (Home Assistant) – empfohlen
 
 Alles kommt direkt von GitHub, nur eine kurze Datei im Builder ist nötig. **Aktualisieren = „Install“ drücken.**
+Die Vorlage [`beispiele/home-assistant.yaml`](beispiele/home-assistant.yaml) enthält alle Boards und Zählerprofile
+zum Ein- und Auskommentieren – kopieren, Board und Zähler wählen, flashen.
 
 1. Im ESPHome Builder ein Gerät anlegen (oder ein bestehendes öffnen) → **Edit** → den Inhalt durch
    [`beispiele/home-assistant.yaml`](beispiele/home-assistant.yaml) ersetzen:
