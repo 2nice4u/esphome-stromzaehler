@@ -12,7 +12,8 @@ substitutions:
 http_request:
   id: http_client
   timeout: 15s
-  buffer_size_rx: 2048     # GitHub leitet auf lange Download-Adressen weiter
+  buffer_size_rx: 6144     # GitHub schickt sehr lange Header (Content-Security-Policy über 4 KB)
+  buffer_size_tx: 1536     # Weiterleitung auf lange Download-Adressen (über 500 Zeichen)
   verify_ssl: true
 
 ota:

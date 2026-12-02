@@ -586,7 +586,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     }
 
     // ---------- Firmware: Update von GitHub, Werkseinstellungen (nur fertige Firmware) ----------
-    let fwBuilt = false, fwVersion = '', resetTimer = 0;
+    let fwBuilt = false, fwVersion = '', resetTimer = 0, pruefeSeit = 0, pruefeStand = '';
     const UPD = { state: null, latest: '', current: '' };
     function renderFirmware() {
       const hasUpd = !!E.firmware, hasReset = !!E.werkseinstellungen;
@@ -594,7 +594,13 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       if (!hasUpd && !hasReset) return;
       if (!fwBuilt) {
         fwBuilt = true;
-        $('b_fw_check').onclick = async () => { if (await act('firmware_pruefen', 'press', null, 'fw_fb')) $('fw_fb').textContent = 'prüfe auf GitHub …'; };
+        $('b_fw_check').onclick = async () => {
+          if (await act('firmware_pruefen', 'press', null, 'fw_fb')) {
+            $('fw_fb').textContent = 'prüfe auf GitHub …';
+            pruefeSeit = Date.now(); pruefeStand = UPD.state + '|' + UPD.latest;
+            setTimeout(schedule, 31000);
+          }
+        };
         $('b_fw_inst').onclick = async () => {
           if (await act('firmware', 'install', null, 'fw_fb')) $('fw_fb').textContent = 'lade von GitHub … der ESP startet danach neu';
         };
@@ -617,6 +623,11 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       else if (inst) txt = `<span style="color:var(--or)">wird installiert${isNum(S.firmware_fortschritt) ? ' · ' + Math.round(S.firmware_fortschritt) + ' %' : ' …'}</span>`;
       else if (hasUpd) txt = '<span class="mut">kein Update gefunden – noch nicht geprüft, GitHub nicht erreichbar oder neuestes Release ohne Update-Datei</span>';
       setHTML('fw_neu', txt);
+      // Rückmeldung zu "Jetzt prüfen": Ergebnis da → Text weg; nach 30 s ohne Ergebnis → Hinweis aufs Log
+      if (pruefeSeit) {
+        if (UPD.state + '|' + UPD.latest !== pruefeStand || UPD.state === 'NO UPDATE' || UPD.state === 'UPDATE AVAILABLE') { $('fw_fb').textContent = ''; pruefeSeit = 0; }
+        else if (Date.now() - pruefeSeit > 30000) { $('fw_fb').textContent = 'kein Ergebnis von GitHub – Details im Log (ESPHome ↗)'; pruefeSeit = 0; }
+      }
       $('b_fw_inst').hidden = st !== 'UPDATE AVAILABLE';
       $('fw_bar').hidden = !inst;
       if (inst) $('fw_bar_i').style.width = (isNum(S.firmware_fortschritt) ? S.firmware_fortschritt : 0) + '%';
