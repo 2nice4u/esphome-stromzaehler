@@ -39,7 +39,8 @@ inline Ergebnis opendtu(const std::string &body) {
     }
     e.leistung = total["Power"]["v"] | NAN;
     e.gesamt = in_kwh(total["YieldTotal"]["v"] | NAN, total["YieldTotal"]["u"] | "kWh");
-    for (JsonObject i : root["inverters"].as<JsonArray>()) {
+    JsonArray liste = root["inverters"];   // erst in eine Variable, sonst warnt GCC 14 (dangling reference)
+    for (JsonObject i : liste) {
       e.wr++;
       if (i["reachable"] | false) e.erreichbar++;
       if (!e.namen.empty()) e.namen += ", ";
