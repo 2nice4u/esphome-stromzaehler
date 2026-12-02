@@ -6,6 +6,9 @@
   (siehe `beispiele/home-assistant.yaml`). Aktualisieren = „Install“ drücken. Feste Versionen per `ref: v1.3.2`.
 - Dafür werden `universal.h`, `kern.h` und das Dashboard jetzt relativ zur jeweiligen Paketdatei eingebunden
   (die Substitution `repo_pfad` entfällt). Für bestehende Builds ändert sich nichts.
+- **Eigene Builds: Hinweis auf neue Versionen.** Das Dashboard schaut im Browser auf GitHub nach dem neuesten
+  Release (höchstens alle 6 h) und zeigt unter Einstellungen → Firmware „vX verfügbar – im ESPHome Builder auf
+  Install drücken“. Der ESP wird dafür nicht gebraucht; ohne Internet im Browser bleibt der Hinweis weg.
 - README: Abschnitte „Selbst bauen mit dem ESPHome Builder“ und „Selbst bauen am PC“ mit Aktualisieren.
 
 ## 1.3.1

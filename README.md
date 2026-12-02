@@ -257,6 +257,9 @@ zum Ein- und Auskommentieren – kopieren, Board und Zähler wählen, flashen.
    schon eingebundenen Gerät den bisherigen `api_key` nehmen, dann bleibt Home Assistant verbunden.
 3. **Install.** Beim ersten Mal per USB, danach übers Netz.
 
+Ob es eine neue Version gibt, zeigt das Dashboard unter **Einstellungen → Firmware** („vX verfügbar“). Dafür
+fragt der Browser beim Öffnen GitHub (höchstens alle 6 Stunden); der ESP selbst geht dafür nicht ins Internet.
+
 **Aktualisieren:** einfach wieder **Install**. ESPHome holt vorher den neuesten Stand von GitHub (mit
 `refresh: 1d` höchstens einmal am Tag; für sofort `refresh: 0s` setzen). Die Ortsnetz-Komponente kommt ebenfalls
 automatisch mit.

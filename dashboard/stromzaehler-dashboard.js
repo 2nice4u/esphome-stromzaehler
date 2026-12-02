@@ -589,9 +589,48 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     // ---------- Firmware: Update von GitHub, Werkseinstellungen (nur fertige Firmware) ----------
     let fwBuilt = false, fwVersion = '', resetTimer = 0, pruefeSeit = 0, pruefeStand = '', instSeit = 0, instAlt = '', instTimer = 0;
     const UPD = { state: null, latest: '', current: '' };
+    // Eigener Build: neueste Version auf GitHub im Browser nachsehen (der ESP wird dafür nicht gebraucht).
+    // Ergebnis 6 h im Browser merken, damit GitHub nicht bei jedem Öffnen gefragt wird.
+    const GH = { stand: 'offen', tag: '', url: 'https://github.com/2nice4u/esphome-stromzaehler/releases' };
+    const verTeile = v => String(v || '').replace(/^v/, '').split(/[.-]/).slice(0, 3).map(x => parseInt(x, 10) || 0);
+    const neuer = (a, b) => { const x = verTeile(a), y = verTeile(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+    function ghPruefen() {
+      if (GH.stand !== 'offen') return;
+      GH.stand = 'laeuft';
+      try {
+        const c = JSON.parse(localStorage.getItem('stromzaehlerGitHub') || 'null');
+        if (c && Date.now() - c.zeit < 6 * 3600e3 && c.tag) { GH.tag = c.tag; GH.url = c.url || GH.url; GH.stand = 'ok'; schedule(); return; }
+      } catch (_) {}
+      fetch('https://api.github.com/repos/2nice4u/esphome-stromzaehler/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+        .then(r => r.ok ? r.json() : Promise.reject(r.status))
+        .then(j => {
+          GH.tag = j.tag_name || ''; GH.url = j.html_url || GH.url; GH.stand = GH.tag ? 'ok' : 'fehler';
+          try { localStorage.setItem('stromzaehlerGitHub', JSON.stringify({ zeit: Date.now(), tag: GH.tag, url: GH.url })); } catch (_) {}
+        })
+        .catch(() => { GH.stand = 'fehler'; })
+        .finally(schedule);
+    }
+
     function renderFirmware() {
       const hasUpd = !!E.firmware, hasReset = !!E.werkseinstellungen;
-      show('sub_fw', hasUpd || hasReset);
+      const eigen = !hasUpd && !!fwVersion;          // eigener Build: kein Update von GitHub im ESP
+      show('sub_fw', hasUpd || hasReset || eigen);
+      if (eigen) {
+        ghPruefen();
+        $('fw_ist').textContent = 'v' + fwVersion;
+        $('fw_r_upd').hidden = false;
+        let txt = '<span class="mut">prüfe …</span>';
+        if (GH.stand === 'ok') txt = neuer(GH.tag, fwVersion)
+          ? `<b style="color:var(--zs)">${esc(GH.tag)} verfügbar</b>`
+          : '<span style="color:var(--gr)">✓ aktuell</span>';
+        else if (GH.stand === 'fehler') txt = '<span class="mut">nicht geprüft (GitHub im Browser nicht erreichbar)</span>';
+        setHTML('fw_neu', txt);
+        $('fw_fb').textContent = GH.stand === 'ok' && neuer(GH.tag, fwVersion)
+          ? 'Eigener Build: im ESPHome Builder auf „Install“ drücken (am PC: git pull und neu bauen).' : '';
+        $('fw_notes').href = GH.url;
+        ['b_fw_inst', 'b_fw_check', 'fw_bar', 'fw_reset'].forEach(id => { $(id).hidden = true; });
+        return;
+      }
       if (!hasUpd && !hasReset) return;
       if (!fwBuilt) {
         fwBuilt = true;
