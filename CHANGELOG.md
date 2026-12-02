@@ -5,7 +5,7 @@
 - **Fertige Firmware: verschlüsselte Verbindung zu Home Assistant ohne Abtippen.** Home Assistant erzeugt beim
   Hinzufügen selbst einen Schlüssel und setzt ihn im Gerät (ESPHome `encryption:` ohne festen Schlüssel).
 - **Update aus dem Dashboard und aus Home Assistant direkt von GitHub** (fertige Firmware): Einstellungen →
-  Firmware zeigt installierte und neueste Version, „Jetzt prüfen“, „Jetzt aktualisieren“ mit Fortschritt.
+  Firmware zeigt installierte Version mit Board (z. B. „v1.3.1 · ESP32-C3“) und neueste Version, „Jetzt prüfen“, „Jetzt aktualisieren“ mit Fortschritt.
   Die GitHub Action legt dafür je Board eine `manifest-<board>.json` ans Release; die Firmware-Version kommt bei
   Releases aus dem Tag.
 - **Werkseinstellungen** im Dashboard (fertige Firmware), mit Sicherheitsabfrage.

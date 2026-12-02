@@ -188,7 +188,8 @@ anderes Programm im Netz den Schlüssel setzen – im Heimnetz unkritisch. Geht 
 verloren (z. B. Neuinstallation ohne Backup), hilft nur **Werkseinstellungen** (Dashboard → Einstellungen →
 Firmware): das löscht alles (WLAN, Schlüssel, Zähler, Ortsnetz, MQTT, Verlauf), danach den ESP neu einrichten.
 
-**Update aus dem Dashboard:** Unter **Einstellungen → Firmware** steht die installierte und die neueste Version
+**Update aus dem Dashboard:** Unter **Einstellungen → Firmware** steht die installierte Version mit dem Board, für das
+sie gebaut ist (z. B. „v1.3.1 · ESP32-C3“), und die neueste Version
 auf GitHub (geprüft alle 6 h oder mit „Jetzt prüfen“). „Jetzt aktualisieren“ lädt die passende `.ota.bin` direkt
 von GitHub, prüft die Prüfsumme und startet neu; Einstellungen und Verlauf bleiben. Das Update erscheint auch in
 Home Assistant unter *Einstellungen → Updates*. Installiert wird nie automatisch, nur auf Knopfdruck. Der ESP

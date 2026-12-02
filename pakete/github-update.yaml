@@ -49,3 +49,12 @@ sensor:
       const auto &i = id(firmware_update).update_info;
       if (id(firmware_update).state != update::UPDATE_STATE_INSTALLING || !i.has_progress) return NAN;
       return i.progress;
+
+text_sensor:
+  # Für welches Board diese Firmware gebaut ist (bestimmt, welches Update geladen wird)
+  - platform: template
+    id: firmware_board
+    name: "Firmware Board"
+    internal: true
+    update_interval: never
+    lambda: return {"${fw_board}"};

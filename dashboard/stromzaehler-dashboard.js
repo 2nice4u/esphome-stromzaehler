@@ -612,7 +612,11 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
           if (await act('werkseinstellungen', 'press', null, 'fw_fb')) $('fw_fb').textContent = 'Einstellungen werden gelöscht, der ESP startet neu …';
         };
       }
-      $('fw_ist').textContent = fwVersion ? 'v' + fwVersion : (UPD.current ? 'v' + UPD.current : '–');
+      const BOARDS = { 'esp32dev': 'ESP32-DevKit', 'd1-mini-esp32': 'Wemos D1 mini ESP32', 'esp32-c3': 'ESP32-C3', 'wt32-eth01': 'WT32-ETH01' };
+      const ver = fwVersion ? 'v' + fwVersion : (UPD.current ? 'v' + UPD.current : '–');
+      const brd = T.firmware_board ? ' · ' + (BOARDS[T.firmware_board] || T.firmware_board) : '';
+      $('fw_ist').textContent = ver + brd;
+      $('fw_ist').title = T.firmware_board ? 'Firmware für ' + (BOARDS[T.firmware_board] || T.firmware_board) + ' – Updates kommen aus manifest-' + T.firmware_board + '.json' : '';
       $('fw_reset').hidden = !hasReset;
       $('b_fw_check').hidden = !E.firmware_pruefen;
       $('fw_r_upd').hidden = !hasUpd;
