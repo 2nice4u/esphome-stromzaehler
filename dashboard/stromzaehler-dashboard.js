@@ -333,9 +333,13 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
     const snake = s => String(s).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
       .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
     const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-    const show = (id, on) => { const el = $(id); if (el) el.hidden = !on; };
+    const show = (id, on) => { const el = $(id); if (el && el.hidden !== !on) el.hidden = !on; };
+    const setAria = (el, v) => { if (el.getAttribute('aria-checked') !== v) el.setAttribute('aria-checked', v); };
     // Inhalt nur ersetzen, wenn er sich geändert hat (sonst schließt z. B. Chromium offene Auswahllisten)
     const setHTML = (el, h) => { if (typeof el === 'string') el = $(el); if (el && el._h !== h) { el.innerHTML = h; el._h = h; } };
+    // Text/Sichtbarkeit nur setzen, wenn sich etwas ändert (jede DOM-Änderung kann offene Auswahllisten schließen)
+    const setText = (id, t) => { const el = $(id); if (el && el.textContent !== t) el.textContent = t; };
+    const setHidden = (id, h) => { const el = $(id); if (el && el.hidden !== h) el.hidden = h; };
 
     // ---------- Zustand ----------
     const S = {};        // Zahlenwerte je Schlüssel (snake_case des Namens)
@@ -466,8 +470,8 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       const has = !!(E.zaehler || E.zaehler_status);
       // Lesekopf-Pins: im Bereich Zähler, sonst (feste Profile) im Bereich Firmware
       const pins = T.lesekopf_pins ? String(T.lesekopf_pins) : '';
-      $('me_pins_r').hidden = !(has && pins); $('me_pins').textContent = pins;
-      $('fw_pins_r').hidden = !(!has && pins); $('fw_pins').textContent = pins;
+      setHidden('me_pins_r', !(has && pins)); setText('me_pins', pins);
+      setHidden('fw_pins_r', !(!has && pins)); setText('fw_pins', pins);
       show('sub_me', has);
       if (!has) return;
       const sel = $('me_sel');
@@ -504,7 +508,7 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
         return `<span class="fq" style="--fq:${f}" title="Anteil verworfener Telegramme der letzten ${n}">Fehlerquote ${q} %</span>`;
       });
       setHTML('me_stat', st.join('<br>'));
-      if (T.zaehler_rohdaten != null) $('me_raw').textContent = T.zaehler_rohdaten;
+      if (T.zaehler_rohdaten != null) setText('me_raw', String(T.zaehler_rohdaten));
     }
 
     // ---------- Ortsnetz ----------
@@ -581,7 +585,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       }
       $('sub_mq').querySelectorAll('[data-mq]').forEach(el => {
         const k = el.dataset.mq;
-        if (el.classList.contains('sw')) { el.setAttribute('aria-checked', T[k] === true ? 'true' : 'false'); return; }
+        if (el.classList.contains('sw')) { setAria(el, T[k] === true ? 'true' : 'false'); return; }
         if (el === document.activeElement || el.dataset.geaendert || k === 'mqtt_passwort') return;
         const v = T[k] != null ? String(T[k]) : '';
         if (el.value !== v) el.value = k === 'mqtt_port' && v !== '' ? String(Math.round(parseFloat(v))) : v;
@@ -623,18 +627,18 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       show('sub_fw', hasUpd || hasReset || eigen);
       if (eigen) {
         ghPruefen();
-        $('fw_ist').textContent = 'v' + fwVersion;
-        $('fw_r_upd').hidden = false;
+        setText('fw_ist', 'v' + fwVersion);
+        setHidden('fw_r_upd', false);
         let txt = '<span class="mut">prüfe …</span>';
         if (GH.stand === 'ok') txt = neuer(GH.tag, fwVersion)
           ? `<b style="color:var(--zs)">${esc(GH.tag)} verfügbar</b>`
           : '<span style="color:var(--gr)">✓ aktuell</span>';
         else if (GH.stand === 'fehler') txt = '<span class="mut">nicht geprüft (GitHub im Browser nicht erreichbar)</span>';
         setHTML('fw_neu', txt);
-        $('fw_fb').textContent = GH.stand === 'ok' && neuer(GH.tag, fwVersion)
-          ? 'Eigener Build: im ESPHome Builder auf „Install“ drücken (am PC: git pull und neu bauen).' : '';
-        $('fw_notes').href = GH.url;
-        ['b_fw_inst', 'b_fw_check', 'fw_bar', 'fw_reset'].forEach(id => { $(id).hidden = true; });
+        setText('fw_fb', GH.stand === 'ok' && neuer(GH.tag, fwVersion)
+          ? 'Eigener Build: im ESPHome Builder auf „Install“ drücken (am PC: git pull und neu bauen).' : '');
+        if ($('fw_notes').href !== GH.url) $('fw_notes').href = GH.url;
+        ['b_fw_inst', 'b_fw_check', 'fw_bar', 'fw_reset'].forEach(id => setHidden(id, true));
         return;
       }
       if (!hasUpd && !hasReset) return;
@@ -665,11 +669,12 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       const BOARDS = { 'esp32dev': 'ESP32-DevKit', 'd1-mini-esp32': 'Wemos D1 mini ESP32', 'esp32-c3': 'ESP32-C3', 'wt32-eth01': 'WT32-ETH01' };
       const ver = fwVersion ? 'v' + fwVersion : (UPD.current ? 'v' + UPD.current : '–');
       const brd = T.firmware_board ? ' · ' + (BOARDS[T.firmware_board] || T.firmware_board) : '';
-      $('fw_ist').textContent = ver + brd;
-      $('fw_ist').title = T.firmware_board ? 'Firmware für ' + (BOARDS[T.firmware_board] || T.firmware_board) + ' – Updates kommen aus manifest-' + T.firmware_board + '.json' : '';
-      $('fw_reset').hidden = !hasReset;
-      $('b_fw_check').hidden = !E.firmware_pruefen;
-      $('fw_r_upd').hidden = !hasUpd;
+      setText('fw_ist', ver + brd);
+      const fwTitel = T.firmware_board ? 'Firmware für ' + (BOARDS[T.firmware_board] || T.firmware_board) + ' – Updates kommen aus manifest-' + T.firmware_board + '.json' : '';
+      if ($('fw_ist').title !== fwTitel) $('fw_ist').title = fwTitel;
+      setHidden('fw_reset', !hasReset);
+      setHidden('b_fw_check', !E.firmware_pruefen);
+      setHidden('fw_r_upd', !hasUpd);
       const st = UPD.state;
       let inst = st === 'INSTALLING';
       let txt = '–';
@@ -698,9 +703,9 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
         }
       }
       if (instSeit) setHTML('fw_neu', '<span style="color:var(--or)">wird installiert …</span>');
-      $('b_fw_inst').hidden = st !== 'UPDATE AVAILABLE' || !!instSeit;
-      $('b_fw_check').hidden = $('b_fw_check').hidden || !!instSeit;
-      $('fw_bar').hidden = !inst;
+      setHidden('b_fw_inst', st !== 'UPDATE AVAILABLE' || !!instSeit);
+      if (instSeit) setHidden('b_fw_check', true);
+      setHidden('fw_bar', !inst);
     }
 
     // Statusgruppe in der Kopfzeile: live · MQTT · Ortsnetz
@@ -736,7 +741,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       const rechtsLeer = ![...$('scol_r').children].some(c => !c.hidden), linksLeer = ![...$('scol_l').children].some(c => !c.hidden);
       $('scol_r').hidden = rechtsLeer; $('scol_l').hidden = linksLeer;
       $('sgrid').classList.toggle('eins', rechtsLeer || linksLeer);
-      $('set_teile').textContent = '· ' + [me ? 'Zähler' : '', on ? 'Ortsnetz · Standort' : '', mq ? 'MQTT' : '', fw ? 'Firmware' : ''].filter(Boolean).join(' · ');
+      setText('set_teile', '· ' + [me ? 'Zähler' : '', on ? 'Ortsnetz · Standort' : '', mq ? 'MQTT' : '', fw ? 'Firmware' : ''].filter(Boolean).join(' · '));
     }
 
     // Einstellmaske: Zeilen werden einmal gebaut, danach nur Werte aktualisiert
@@ -789,7 +794,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       $('set').querySelectorAll('[data-k]').forEach(el => {
         const k = el.dataset.k;
         if (el.classList.contains('sw')) {          // Schalter immer aktualisieren (auch mit Fokus nach dem Klick)
-          el.setAttribute('aria-checked', T[k] === true || T[k] === 'ON' ? 'true' : 'false');
+          setAria(el, T[k] === true || T[k] === 'ON' ? 'true' : 'false');
           return;
         }
         if (el === document.activeElement) return;   // Eingabefeld/Auswahl nicht überschreiben, während man tippt/auswählt

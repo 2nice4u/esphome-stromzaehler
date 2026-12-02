@@ -42,5 +42,5 @@ text_sensor:
     id: firmware_board
     name: "Firmware Board"
     internal: true
-    update_interval: never
+    update_interval: 3600s     # sendet auch gleich nach dem Start
     lambda: return {"${fw_board}"};
