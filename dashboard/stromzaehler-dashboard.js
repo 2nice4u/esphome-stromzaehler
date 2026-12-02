@@ -78,6 +78,10 @@
       sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
       moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
       auto: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+      thermo: '<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 10v6"/>',
+      drop: '<path d="M12 3s-6 6.5-6 11a6 6 0 0 0 12 0c0-4.5-6-11-6-11z"/>',
+      dew: '<path d="M12 3s-5 5.5-5 9.5a5 5 0 0 0 10 0C17 8.5 12 3 12 3z"/><path d="M9.5 13a2.5 2.5 0 0 0 2.5 2.5"/>',
+      chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
       gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
     };
 
@@ -260,6 +264,13 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
    <div class="row"><span class="lb">${ic(P.cloud, 16)}Status</span><span class="sm mut" id="on_stat" style="text-align:right">–</span></div>
   </div>
   <div id="on_stats"></div>`, `<a class="olink" href="https://www.ortsnetz-auslastung.de/" target="_blank" rel="noopener">ortsnetz-auslastung.de ↗</a>`)}
+ ${card('c_kl', '--or', 'thermo', 'Klima', `
+  <div class="g2" id="kl_tiles"></div>
+  <div style="margin-top:8px">
+   <div class="row" id="kl_r_tp"><span class="lb">${ic(P.dew, 16)}Taupunkt</span><span id="kl_tp"></span></div>
+   <div class="row"><span class="lb">${ic(P.chip, 16)}Sensor</span><span class="sm mut" id="kl_sens" style="text-align:right">–</span></div>
+  </div>
+  <div class="sm mut" id="kl_hint" style="margin-top:4px">Spanne = Tiefst- und Höchstwert seit Mitternacht</div>`, `<span class="olink" id="kl_ort" style="color:var(--t2)" hidden></span>`)}
  </div>
  ${card('c_set', '--st', 'sliders', 'Einstellungen', `
   <div id="set_body" hidden><div class="sgrid" id="sgrid"><div class="scol" id="scol_l">
@@ -435,7 +446,7 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
 
     // Spalten: ohne Ortsnetz wandert der Verlauf nach rechts, damit keine Lücke bleibt
     function renderSpalten() {
-      const on = !$('c_on').hidden, hist = $('c_hist');
+      const on = !$('c_on').hidden || !$('c_kl').hidden, hist = $('c_hist');
       const ziel = on ? $('col_l') : $('col_r');
       if (hist.parentNode !== ziel) ziel.appendChild(hist);
       const l = [...$('col_l').children].some(c => !c.hidden), r = [...$('col_r').children].some(c => !c.hidden);
@@ -546,6 +557,41 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
 <div class="row sm mut" style="border-top:none"><span class="lb"></span><span class="num">Min</span><span class="num">Mittel</span><span class="num">Max</span></div>
 ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="num">${num(r[1], r[4])}</span><span class="num" style="font-weight:600">${num(r[2], r[4])}</span><span class="num">${num(r[3], r[4])}</span></div>`).join('')}` : '');
       renderSettings();
+    }
+
+    // ---------- Klima (pakete/klima.yaml) ----------
+    // Taupunktabstand: unter 2 K droht Kondenswasser
+    const tpFarbe = k => k >= 5 ? 'p-gr' : k >= 2 ? 'p-ye' : 'p-rd';
+    function renderKlima() {
+      const has = 'klima_info' in E;
+      show('c_kl', has);
+      if (!has) return;
+      let j = null;
+      try { j = JSON.parse(T.klima_info || 'null'); } catch (_) { j = null; }
+      j = j || {};
+      const v = k => fresh(k) ? S[k] : null;
+      const t = v('temperatur'), h = v('luftfeuchte'), p = v('luftdruck'), tp = v('taupunkt');
+      const spanne = (a, b, d) => isNum(a) && isNum(b) ? num(a, d) + ' – ' + num(b, d) : '';
+      const kachel = (icon, farbe, label, wert, einheit, unten) =>
+        `<div class="t"><div class="tl"><span style="color:${farbe}">${ic(P[icon], 15)}</span>${label}</div><div class="tv">${wert} <small>${einheit}</small></div><div class="sm mut" style="min-height:18px">${unten}</div></div>`;
+      let tend = '';
+      if (isNum(j.dp3h)) tend = j.dp3h > 1 ? '↗ steigend' : j.dp3h < -1 ? '↘ fallend' : '→ stabil';
+      const druck = isNum(p) || (j.s || '').indexOf('BM') >= 0;
+      const k = [kachel('thermo', 'var(--or)', 'Temperatur', num(t, 1), '°C', spanne(j.tmin, j.tmax, 1)),
+        kachel('drop', 'var(--fl)', 'Luftfeuchte', num(h, 0), '%', spanne(j.hmin, j.hmax, 0))];
+      if (druck) k.push(kachel('gauge', 'var(--ph)', 'Luftdruck', num(p, 0), 'hPa', tend));
+      const tiles = $('kl_tiles'), cls = druck ? 'g3' : 'g2';
+      if (tiles.className !== cls) tiles.className = cls;
+      setHTML(tiles, k.join(''));
+      setHidden('kl_r_tp', !isNum(tp));
+      setHTML('kl_tp', isNum(tp) ? `<b>${num(tp, 1)} °C</b>` + (isNum(t) ? ` <span class="pill ${tpFarbe(t - tp)}" style="margin-left:6px" title="So weit liegt die Temperatur über dem Taupunkt – unter 2 K kann sich Kondenswasser bilden"><i></i>${num(t - tp, 1)} K Abstand</span>` : '') : '');
+      const pins = j.sda ? ' · I²C SDA ' + String(j.sda).replace('GPIO', '') + ' · SCL ' + String(j.scl).replace('GPIO', '') : '';
+      const sucht = isNum(S.laufzeit) && S.laufzeit < 120;   // nach dem Start kommen die ersten Werte erst nach bis zu 30 s
+      setHTML('kl_sens', j.s ? esc(j.s + pins) : sucht ? 'wird gesucht …' + esc(pins)
+        : `<span style="color:var(--or)">kein Sensor gefunden</span>${esc(pins)}<br>Verkabelung und Pins prüfen, dann neu starten`);
+      setText('kl_ort', j.ort || '');
+      setHidden('kl_ort', !j.ort);
+      setHidden('kl_hint', !(isNum(j.tmin) || isNum(j.hmin)));
     }
 
     // ---------- MQTT ----------
@@ -1013,7 +1059,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     }, true);
     document.addEventListener('change', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
     document.addEventListener('focusout', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
-    function render() { renderKpi(); renderPhases(); renderHistory(); renderMeter(); renderMqtt(); renderFirmware(); renderOrtsnetz(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
+    function render() { renderKpi(); renderPhases(); renderHistory(); renderMeter(); renderMqtt(); renderFirmware(); renderOrtsnetz(); renderKlima(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
     function schedule() {
       if (pend) return;
       pend = true;

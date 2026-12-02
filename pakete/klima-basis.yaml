@@ -1,0 +1,165 @@
+# Klima – gemeinsamer Teil für klima.yaml und klima-sht3x-bme280.yaml (nicht direkt einbinden).
+#
+# I²C-Bus, AHT20 und HTU21D (kollidieren mit nichts), feste Sensoren Temperatur, Luftfeuchte,
+# Luftdruck, Taupunkt, Tiefst-/Höchstwerte seit Mitternacht und Drucktendenz fürs Dashboard.
+# Die Sensoren melden sich mit einer Rangfolge, der beste vorhandene wird genommen (klima.h).
+
+substitutions:
+  klima_ort: "Zählerschrank"     # Schild oben rechts in der Klima-Kachel ("" = keins)
+
+esphome:
+  includes:
+    - klima.h
+
+i2c:
+  id: klima_i2c
+  sda: ${sda_pin}
+  scl: ${scl_pin}
+  scan: true                     # gefundene Adressen stehen beim Start im Log
+
+globals:
+  - id: kl_mm                    # Tiefst-/Höchstwerte heute: t_min, t_max, h_min, h_max
+    type: float[4]
+    restore_value: true
+    initial_value: "{NAN, NAN, NAN, NAN}"
+  - id: kl_tag                   # Tag (fortlaufende Nummer), zu dem kl_mm gehört
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+
+interval:
+  - interval: 10min              # Luftdruck für die Tendenz (3 Stunden)
+    then:
+      - lambda: |-
+          float p;
+          if (klima::druck().hole(p)) klima::druckverlauf().add(p);
+
+sensor:
+  # ---- Sensoren ohne Adresskonflikt ----
+  - platform: aht10
+    variant: AHT20
+    address: 0x38
+    update_interval: 30s
+    temperature:
+      name: "AHT20 Temperatur"
+      internal: true
+      on_value: {lambda: 'klima::temperatur().melde(1, x, "AHT20");'}
+    humidity:
+      name: "AHT20 Luftfeuchte"
+      internal: true
+      on_value: {lambda: 'klima::feuchte().melde(1, x, "AHT20");'}
+
+  - platform: htu21d             # auch SHT21, Si7021
+    address: 0x40
+    update_interval: 30s
+    temperature:
+      name: "HTU21D Temperatur"
+      internal: true
+      on_value: {lambda: 'klima::temperatur().melde(2, x, "HTU21D");'}
+    humidity:
+      name: "HTU21D Luftfeuchte"
+      internal: true
+      on_value: {lambda: 'klima::feuchte().melde(2, x, "HTU21D");'}
+
+  # ---- Feste Sensoren (Home Assistant, MQTT, Dashboard) ----
+  - platform: template
+    id: klima_t
+    name: "Temperatur"
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 30s
+    lambda: |-
+      float v;
+      if (!klima::temperatur().hole(v)) return {};
+      return v;
+
+  - platform: template
+    id: klima_h
+    name: "Luftfeuchte"
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    device_class: humidity
+    state_class: measurement
+    update_interval: 30s
+    lambda: |-
+      float v;
+      if (!klima::feuchte().hole(v)) return {};
+      return v;
+
+  - platform: template
+    id: klima_p
+    name: "Luftdruck"
+    unit_of_measurement: "hPa"
+    accuracy_decimals: 0
+    device_class: atmospheric_pressure
+    state_class: measurement
+    update_interval: 30s
+    lambda: |-
+      float v;
+      if (!klima::druck().hole(v)) return {};
+      return v;
+
+  - platform: template
+    id: klima_tp
+    name: "Taupunkt"
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    device_class: temperature
+    state_class: measurement
+    update_interval: 30s
+    lambda: |-
+      float t, h;
+      klima::temperatur().hole(t);
+      klima::feuchte().hole(h);
+      float d = klima::taupunkt(t, h);
+      if (std::isnan(d)) return {};
+      return d;
+
+text_sensor:
+  - platform: template
+    name: "Klimasensor"          # welcher Sensor gefunden wurde
+    icon: mdi:chip
+    entity_category: diagnostic
+    update_interval: 60s
+    lambda: |-
+      float x;
+      std::string s = klima::sensorname(klima::temperatur().hole(x), klima::feuchte().hole(x), klima::druck().hole(x));
+      return s.empty() ? std::string("keiner gefunden") : s;
+
+  # Zusatzwerte fürs Dashboard (nicht in Home Assistant sichtbar)
+  - platform: template
+    id: klima_info
+    name: "Klima Info"
+    internal: true
+    update_interval: 30s
+    lambda: |-
+      float t, h, p, d3h;
+      const char *nt = klima::temperatur().hole(t);
+      const char *nh = klima::feuchte().hole(h);
+      const char *np = klima::druck().hole(p);
+      // neuer Tag: Tiefst-/Höchstwerte zurücksetzen
+      auto jetzt = id(sntp_time).now();
+      if (jetzt.is_valid()) {
+        uint32_t tag = zs_tag(jetzt);
+        if (tag != id(kl_tag)) {
+          id(kl_tag) = tag;
+          for (int i = 0; i < 4; i++) id(kl_mm)[i] = NAN;
+        }
+      }
+      if (!std::isnan(t)) {
+        if (std::isnan(id(kl_mm)[0]) || t < id(kl_mm)[0]) id(kl_mm)[0] = t;
+        if (std::isnan(id(kl_mm)[1]) || t > id(kl_mm)[1]) id(kl_mm)[1] = t;
+      }
+      if (!std::isnan(h)) {
+        if (std::isnan(id(kl_mm)[2]) || h < id(kl_mm)[2]) id(kl_mm)[2] = h;
+        if (std::isnan(id(kl_mm)[3]) || h > id(kl_mm)[3]) id(kl_mm)[3] = h;
+      }
+      bool tend = klima::druckverlauf().tendenz(d3h);
+      std::string s = "{\"s\":\"" + klima::sensorname(nt, nh, np) + "\"";
+      s += ",\"ort\":\"${klima_ort}\",\"sda\":\"${sda_pin}\",\"scl\":\"${scl_pin}\"";
+      s += ",\"tmin\":" + klima::jz(id(kl_mm)[0], 1) + ",\"tmax\":" + klima::jz(id(kl_mm)[1], 1);
+      s += ",\"hmin\":" + klima::jz(id(kl_mm)[2], 0) + ",\"hmax\":" + klima::jz(id(kl_mm)[3], 0);
+      s += ",\"dp3h\":" + (tend ? klima::jz(d3h, 1) : std::string("null")) + "}";
+      return s;

@@ -59,3 +59,6 @@ packages:
   dashboard: !include pakete/dashboard.yaml     # eigenes Web-Dashboard unter http://<gerät>/
   # ortsnetz: !include pakete/ortsnetz.yaml     # Spannung an ortsnetz-auslastung.de senden
   # mqtt: !include pakete/mqtt.yaml             # Werte per MQTT senden (Broker im Dashboard einstellen)
+  # Klima-Sensor an I²C mit eigener Kachel – höchstens eine Zeile aktiv (Pins: sda_pin/scl_pin, siehe README):
+  # klima: !include pakete/klima.yaml               # erkennt selbst: SHT4x, AHT20, HTU21D, BMP280
+  # klima: !include pakete/klima-sht3x-bme280.yaml  # stattdessen für SHT3x oder BME280

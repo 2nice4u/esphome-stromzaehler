@@ -1,0 +1,59 @@
+# Klima (optional) – Variante für SHT3x und BME280. Statt klima.yaml einbinden, nicht zusätzlich.
+#
+# Erkennt beim Start selbst, was angeschlossen ist – alles gleichzeitig eingetragen:
+#   SHT3x/SHT31/SHT35 (0x44), AHT20 (0x38), HTU21D/SHT21/Si7021 (0x40), BME280 (0x76 oder 0x77)
+# Gibt es mehrere, gilt für Temperatur/Feuchte SHT3x vor AHT20 vor HTU21D vor BME280.
+# Nicht angeschlossene Sensoren meldet ESPHome beim Start einmal als Fehler ("FAILED") – das ist normal.
+#
+# Warum ein eigenes Paket? SHT3x und SHT4x liegen beide auf 0x44, BME280 und BMP280 beide auf 0x76/0x77 –
+# ESPHome kann sie an derselben Adresse nicht gleichzeitig abfragen.
+#
+# Verdrahtung und Pins wie in klima.yaml beschrieben.
+
+packages:
+  klima_basis: !include klima-basis.yaml
+
+sensor:
+  - platform: sht3xd
+    address: 0x44
+    update_interval: 30s
+    temperature:
+      name: "SHT3x Temperatur"
+      internal: true
+      on_value: {lambda: 'klima::temperatur().melde(0, x, "SHT3x");'}
+    humidity:
+      name: "SHT3x Luftfeuchte"
+      internal: true
+      on_value: {lambda: 'klima::feuchte().melde(0, x, "SHT3x");'}
+
+  - platform: bme280_i2c
+    address: 0x76
+    update_interval: 30s
+    temperature:
+      name: "BME280 (0x76) Temperatur"
+      internal: true
+      on_value: {lambda: 'klima::temperatur().melde(3, x, "BME280");'}
+    humidity:
+      name: "BME280 (0x76) Luftfeuchte"
+      internal: true
+      on_value: {lambda: 'klima::feuchte().melde(3, x, "BME280");'}
+    pressure:
+      name: "BME280 (0x76) Luftdruck"
+      internal: true
+      on_value: {lambda: 'klima::druck().melde(0, x, "BME280");'}
+
+  - platform: bme280_i2c
+    address: 0x77
+    update_interval: 30s
+    temperature:
+      name: "BME280 (0x77) Temperatur"
+      internal: true
+      on_value: {lambda: 'klima::temperatur().melde(4, x, "BME280");'}
+    humidity:
+      name: "BME280 (0x77) Luftfeuchte"
+      internal: true
+      on_value: {lambda: 'klima::feuchte().melde(4, x, "BME280");'}
+    pressure:
+      name: "BME280 (0x77) Luftdruck"
+      internal: true
+      on_value: {lambda: 'klima::druck().melde(1, x, "BME280");'}

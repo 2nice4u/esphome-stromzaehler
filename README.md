@@ -383,6 +383,40 @@ nicht. Alles bleibt über Neustarts gespeichert, neu flashen ist nicht nötig.
 - Nur unverschlüsseltes MQTT (Port 1883). TLS braucht zusammen mit dem HTTPS-Senden an ortsnetz-auslastung.de zu
   viel Speicher.
 
+## Klima-Sensor (optional)
+
+Ein I²C-Sensor im Zählerschrank liefert Temperatur, Luftfeuchte, Luftdruck und Taupunkt – mit eigener Kachel
+im Dashboard und als normale Einträge in Home Assistant (bei aktivem MQTT auch dort). Nur für eigene Builds,
+in der fertigen Firmware nicht enthalten.
+
+In der Vorlage (bzw. `stromzaehler.yaml`) **eine** der beiden Zeilen aktivieren:
+
+| Paket | Sensoren (alle gleichzeitig eingetragen, erkannt wird beim Start) |
+|---|---|
+| `pakete/klima.yaml` | SHT4x (0x44), AHT20 (0x38), HTU21D/SHT21/Si7021 (0x40), BMP280 (0x76/0x77) |
+| `pakete/klima-sht3x-bme280.yaml` | SHT3x (0x44), AHT20, HTU21D/SHT21/Si7021, BME280 (0x76/0x77) |
+
+SHT3x und SHT4x bzw. BME280 und BMP280 haben dieselben Adressen, deshalb zwei Pakete. Die beliebte Platine
+„AHT20 + BMP280“ geht mit `klima.yaml`. Sind mehrere Sensoren dran, gilt für Temperatur und Feuchte:
+SHT vor AHT20 vor HTU21D vor BMP/BME280 (deren Temperatur ist durch Eigenerwärmung meist etwas zu hoch).
+
+| Board | SDA | SCL |
+|---|---|---|
+| wt32-eth01 | GPIO33 | GPIO32 |
+| esp32dev, d1-mini-esp32 | GPIO21 | GPIO22 |
+| esp32-c3 | GPIO6 | GPIO7 |
+
+Andere Pins: `sda_pin: GPIO…` / `scl_pin: GPIO…` unter `substitutions:`. Versorgung 3V3 und GND.
+
+- Die Kachel zeigt Temperatur und Feuchte mit Tiefst-/Höchstwert seit Mitternacht (bleibt über Neustarts
+  erhalten), Luftdruck mit Tendenz der letzten 3 Stunden (steigend/fallend ab 1 hPa), den Taupunkt und den Abstand
+  dazu: grün ab 5 K, orange 2–5 K, rot unter 2 K – dann kann sich im Schrank Kondenswasser bilden.
+- Darunter steht, welcher Sensor gefunden wurde und an welchen Pins. „kein Sensor gefunden“: Verkabelung und Pins
+  prüfen, im Log steht beim Start, welche I²C-Adressen der Bus gefunden hat.
+- Nicht angeschlossene Sensoren meldet ESPHome beim Start einmal als Fehler (`FAILED`) – das ist normal. Nach dem
+  Umstecken einmal neu starten. Fällt ein Sensor im Betrieb aus, verschwinden seine Werte nach 5 Minuten.
+- Das Schild oben rechts in der Kachel („Zählerschrank“) lässt sich mit `klima_ort:` ändern, `""` blendet es aus.
+
 ## Einträge in Home Assistant
 
 | Eintrag | Bedeutung |
@@ -396,6 +430,7 @@ nicht. Alles bleibt über Neustarts gespeichert, neu flashen ist nicht nötig.
 | Zähler-Status | Protokoll, Fehlerquote, Telegramme, Fehler mit Grund, verworfene Werte (nur Universal) |
 | Zähler Fehlerquote | % verworfener Telegramme der letzten 1000 – z. B. für eine Warnung, wenn der Lesekopf abfällt |
 | Zählermodell, Projektversion, Laufzeit, WLAN-Signal | Diagnose |
+| Temperatur, Luftfeuchte, Luftdruck, Taupunkt, Klimasensor | nur mit Klima-Paket |
 | Neustart, Neustart (Safe Mode) | Knöpfe |
 
 ## Fehlersuche
@@ -458,6 +493,10 @@ pakete/github-update.yaml    ← Update der fertigen Firmware direkt von GitHub
 pakete/dashboard.yaml   ← bindet dashboard/stromzaehler-dashboard.js ein
 pakete/ortsnetz.yaml    ← Ortsnetz-Auslastung
 pakete/mqtt.yaml        ← MQTT mit Einstellung im Dashboard
+pakete/klima.yaml       ← Klima-Sensor (SHT4x, AHT20, HTU21D, BMP280), optional
+pakete/klima-sht3x-bme280.yaml ← Klima-Sensor, Variante mit SHT3x/BME280
+pakete/klima-basis.yaml ← gemeinsamer Teil der Klima-Pakete (I²C, feste Sensoren, Tageswerte)
+pakete/klima.h          ← Auswahl des besten Sensors, Taupunkt, Drucktendenz
 ```
 
 Alle Zählerprofile liefern dieselben Sensor-IDs (`bezug_gesamt`, `einsp_gesamt`, `leistung_gesamt`,

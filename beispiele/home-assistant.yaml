@@ -16,6 +16,11 @@ substitutions:
   #   wt32-eth01: RX GPIO3 / TX GPIO1   esp32dev und d1-mini-esp32: RX GPIO16 / TX GPIO17   esp32-c3: RX GPIO20 / TX GPIO21
   # rx_pin: GPIO16               # Empfang am ESP = TX-Ausgang des Lesekopfs
   # tx_pin: GPIO17               # Senden am ESP = RX-Eingang des Lesekopfs (nur für D0-Anfrage nötig)
+  # Optional für ein Klima-Paket: andere I²C-Pins (sonst gelten die des Boards):
+  #   wt32-eth01: SDA GPIO33 / SCL GPIO32   esp32dev und d1-mini-esp32: SDA GPIO21 / SCL GPIO22   esp32-c3: SDA GPIO6 / SCL GPIO7
+  # sda_pin: GPIO33
+  # scl_pin: GPIO32
+  # klima_ort: Zählerschrank     # Schild in der Klima-Kachel ("" = keins)
 
 packages:
   stromzaehler:
@@ -60,3 +65,7 @@ packages:
       # Extras – auskommentieren, wenn nicht gewünscht
       - pakete/ortsnetz.yaml
       - pakete/mqtt.yaml
+
+      # Klima (Temperatur, Luftfeuchte, Luftdruck, Taupunkt) mit eigener Kachel – höchstens eins aktiv:
+      # - pakete/klima.yaml                # erkennt selbst: SHT4x, AHT20, HTU21D, BMP280
+      # - pakete/klima-sht3x-bme280.yaml   # stattdessen für SHT3x oder BME280 (gleiche Adressen wie SHT4x/BMP280)

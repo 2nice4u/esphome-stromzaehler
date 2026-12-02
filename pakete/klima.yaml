@@ -1,0 +1,54 @@
+# Klima (optional): Temperatur, Luftfeuchte, Luftdruck und Taupunkt mit eigener Kachel im Dashboard.
+#
+# Erkennt beim Start selbst, was angeschlossen ist – alles gleichzeitig eingetragen:
+#   SHT4x (0x44), AHT20 (0x38), HTU21D/SHT21/Si7021 (0x40), BMP280 (0x76 oder 0x77)
+# Gängige Kombi: AHT20 + BMP280 auf einer Platine. Gibt es mehrere, gilt für Temperatur/Feuchte
+# SHT4x vor AHT20 vor HTU21D vor BMP280.
+# Nicht angeschlossene Sensoren meldet ESPHome beim Start einmal als Fehler ("FAILED") – das ist normal.
+# Nach dem Umstecken eines Sensors einmal neu starten.
+#
+# SHT3x oder BME280? Die haben dieselben Adressen wie SHT4x/BMP280 → klima-sht3x-bme280.yaml nehmen.
+#
+# Verdrahtung: VCC -> 3V3, GND -> GND, SDA/SCL an die I²C-Pins des Boards
+# (Vorgabe: wt32-eth01 GPIO33/GPIO32, esp32dev und d1-mini-esp32 GPIO21/GPIO22, esp32-c3 GPIO6/GPIO7;
+#  andere Pins mit den Substitutionen sda_pin / scl_pin).
+
+packages:
+  klima_basis: !include klima-basis.yaml
+
+sensor:
+  - platform: sht4x
+    address: 0x44
+    update_interval: 30s
+    temperature:
+      name: "SHT4x Temperatur"
+      internal: true
+      on_value: {lambda: 'klima::temperatur().melde(0, x, "SHT4x");'}
+    humidity:
+      name: "SHT4x Luftfeuchte"
+      internal: true
+      on_value: {lambda: 'klima::feuchte().melde(0, x, "SHT4x");'}
+
+  - platform: bmp280_i2c
+    address: 0x76
+    update_interval: 30s
+    temperature:
+      name: "BMP280 (0x76) Temperatur"
+      internal: true
+      on_value: {lambda: 'klima::temperatur().melde(3, x, "BMP280");'}
+    pressure:
+      name: "BMP280 (0x76) Luftdruck"
+      internal: true
+      on_value: {lambda: 'klima::druck().melde(0, x, "BMP280");'}
+
+  - platform: bmp280_i2c
+    address: 0x77
+    update_interval: 30s
+    temperature:
+      name: "BMP280 (0x77) Temperatur"
+      internal: true
+      on_value: {lambda: 'klima::temperatur().melde(4, x, "BMP280");'}
+    pressure:
+      name: "BMP280 (0x77) Luftdruck"
+      internal: true
+      on_value: {lambda: 'klima::druck().melde(1, x, "BMP280");'}

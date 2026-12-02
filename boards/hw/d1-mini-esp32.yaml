@@ -8,6 +8,8 @@
 substitutions:
   rx_pin: GPIO16
   tx_pin: GPIO17
+  sda_pin: GPIO21    # I²C für die Klima-Pakete (nur wenn eingebunden)
+  scl_pin: GPIO22
 
 esp32:
   board: wemos_d1_mini32

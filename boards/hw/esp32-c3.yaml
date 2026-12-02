@@ -11,6 +11,8 @@
 substitutions:
   rx_pin: GPIO20
   tx_pin: GPIO21
+  sda_pin: GPIO6    # I²C für die Klima-Pakete (nur wenn eingebunden)
+  scl_pin: GPIO7
 
 esp32:
   board: esp32-c3-devkitm-1
