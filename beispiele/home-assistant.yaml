@@ -4,8 +4,9 @@
 #    und den ganzen Inhalt durch diese Datei ersetzen (oder eine bestehende Gerätedatei so umbauen).
 # 2. Name anpassen, unter files: genau ein Board und genau einen Zähler aktiv lassen (ohne #),
 #    Extras nach Wunsch.
-# 3. In der secrets.yaml des Builders müssen stehen: wifi_ssid, wifi_password, api_key, ota_password
-#    (api_key: der bisherige Schlüssel des Geräts, dann bleibt Home Assistant verbunden).
+# 3. In der vorhandenen secrets.yaml des Builders fehlende Einträge aus secrets.yaml.example ergänzen:
+#    api_key, ota_password, bei WLAN-Boards ap_password (wifi_ssid/wifi_password werden mitbenutzt).
+#    Bei einem schon eingebundenen Gerät den bisherigen api_key nehmen, dann bleibt Home Assistant verbunden.
 # 4. "Install". Zum Aktualisieren später einfach wieder "Install" – ESPHome holt vorher den neuesten Stand.
 
 substitutions:

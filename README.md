@@ -251,8 +251,10 @@ zum Ein- und Auskommentieren – kopieren, Board und Zähler wählen, flashen.
          - pakete/ortsnetz.yaml        # optional
          - pakete/mqtt.yaml            # optional
    ```
-2. In der `secrets.yaml` des Builders müssen `wifi_ssid`, `wifi_password`, `api_key` und `ota_password` stehen
-   (bei einem schon eingebundenen Gerät den bisherigen `api_key` nehmen, dann bleibt Home Assistant verbunden).
+2. In der vorhandenen `secrets.yaml` des Builders die fehlenden Einträge aus
+   [`secrets.yaml.example`](secrets.yaml.example) ergänzen: `api_key`, `ota_password` und bei WLAN-Boards
+   `ap_password`. Vorhandene Einträge wie `wifi_ssid` und `wifi_password` werden einfach mitbenutzt. Bei einem
+   schon eingebundenen Gerät den bisherigen `api_key` nehmen, dann bleibt Home Assistant verbunden.
 3. **Install.** Beim ersten Mal per USB, danach übers Netz.
 
 **Aktualisieren:** einfach wieder **Install**. ESPHome holt vorher den neuesten Stand von GitHub (mit
