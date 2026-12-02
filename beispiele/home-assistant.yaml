@@ -12,6 +12,10 @@
 substitutions:
   name: stromzaehler             # Gerätename (Kleinbuchstaben, Ziffern, Bindestrich)
   friendly_name: Stromzähler     # Anzeigename in Home Assistant
+  # Optional: andere Pins für den Lesekopf (sonst gelten die des Boards):
+  #   wt32-eth01: RX GPIO3 / TX GPIO1   esp32dev und d1-mini-esp32: RX GPIO16 / TX GPIO17   esp32-c3: RX GPIO20 / TX GPIO21
+  # rx_pin: GPIO16               # Empfang am ESP = TX-Ausgang des Lesekopfs
+  # tx_pin: GPIO17               # Senden am ESP = RX-Eingang des Lesekopfs (nur für D0-Anfrage nötig)
 
 packages:
   stromzaehler:

@@ -268,6 +268,10 @@ automatisch mit.
 Zurück zum aktuellen Stand mit `ref: main`. Möglich ist das ab Version 1.3.2 (ältere Versionen lassen sich nicht
 direkt von GitHub laden). Einstellungen und Verlauf bleiben beim Wechsel erhalten.
 
+**Andere Pins:** Unter `substitutions:` lassen sich `rx_pin` und `tx_pin` überschreiben, z. B. `rx_pin: GPIO5`
+(Empfang am ESP = TX-Ausgang des Lesekopfs). Welche Pins die laufende Firmware nutzt, steht im Dashboard unter
+**Einstellungen → Zähler** („Lesekopf: RX … · TX …“).
+
 **Neue Pakete:** Kommt in einer neuen Version ein Paket dazu (z. B. früher `pakete/mqtt.yaml`), steht das im
 CHANGELOG – dann die Zeile unter `files:` ergänzen.
 

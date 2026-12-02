@@ -134,6 +134,13 @@ sensor:
     entity_category: diagnostic
 
 text_sensor:
+  # Pins, mit denen diese Firmware gebaut ist (Anzeige im Dashboard, nicht in Home Assistant)
+  - platform: template
+    id: lesekopf_pins
+    name: "Lesekopf Pins"
+    internal: true
+    update_interval: never
+    lambda: return {"RX ${rx_pin} · TX ${tx_pin}"};
   - platform: template
     name: "Projektversion"
     entity_category: diagnostic

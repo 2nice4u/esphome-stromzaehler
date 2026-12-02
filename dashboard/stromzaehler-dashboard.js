@@ -267,6 +267,7 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
     <div class="subh"><span style="color:var(--me)">${ic(P.meter, 16)}</span>Zähler</div>
     <select class="in full" id="me_sel" aria-label="Zähler auswählen"></select>
     <div class="sm mut" id="me_stat" style="margin-top:8px">–</div>
+    <div class="row" id="me_pins_r" hidden><span class="lb">Lesekopf</span><span id="me_pins" title="Pins, mit denen diese Firmware gebaut ist (RX = TX des Lesekopfs)">–</span></div>
     <div class="fb" id="me_fb"></div>
     <details id="me_det"><summary>Rohdaten des letzten Telegramms</summary>
      <pre id="me_raw">–</pre>
@@ -303,6 +304,7 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
     <div class="subh"><span style="color:var(--zs)">${ic(P.cloud, 16)}</span>Firmware</div>
     <div class="row"><span class="lb">Installiert</span><span id="fw_ist">–</span></div>
     <div class="row" id="fw_r_upd" hidden><span class="lb">Auf GitHub</span><span id="fw_neu">–</span></div>
+    <div class="row" id="fw_pins_r" hidden><span class="lb">Lesekopf</span><span id="fw_pins">–</span></div>
     <div class="fwbar" id="fw_bar" hidden><i id="fw_bar_i"></i></div>
     <div class="fb" id="fw_fb"></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
@@ -462,6 +464,10 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
     let meSig = '';
     function renderMeter() {
       const has = !!(E.zaehler || E.zaehler_status);
+      // Lesekopf-Pins: im Bereich Zähler, sonst (feste Profile) im Bereich Firmware
+      const pins = T.lesekopf_pins ? String(T.lesekopf_pins) : '';
+      $('me_pins_r').hidden = !(has && pins); $('me_pins').textContent = pins;
+      $('fw_pins_r').hidden = !(!has && pins); $('fw_pins').textContent = pins;
       show('sub_me', has);
       if (!has) return;
       const sel = $('me_sel');

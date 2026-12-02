@@ -9,6 +9,8 @@
 - **Eigene Builds: Hinweis auf neue Versionen.** Das Dashboard schaut im Browser auf GitHub nach dem neuesten
   Release (höchstens alle 6 h) und zeigt unter Einstellungen → Firmware „vX verfügbar – im ESPHome Builder auf
   Install drücken“. Der ESP wird dafür nicht gebraucht; ohne Internet im Browser bleibt der Hinweis weg.
+- Lesekopf-Pins im Dashboard (Einstellungen → Zähler: „Lesekopf: RX … · TX …“); in der Vorlage lassen sich
+  `rx_pin`/`tx_pin` per Substitution ändern.
 - README: Abschnitte „Selbst bauen mit dem ESPHome Builder“ und „Selbst bauen am PC“ mit Aktualisieren.
 
 ## 1.3.1
