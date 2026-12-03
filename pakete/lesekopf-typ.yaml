@@ -1,0 +1,60 @@
+# Lesekopf-Typ (ESP32-C3) – fertige WLAN-Leseköpfe mit eingebautem ESP32-C3 haben den Lesekopf an anderen Pins
+# als ein selbst verdrahteter C3. Im Dashboard (Einstellungen → Zähler) den Typ wählen; der ESP startet neu und
+# richtet die serielle Schnittstelle auf die passenden Pins ein. Nur feste, geprüfte Belegungen – keine freie Eingabe,
+# damit niemand aus Versehen einen Flash- oder USB-Pin erwischt.
+#
+#   Standard (Board)     RX/TX aus den Substitutionen (C3: GPIO20/GPIO21)
+#   Hichi WiFi v2        GPIO3 / GPIO1     (ungetestet)
+#   bitShake Air         GPIO5 / GPIO4     (ungetestet)
+#   stromleser WiFi      GPIO3 / GPIO1     (ungetestet)
+#   SMI SMA V32          GPIO3 / GPIO1     (ungetestet)
+
+esphome:
+  on_boot:
+    priority: 600                # nach UART und Auswahl, bevor die Zählerauslesung startet
+    then:
+      - lambda: |-
+          const std::string t = id(lesekopf_typ).current_option();
+          int rx = -1, tx = -1;
+          if (t == "Hichi WiFi v2" || t == "stromleser WiFi" || t == "SMI SMA V32") { rx = 3; tx = 1; }
+          else if (t == "bitShake Air") { rx = 5; tx = 4; }
+          if (rx < 0) return;        // Standard: Pins aus der Firmware
+          auto *u = id(uart_zaehler);
+          // alte Pins freigeben, sonst hängen sie weiter am UART
+          auto nr = [](const char *s) { while (*s && !isdigit((unsigned char) *s)) s++; return atoi(s); };
+          gpio_reset_pin((gpio_num_t) nr("${rx_pin}"));
+          gpio_reset_pin((gpio_num_t) nr("${tx_pin}"));
+          auto *prx = new esphome::esp32::ESP32InternalGPIOPin();
+          prx->set_pin((gpio_num_t) rx);
+          prx->set_flags(esphome::gpio::FLAG_INPUT);
+          auto *ptx = new esphome::esp32::ESP32InternalGPIOPin();
+          ptx->set_pin((gpio_num_t) tx);
+          ptx->set_flags(esphome::gpio::FLAG_OUTPUT);
+          u->set_rx_pin(prx);
+          u->set_tx_pin(ptx);
+          u->load_settings(false);
+          char b[48];
+          snprintf(b, sizeof(b), "RX GPIO%d · TX GPIO%d", rx, tx);
+          id(lk_pins) = b;
+          id(lesekopf_pins).update();
+          ESP_LOGI("lesekopf", "Lesekopf-Typ %s: RX GPIO%d, TX GPIO%d", t.c_str(), rx, tx);
+
+select:
+  - platform: template
+    id: lesekopf_typ
+    name: "Lesekopf-Typ"
+    icon: mdi:eye-circle-outline
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Standard (Board)"
+      - "Hichi WiFi v2"
+      - "bitShake Air"
+      - "stromleser WiFi"
+      - "SMI SMA V32"
+    initial_option: "Standard (Board)"
+    set_action:                  # nur bei einer Änderung durch den Nutzer, nicht beim Start
+      - logger.log: "Lesekopf-Typ geändert – Neustart in 2 s"
+      - delay: 2s
+      - lambda: App.safe_reboot();

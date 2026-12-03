@@ -119,6 +119,7 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .grp>span{display:inline-flex;align-items:center}.grp>span[hidden]{display:none}.grp .dot{width:8px;height:8px}
 .grpw{display:inline-flex}@media(max-width:700px){.grpw{flex-basis:100%}}
 .mqst{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;font-size:13px;margin-bottom:6px;color:var(--t1);background:color-mix(in srgb,var(--mqc,var(--gy)) 13%,transparent)}
+@media(max-width:700px){.mqst{flex-direction:column;align-items:flex-start;gap:2px}}
 .mqst b{color:var(--mqc,var(--t2));white-space:nowrap}
 .zm button{width:30px;height:30px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--t1);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 .zm .zv{min-width:50px;text-align:center;font-size:12px;font-weight:600;padding:4px 8px;border-radius:999px;background:var(--ne);color:var(--t1);cursor:pointer;user-select:none}
@@ -307,6 +308,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
     <div class="subh"><span style="color:var(--me)">${ic(P.meter, 16)}</span>Zähler</div>
     <select class="in full" id="me_sel" aria-label="Zähler auswählen"></select>
     <div class="sm mut" id="me_stat" style="margin-top:8px">–</div>
+    <div class="row" id="me_typ_r" hidden><span class="lb">Lesekopf-Typ</span><select class="in" id="me_typ" aria-label="Lesekopf-Typ" title="Fertige WLAN-Leseköpfe mit ESP32-C3 haben den Lesekopf an anderen Pins – nach der Auswahl startet der ESP neu"></select></div>
     <div class="row" id="me_pins_r" hidden><span class="lb">Lesekopf</span><span id="me_pins" title="Pins, mit denen diese Firmware gebaut ist (RX = TX des Lesekopfs)">–</span></div>
     <div class="row" id="me_gl_r" hidden><span class="lb">Glättung</span><span><input class="in" type="number" min="0" max="300" id="me_gl" style="max-width:80px" aria-label="Glättung in Sekunden" title="Fenster für „Leistung geglättet“ (0 = aus)"> <span class="mut">s</span> <span class="mut" id="me_glv"></span></span></div>
     <div class="fb" id="me_fb"></div>
@@ -620,6 +622,21 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       show('sub_me', has);
       if (!has) return;
       renderLesetest();
+      // Lesekopf-Typ (nur ESP32-C3): Auswahl mit festen Pin-Belegungen, danach Neustart
+      setHidden('me_typ_r', !E.lesekopf_typ);
+      if (E.lesekopf_typ) {
+        const ts = $('me_typ'), o = (E.lesekopf_typ.options || []).join('|');
+        if (ts.dataset.o !== o) {
+          ts.dataset.o = o;
+          setHTML(ts, (E.lesekopf_typ.options || []).map(x => `<option>${esc(x)}</option>`).join(''));
+          ts.onchange = async () => {
+            const neu = ts.value;
+            if (!confirm('Lesekopf-Typ „' + neu + '“ einstellen?\n\nDer ESP startet dafür neu. Danach mit dem Lesekopf-Test prüfen, ob es passt.')) { ts.value = T.lesekopf_typ || ''; return; }
+            if (await act('lesekopf_typ', 'set', { option: neu }, 'me_fb')) { T.lesekopf_typ = neu; $('me_fb').textContent = '✓ gespeichert – ESP startet neu …'; }
+          };
+        }
+        if (ts !== document.activeElement && T.lesekopf_typ && ts.value !== T.lesekopf_typ) ts.value = T.lesekopf_typ;
+      }
       // Glättung für "Leistung geglättet"
       setHidden('me_gl_r', !E.glaettung);
       if (E.glaettung) {

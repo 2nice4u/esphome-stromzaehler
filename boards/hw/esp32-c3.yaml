@@ -8,6 +8,9 @@
 # Das Log läuft über die USB-Buchse, die serielle Schnittstelle bleibt frei für den Lesekopf.
 # Super Mini mit schwachem WLAN: output_power unten auf 8.5dB setzen hilft oft.
 
+packages:
+  lesekopf_typ: !include ../../pakete/lesekopf-typ.yaml   # fertige Leseköpfe mit C3 (Hichi, bitShake …) im Dashboard wählen
+
 substitutions:
   rx_pin: GPIO20
   tx_pin: GPIO21

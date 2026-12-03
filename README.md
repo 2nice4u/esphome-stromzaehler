@@ -461,6 +461,23 @@ Enthalten in der fertigen Firmware; für eigene Builds `pakete/zugang.yaml` in d
 - **Passwort vergessen?** In Home Assistant beim Gerät den Knopf **„Web-Zugang zurücksetzen“** drücken – danach ist
   der Schutz aus. Ohne Home Assistant: per USB neu flashen und die Werkseinstellungen wiederherstellen.
 
+## Fertige WLAN-Leseköpfe mit ESP32-C3
+
+Einige fertige Leseköpfe haben einen ESP32-C3 eingebaut. Sie laufen mit der **esp32-c3-Firmware**; den Lesekopf
+stellt man danach im Dashboard ein: **Einstellungen → Zähler → Lesekopf-Typ**. Der ESP startet neu und nutzt die
+passenden Pins, anschließend mit dem Lesekopf-Test prüfen.
+
+| Lesekopf-Typ | RX / TX | Stand |
+|---|---|---|
+| Standard (Board) | GPIO20 / GPIO21 (bzw. `rx_pin`/`tx_pin`) | getestet |
+| Hichi WiFi v2 | GPIO3 / GPIO1 | ungetestet |
+| bitShake Air | GPIO5 / GPIO4 | ungetestet |
+| stromleser WiFi | GPIO3 / GPIO1 | ungetestet |
+| SMI SMA V32 | GPIO3 / GPIO1 | ungetestet |
+
+Nur feste Belegungen, keine freie Pin-Eingabe – ein falscher Pin (Flash, USB) könnte den ESP sonst lahmlegen.
+Rückmeldungen zu den ungetesteten Köpfen gern als Issue.
+
 ## Lesekopf-Test
 
 Prüft den Lesekopf ohne Zähler (nur Universal-Firmware): **Einstellungen → Zähler → Lesekopf-Test**.
@@ -571,6 +588,7 @@ pakete/pv.yaml          ← PV-Erzeugung (OpenDTU …) mit Einstellung im Dashbo
 pakete/pv.h             ← Leser für die Antworten der PV-Quellen
 pakete/wlan-laufzeit.yaml ← WLAN im Dashboard wechseln (von den WLAN-Boards eingebunden)
 pakete/zugang.yaml      ← Zugangsschutz mit Einstellung im Dashboard (+ zugang.h)
+pakete/lesekopf-typ.yaml ← Lesekopf-Typ für fertige C3-Leseköpfe (von boards/hw/esp32-c3.yaml eingebunden)
 pakete/klima.yaml       ← Klima-Sensor (SHT4x, AHT20, HTU21D, BMP280), optional
 pakete/klima-sht3x-bme280.yaml ← Klima-Sensor, Variante mit SHT3x/BME280
 pakete/klima-basis.yaml ← gemeinsamer Teil der Klima-Pakete (I²C, feste Sensoren, Tageswerte)

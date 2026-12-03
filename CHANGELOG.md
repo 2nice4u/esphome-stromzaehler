@@ -14,6 +14,9 @@
   In der fertigen Firmware enthalten, für eigene Builds `pakete/zugang.yaml`. Rettung über den Knopf
   „Web-Zugang zurücksetzen“ in Home Assistant.
 - **Lesekopf-Test** (Einstellungen → Zähler, Universal): Testmuster über Spiegel/Papier, Ergebnis mit Anleitung.
+- **Lesekopf-Typ** (ESP32-C3, Einstellungen → Zähler): Hichi WiFi v2, bitShake Air, stromleser WiFi und SMI SMA V32
+  mit festen Pin-Belegungen wählbar, eine C3-Firmware für alle (ungetestet).
+- Statusboxen am Handy untereinander statt nebeneinander.
 - UART-Empfangspuffer auf 2 KB vergrößert, damit kurze Wartezeiten der Hauptschleife keine Telegramme kosten.
 - README: Hinweis „neue Version sofort holen“ (`refresh: 0s`).
 
