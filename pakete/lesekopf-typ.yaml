@@ -4,10 +4,11 @@
 # damit niemand aus Versehen einen Flash- oder USB-Pin erwischt.
 #
 #   Standard (Board)     RX/TX aus den Substitutionen (C3: GPIO20/GPIO21)
-#   Hichi WiFi v2        GPIO3 / GPIO1     (ungetestet)
-#   bitShake Air         GPIO5 / GPIO4     (ungetestet)
-#   stromleser WiFi      GPIO3 / GPIO1     (ungetestet)
-#   SMI SMA V32          GPIO3 / GPIO1     (ungetestet)
+#   Hichi WiFi v2        GPIO3 / GPIO1     (Nutzerberichte)
+#   bitShake Air         GPIO5 / GPIO4     (RX laut Community-Anleitungen, TX nicht belegt)
+#   stromleser WiFi      GPIO3 / GPIO1     (Hersteller-Doku stromleser.tasmota 2)
+#   SMI SMA V32          GPIO3 / GPIO1     (Hersteller-Firmware Christians Technikshop)
+# Auf Hardware getestet ist bisher keiner davon – Rückmeldungen gern als Issue.
 
 esphome:
   on_boot:
