@@ -479,7 +479,31 @@ Beim bitShake Air ist nur der Empfang (GPIO5) belegt – für SML-Zähler reicht
 zeigt der Lesekopf-Test (Echo am Spiegel).
 
 Nur feste Belegungen, keine freie Pin-Eingabe – ein falscher Pin (Flash, USB) könnte den ESP sonst lahmlegen.
+Die Auswahl gibt es nur in der C3-Firmware; bei WT32-ETH01, ESP32-DevKit und D1 mini ESP32 erscheint sie nicht.
 Rückmeldungen zu den ungetesteten Köpfen gern als Issue.
+
+### Fertigen Lesekopf per USB flashen
+
+Die Köpfe kommen meist mit Tasmota. So kommt die Stromzähler-Firmware drauf:
+
+1. **Firmware holen:** beim [neuesten Release](https://github.com/2nice4u/esphome-stromzaehler/releases/latest)
+   `stromzaehler-esp32-c3.factory.bin` herunterladen. Die `.ota.bin` ist nur für spätere Updates.
+2. **Anschließen:** Lesekopf per USB-Kabel (mit Datenleitungen, kein reines Ladekabel) an den Rechner.
+3. **Flashen:** in Chrome oder Edge [web.esphome.io](https://web.esphome.io) öffnen → *Connect* → Gerät wählen →
+   *Install* → die `factory.bin` auswählen. Der C3 hat USB direkt im Chip und wird meist ohne Knopfdruck in den
+   Flashmodus geschaltet.
+4. **Einrichten:** nach dem Neustart öffnet der ESP den Hotspot zum WLAN einrichten, danach das Dashboard aufrufen,
+   unter **Einstellungen → Zähler** Zähler und **Lesekopf-Typ** wählen (Neustart) und mit dem **Lesekopf-Test**
+   prüfen.
+
+**Wird kein Gerät gefunden?** Bei manchen Köpfen dient die USB-Buchse nur der Stromversorgung. Dann geht es nur mit
+einem USB-Seriell-Adapter (3,3 V) an den Lötpunkten RX/TX/GND/3V3; zum Flashen GPIO9 (BOOT) beim Einschalten auf
+GND halten. Genaueres steht meist in der Anleitung des Herstellers.
+
+> **Nicht über die Tasmota-Updateseite flashen.** Tasmota teilt den Speicher anders auf; die Firmware darüber
+> einzuspielen klappt in der Regel nicht und kann den Kopf lahmlegen, bis man per USB neu flasht.
+> **Zurück zu Tasmota** geht genauso per USB mit dem Image des Herstellers – vorher besorgen, manche Hersteller
+> nutzen eigene Tasmota-Builds.
 
 ## Lesekopf-Test
 
