@@ -112,6 +112,7 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .top h1{font-size:19px;font-weight:600;margin:0;display:flex;align-items:center;gap:6px}
 .top h1 .ic{color:var(--fl)}
 .ver{font-size:11px;font-weight:500;color:var(--t2);border:1px solid var(--bd);border-radius:6px;padding:0 6px}
+.lkchip{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;color:var(--bl);background:color-mix(in srgb,var(--bl) 14%,transparent);vertical-align:middle;white-space:nowrap}.lkchip[hidden]{display:none}
 .st{font-size:13px;color:var(--t2);display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--gy);margin-right:5px}
 .zm{display:inline-flex;align-items:center;gap:6px}
@@ -259,7 +260,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
     const html = `
 <div class="wrap">
  <div class="top">
-  <h1>${ic(P.bolt, 22)} <span id="ttl">Stromzähler</span> <span class="ver" id="ver" hidden></span></h1>
+  <h1>${ic(P.bolt, 22)} <span id="ttl">Stromzähler</span> <span class="ver" id="ver" hidden></span> <span class="lkchip" id="lkchip" hidden>${ic(P.eye, 14)}<span id="lkchip_t"></span></span></h1>
   <span class="st"><span class="grpw"><span class="grp" id="grp"><span id="g_live"><i class="dot" id="cdot"></i><span id="ctxt">verbinde…</span></span><span id="g_mq" hidden><i class="dot"></i>MQTT</span><span id="g_on" hidden><i class="dot"></i>Ortsnetz</span><span id="g_pv" hidden><i class="dot"></i>PV</span></span></span>
    <span class="zm"><button id="zout" aria-label="Verkleinern" title="Verkleinern">${ic(P.zout, 17)}</button><span class="zv" id="zv" title="Antippen: zurück auf Automatisch">Auto</span><button id="zin" aria-label="Vergrößern" title="Vergrößern">${ic(P.zin, 17)}</button></span>
    <button class="thm" id="thm" type="button"></button>
@@ -623,6 +624,15 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       const pinsHtml = m ? `<span class="pins"><b style="color:var(--bl)">RX ${esc(m[1])}</b><span class="mut">empfängt vom Zähler</span><b style="color:var(--or)">TX ${esc(m[2])}</b><span class="mut">sendet zum Zähler</span></span>` : esc(pins);
       setHidden('me_pins_r', !(has && pins)); setHTML('me_pins', pinsHtml);
       setHidden('fw_pins_r', !(!has && pins)); setHTML('fw_pins', pinsHtml);
+      // Lesekopf-Chip in der Kopfzeile: nur bei gewähltem fertigem Lesekopf (nicht "Standard")
+      const lkt = E.lesekopf_typ && T.lesekopf_typ ? String(T.lesekopf_typ) : '';
+      const lkAn = !!lkt && !/^Standard/.test(lkt);
+      setHidden('lkchip', !lkAn);
+      if (lkAn) {
+        if ($('lkchip_t').textContent !== lkt) $('lkchip_t').textContent = lkt;
+        const tt = 'Lesekopf: ' + lkt + (m ? ' · RX ' + m[1] + ' · TX ' + m[2] : '');
+        if ($('lkchip').title !== tt) $('lkchip').title = tt;
+      }
       show('sub_me', has);
       if (!has) return;
       renderLesetest();
