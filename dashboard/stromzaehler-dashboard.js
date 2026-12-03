@@ -406,6 +406,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
     <div class="row" id="fw_r_upd" hidden><span class="lb">Auf GitHub</span><span id="fw_neu">–</span></div>
     <div class="row" id="fw_pins_r" hidden><span class="lb">Lesekopf</span><span id="fw_pins">–</span></div>
     <div class="row" id="fw_ns_r" hidden><span class="lb">Letzter Neustart</span><span id="fw_ns">–</span></div>
+    <div class="row" id="fw_lz_r" hidden><span class="lb">Loop-Zeit max</span><span id="fw_lz" title="längster Durchlauf der Hauptschleife in der letzten Minute">–</span></div>
     <div class="row" id="fw_sp_r" hidden><span class="lb">Speicher frei</span><span id="fw_sp" title="jetzt · kleinster Wert seit dem Start · größter zusammenhängender Block">–</span></div>
     <div class="fwbar" id="fw_bar" hidden><i id="fw_bar_i"></i></div>
     <div class="fb" id="fw_fb"></div>
@@ -1055,6 +1056,11 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
         const l = isNum(S.laufzeit) ? S.laufzeit : null;
         const vor = l == null ? '' : l < 3600 ? Math.floor(l / 60) + ' min' : l < 172800 ? Math.floor(l / 3600) + ' h ' + Math.floor(l % 3600 / 60) + ' min' : Math.floor(l / 86400) + ' Tage';
         setHTML('fw_ns', `<span${schlecht ? ' style="color:var(--or);font-weight:600"' : ''}>${esc(g)}</span>${vor ? ` <span class="mut">· vor ${vor}</span>` : ''}`);
+      }
+      setHidden('fw_lz_r', !E.loop_zeit_max);
+      if (E.loop_zeit_max) {
+        const lz = S.loop_zeit_max;
+        setHTML('fw_lz', !isNum(lz) ? '–' : `<span${lz >= 500 ? ' style="color:var(--or);font-weight:600"' : ''}>${Math.round(lz)} ms</span>${lz >= 500 ? ' <span class="mut">· hängt kurz</span>' : ''}`);
       }
       setHidden('fw_sp_r', !E.speicher_frei);
       if (E.speicher_frei) {

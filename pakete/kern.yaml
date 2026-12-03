@@ -175,6 +175,9 @@ sensor:
       name: "Speicher Minimum"
     block:
       name: "Speicher größter Block"
+    # längster Durchlauf der Hauptschleife in der letzten Minute; Ausreißer über einige 100 ms = Hänger
+    loop_time:
+      name: "Loop Zeit max"
 
 text_sensor:
   # Grund des letzten Neustarts (z. B. Power On, Software, Panic, Task watchdog, Brownout)

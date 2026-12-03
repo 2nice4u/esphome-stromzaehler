@@ -17,7 +17,7 @@
 - **Lesekopf-Typ** (ESP32-C3, Einstellungen → Zähler): Hichi WiFi v2, bitShake Air, stromleser WiFi und SMI SMA V32
   mit festen Pin-Belegungen wählbar, eine C3-Firmware für alle (ungetestet).
   Der gewählte Lesekopf steht als blaues Schildchen in der Kopfzeile neben der Version (bei „Standard“ ausgeblendet).
-- **Diagnose:** neue Sensoren „Neustart Grund“, „Speicher frei“, „Speicher Minimum“ und „Speicher größter Block“
+- **Diagnose:** neue Sensoren „Neustart Grund“, „Speicher frei“, „Speicher Minimum“, „Speicher größter Block“ und „Loop Zeit max“
   (HA, Kategorie Diagnose); im Dashboard unter Einstellungen → Firmware als „Letzter Neustart“ und „Speicher frei“.
 - Testversionen kommen künftig als Pre-Release vom Branch `dev` (Tags wie `v1.5.0-test1`); das Dashboard zeigt das
   reguläre Release auch bei installierter Testversion als neuer an.
