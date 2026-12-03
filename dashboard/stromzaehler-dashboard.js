@@ -1021,7 +1021,9 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     // Ergebnis 6 h im Browser merken, damit GitHub nicht bei jedem Öffnen gefragt wird.
     const GH = { stand: 'offen', tag: '', url: 'https://github.com/2nice4u/esphome-stromzaehler/releases' };
     const verTeile = v => String(v || '').replace(/^v/, '').split(/[.-]/).slice(0, 3).map(x => parseInt(x, 10) || 0);
-    const neuer = (a, b) => { const x = verTeile(a), y = verTeile(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+    // Gleiche Zahlen: fertige Version (1.5.0) ist neuer als Test-/dev-Stand (1.5.0-test1, 1.5.0-dev)
+    const zusatz = v => /^\d+\.\d+\.\d+-/.test(String(v || '').replace(/^v/, ''));
+    const neuer = (a, b) => { const x = verTeile(a), y = verTeile(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return !zusatz(a) && zusatz(b); };
     function ghPruefen() {
       if (GH.stand !== 'offen') return;
       GH.stand = 'laeuft';

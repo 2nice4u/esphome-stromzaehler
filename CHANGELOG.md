@@ -17,6 +17,8 @@
 - **Lesekopf-Typ** (ESP32-C3, Einstellungen → Zähler): Hichi WiFi v2, bitShake Air, stromleser WiFi und SMI SMA V32
   mit festen Pin-Belegungen wählbar, eine C3-Firmware für alle (ungetestet).
   Der gewählte Lesekopf steht als blaues Schildchen in der Kopfzeile neben der Version (bei „Standard“ ausgeblendet).
+- Testversionen kommen künftig als Pre-Release vom Branch `dev` (Tags wie `v1.5.0-test1`); das Dashboard zeigt das
+  reguläre Release auch bei installierter Testversion als neuer an.
 - Statusboxen am Handy untereinander statt nebeneinander; Lesekopf-Pins zweizeilig (RX blau „empfängt vom Zähler“, TX orange „sendet zum Zähler“).
 - UART-Empfangspuffer auf 2 KB vergrößert, damit kurze Wartezeiten der Hauptschleife keine Telegramme kosten.
 - README: Hinweis „neue Version sofort holen“ (`refresh: 0s`).
