@@ -405,6 +405,8 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
     <div class="row"><span class="lb">Installiert</span><span id="fw_ist">–</span></div>
     <div class="row" id="fw_r_upd" hidden><span class="lb">Auf GitHub</span><span id="fw_neu">–</span></div>
     <div class="row" id="fw_pins_r" hidden><span class="lb">Lesekopf</span><span id="fw_pins">–</span></div>
+    <div class="row" id="fw_ns_r" hidden><span class="lb">Letzter Neustart</span><span id="fw_ns">–</span></div>
+    <div class="row" id="fw_sp_r" hidden><span class="lb">Speicher frei</span><span id="fw_sp" title="jetzt · kleinster Wert seit dem Start · größter zusammenhängender Block">–</span></div>
     <div class="fwbar" id="fw_bar" hidden><i id="fw_bar_i"></i></div>
     <div class="fb" id="fw_fb"></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
@@ -1045,6 +1047,20 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       const hasUpd = !!E.firmware, hasReset = !!E.werkseinstellungen;
       const eigen = !hasUpd && !!fwVersion;          // eigener Build: kein Update von GitHub im ESP
       show('sub_fw', hasUpd || hasReset || eigen);
+      // Diagnose: Neustart-Grund mit Laufzeit, freier Speicher (pakete/kern.yaml, debug)
+      setHidden('fw_ns_r', !E.neustart_grund);
+      if (E.neustart_grund) {
+        const g = T.neustart_grund ? String(T.neustart_grund) : '–';
+        const schlecht = /panic|exception|watchdog|wdt|brownout/i.test(g);
+        const l = isNum(S.laufzeit) ? S.laufzeit : null;
+        const vor = l == null ? '' : l < 3600 ? Math.floor(l / 60) + ' min' : l < 172800 ? Math.floor(l / 3600) + ' h ' + Math.floor(l % 3600 / 60) + ' min' : Math.floor(l / 86400) + ' Tage';
+        setHTML('fw_ns', `<span${schlecht ? ' style="color:var(--or);font-weight:600"' : ''}>${esc(g)}</span>${vor ? ` <span class="mut">· vor ${vor}</span>` : ''}`);
+      }
+      setHidden('fw_sp_r', !E.speicher_frei);
+      if (E.speicher_frei) {
+        const kb = k => isNum(S[k]) ? Math.round(S[k] / 1024) + ' kB' : '–';
+        setHTML('fw_sp', `${kb('speicher_frei')} <span class="mut">· min ${kb('speicher_minimum')} · Block ${kb('speicher_groesster_block')}</span>`);
+      }
       if (eigen) {
         ghPruefen();
         setText('fw_ist', 'v' + fwVersion);

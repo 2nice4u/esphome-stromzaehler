@@ -166,7 +166,23 @@ sensor:
     name: "Laufzeit"
     entity_category: diagnostic
 
+  # Diagnose: freier Arbeitsspeicher (jetzt, kleinster Wert seit dem Start, größter zusammenhängender Block).
+  # Schrumpft "Speicher frei" über Stunden, ist es ein Speicherleck; bricht er nur kurz ein, eine Lastspitze.
+  - platform: debug
+    free:
+      name: "Speicher frei"
+    min_free:
+      name: "Speicher Minimum"
+    block:
+      name: "Speicher größter Block"
+
 text_sensor:
+  # Grund des letzten Neustarts (z. B. Power On, Software, Panic, Task watchdog, Brownout)
+  - platform: debug
+    reset_reason:
+      name: "Neustart Grund"
+      entity_category: diagnostic
+
   # Pins, mit denen diese Firmware gebaut ist (Anzeige im Dashboard, nicht in Home Assistant)
   - platform: template
     id: lesekopf_pins
@@ -223,6 +239,9 @@ button:
   - platform: safe_mode
     name: "Neustart (Safe Mode)"
     entity_category: config
+
+debug:
+  update_interval: 60s
 
 interval:
   # War das Gerät um Mitternacht aus (Neustart, Update, Stromausfall), fehlt der Tagesabschluss:
