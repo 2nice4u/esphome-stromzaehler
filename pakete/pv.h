@@ -6,8 +6,19 @@
 #include <cstring>
 #include <string>
 #include "esphome/components/json/json_util.h"
+#include <esp_log.h>        // esp_log_level_set (Fehlerzeilen der IDF-Netzwerkbibliotheken abschalten)
 
 namespace pv {
+
+// Abstand bis zur nächsten Abfrage nach n Fehlern in Folge (takt = eingestellter Takt in ms).
+// Gibt bei weniger als 3 Fehlern den normalen Takt zurück.
+inline uint32_t pause_ms(uint8_t n, uint32_t takt) {
+  if (n >= 7) return 300000;
+  if (n >= 5) return 120000;
+  if (n >= 3) return 60000;
+  return takt;
+}
+
 
 struct Ergebnis {
   bool ok = false;

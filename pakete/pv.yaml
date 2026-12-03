@@ -15,6 +15,15 @@
 esphome:
   includes:
     - pv.h
+  on_boot:
+    priority: 700
+    then:
+      # Die ESP-IDF-Netzwerkbibliotheken schreiben bei jeder fehlgeschlagenen Verbindung drei Fehlerzeilen ins Log.
+      # Stattdessen meldet die PV-Abfrage Ausfälle selbst, einmal beim ersten Fehler und einmal bei der Rückkehr.
+      - lambda: |-
+          esp_log_level_set("esp-tls", ESP_LOG_NONE);
+          esp_log_level_set("transport_base", ESP_LOG_NONE);
+          esp_log_level_set("HTTP_CLIENT", ESP_LOG_NONE);
 
 http_request:
   id: http_client
@@ -70,7 +79,7 @@ script:
             return pv::basis_url(id(pv_adresse).state, id(pv_benutzer).state, id(pv_passwort).state) + "/api/livedata/status";
           capture_response: true
           max_response_buffer_size: 8kB
-          timeout: 2s                # kurz halten: solange verbindet, wartet die Hauptschleife
+          timeout: 1s                # kurz halten: solange verbindet, wartet die Hauptschleife (OpenDTU antwortet in < 0,3 s)
           on_response:
             then:
               - lambda: |-
@@ -92,6 +101,7 @@ script:
                     id(pv_fehler_n)++;
                     return;
                   }
+                  if (id(pv_fehler_n) >= 1) ESP_LOGI("pv", "PV-Quelle wieder erreichbar");
                   id(pv_fehler_n) = 0;
                   id(pv_ok_ms) = millis();
                   char b[96];
@@ -121,13 +131,23 @@ script:
             then:
               - lambda: |-
                   id(pv_laeuft) = false;
-                  id(pv_fehler_n)++;
+                  if (id(pv_fehler_n) < 255) id(pv_fehler_n)++;
+                  const uint8_t n = id(pv_fehler_n);
+                  if (n == 1) ESP_LOGW("pv", "PV-Quelle unter %s nicht erreichbar – weitere Versuche werden seltener und nicht mehr gemeldet",
+                                       id(pv_adresse).state.c_str());
                   id(pv_st) = "fehler";
-                  id(pv_msg) = "keine Antwort – Adresse prüfen";
+                  // Klartext mit Adresse und dem Abstand bis zum nächsten Versuch (siehe pv::pause_ms)
+                  const uint32_t p = pv::pause_ms(n, 0);
+                  char b[128];
+                  if (p) snprintf(b, sizeof(b), "nicht erreichbar unter %s – Adresse prüfen · nächster Versuch in %u min",
+                                  id(pv_adresse).state.c_str(), (unsigned) (p / 60000));
+                  else snprintf(b, sizeof(b), "nicht erreichbar unter %s – Adresse prüfen", id(pv_adresse).state.c_str());
+                  id(pv_msg) = b;
                   if (id(pv_ok_ms) == 0 || millis() - id(pv_ok_ms) > 60000) id(pv_w) = NAN;
 
 interval:
-  # Abfrage nach dem eingestellten Takt; nach 3 Fehlern in Folge nur noch jede Minute
+  # Abfrage nach dem eingestellten Takt; bei dauerhaftem Ausfall seltener: ab 3 Fehlern jede Minute,
+  # ab 5 alle 2 Minuten, ab 7 alle 5 Minuten (jeder Fehlversuch hält die Hauptschleife bis zu 1 s an)
   - interval: 1s
     then:
       - if:
@@ -139,7 +159,7 @@ interval:
               }
               if (id(pv_st) == "aus") { id(pv_st) = "warte"; id(pv_msg) = "erste Abfrage …"; }
               if (id(pv_laeuft) || !network::is_connected()) return false;
-              const uint32_t takt = id(pv_fehler_n) >= 3 ? 60000 : (uint32_t) (id(pv_intervall).state * 1000);
+              const uint32_t takt = pv::pause_ms(id(pv_fehler_n), (uint32_t) (id(pv_intervall).state * 1000));
               if (id(pv_jetzt)) { id(pv_jetzt) = false; return true; }
               return id(pv_frage_ms) == 0 || millis() - id(pv_frage_ms) >= takt;
           then:

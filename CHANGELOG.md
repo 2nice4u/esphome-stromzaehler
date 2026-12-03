@@ -17,6 +17,9 @@
 - **Lesekopf-Typ** (ESP32-C3, Einstellungen → Zähler): Hichi WiFi v2, bitShake Air, stromleser WiFi und SMI SMA V32
   mit festen Pin-Belegungen wählbar, eine C3-Firmware für alle (ungetestet).
   Der gewählte Lesekopf steht als blaues Schildchen in der Kopfzeile neben der Version (bei „Standard“ ausgeblendet).
+- PV-Abfrage bei nicht erreichbarer Quelle entschärft: Verbindungsversuch höchstens 1 s, danach seltener
+  (ab 3 Fehlern jede Minute, ab 5 alle 2 min, ab 7 alle 5 min); im Log nur noch eine Meldung beim Ausfall und eine bei
+  der Rückkehr; Kachel zeigt „nicht erreichbar · Adresse prüfen“, Einstellungen die Adresse und den nächsten Versuch.
 - **Diagnose:** neue Sensoren „Neustart Grund“, „Speicher frei“, „Speicher Minimum“, „Speicher größter Block“ und „Loop Zeit max“
   (HA, Kategorie Diagnose); im Dashboard unter Einstellungen → Firmware als „Letzter Neustart“ und „Speicher frei“.
 - Testversionen kommen künftig als Pre-Release vom Branch `dev` (Tags wie `v1.5.0-test1`); das Dashboard zeigt das

@@ -540,8 +540,11 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
       const pvW = pa && fresh('pv_leistung') ? S.pv_leistung : null;
       show('k_sol', pa);
       if (pa) {
-        $('k_solv').textContent = isNum(pvW) ? Math.round(pvW).toLocaleString('de-DE') : '–';
-        $('k_sols').textContent = isNum(S.pv_heute) ? 'heute ' + num(S.pv_heute, 2) + ' kWh' : pvInfo().st === 'fehler' ? 'Quelle nicht erreichbar' : '';
+        setText('k_solv', isNum(pvW) ? Math.round(pvW).toLocaleString('de-DE') : '–');
+        { const t = pvInfo().st === 'fehler' ? 'nicht erreichbar · Adresse prüfen' : isNum(S.pv_heute) ? 'heute ' + num(S.pv_heute, 2) + ' kWh' : '';
+          if ($('k_sols').textContent !== t) $('k_sols').textContent = t;
+          const rot = pvInfo().st === 'fehler' ? 'var(--rd)' : '';
+          if ($('k_sols').style.color !== rot) $('k_sols').style.color = rot; }
       }
       const hv = pa && fresh('hausverbrauch') ? S.hausverbrauch : null;
       show('k_hv', pa);
