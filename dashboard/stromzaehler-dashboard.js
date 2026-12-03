@@ -157,7 +157,8 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .kv small{font-size:14px;font-weight:400;color:var(--t2)}
 .ks:empty{display:none}
 @keyframes fluss{to{stroke-dashoffset:-11}}
-.kpi.pk{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px}.kpi.pk .pkt{grid-column:2;grid-row:1/3;color:var(--acc);transition:color .4s}.pkt svg,.pkt span{display:block}#k_ps3 svg{max-width:236px;width:100%;height:auto}
+.kpi.pk{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px}.kpi.pk .pkt{grid-column:2;grid-row:1/3;color:var(--acc);transition:color .4s}.pins{display:inline-grid;grid-template-columns:auto auto;gap:2px 8px;text-align:left;font-size:13px}.pins b{white-space:nowrap}
+.pkt svg,.pkt span{display:block}#k_ps3 svg{max-width:236px;width:100%;height:auto}
 @media(max-width:700px){.kv{font-size:clamp(19px,6vw,25px)}.kv small{font-size:12px}.kpi.pk{grid-template-columns:1fr}.kpi.pk .pkt{grid-column:1;grid-row:auto;margin-top:4px}.kpi.pk .pkt svg{width:100%;height:auto;max-width:150px}.kpi.pk #k_ps3 svg{max-width:none}}
 .ks{font-size:12px;color:var(--t2);min-height:17px}
 .zr{display:flex;justify-content:space-between;align-items:center;padding:5px 0}
@@ -309,7 +310,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
     <select class="in full" id="me_sel" aria-label="Zähler auswählen"></select>
     <div class="sm mut" id="me_stat" style="margin-top:8px">–</div>
     <div class="row" id="me_typ_r" hidden><span class="lb">Lesekopf-Typ</span><select class="in" id="me_typ" aria-label="Lesekopf-Typ" title="Fertige WLAN-Leseköpfe mit ESP32-C3 haben den Lesekopf an anderen Pins – nach der Auswahl startet der ESP neu"></select></div>
-    <div class="row" id="me_pins_r" hidden><span class="lb">Lesekopf</span><span id="me_pins" title="Pins, mit denen diese Firmware gebaut ist (RX = TX des Lesekopfs)">–</span></div>
+    <div class="row" id="me_pins_r" hidden><span class="lb">Lesekopf</span><span id="me_pins" title="RX des ESP gehört an den TX-Ausgang des Lesekopfs, TX des ESP an dessen RX-Eingang">–</span></div>
     <div class="row" id="me_gl_r" hidden><span class="lb">Glättung</span><span><input class="in" type="number" min="0" max="300" id="me_gl" style="max-width:80px" aria-label="Glättung in Sekunden" title="Fenster für „Leistung geglättet“ (0 = aus)"> <span class="mut">s</span> <span class="mut" id="me_glv"></span></span></div>
     <div class="fb" id="me_fb"></div>
     <div id="lt" hidden style="margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)">
@@ -617,8 +618,11 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       const has = !!(E.zaehler || E.zaehler_status);
       // Lesekopf-Pins: im Bereich Zähler, sonst (feste Profile) im Bereich Firmware
       const pins = T.lesekopf_pins ? String(T.lesekopf_pins) : '';
-      setHidden('me_pins_r', !(has && pins)); setText('me_pins', pins);
-      setHidden('fw_pins_r', !(!has && pins)); setText('fw_pins', pins);
+      // "RX GPIO3 · TX GPIO1" zweizeilig: RX blau (empfängt), TX orange (sendet)
+      const m = pins.match(/RX\s*(\S+)\s*·\s*TX\s*(\S+)/);
+      const pinsHtml = m ? `<span class="pins"><b style="color:var(--bl)">RX ${esc(m[1])}</b><span class="mut">empfängt vom Zähler</span><b style="color:var(--or)">TX ${esc(m[2])}</b><span class="mut">sendet zum Zähler</span></span>` : esc(pins);
+      setHidden('me_pins_r', !(has && pins)); setHTML('me_pins', pinsHtml);
+      setHidden('fw_pins_r', !(!has && pins)); setHTML('fw_pins', pinsHtml);
       show('sub_me', has);
       if (!has) return;
       renderLesetest();
