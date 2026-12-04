@@ -11,9 +11,11 @@ esphome:
   includes:
     - zugang.h
   on_boot:
-    priority: 800                # vor allem anderen, noch bevor das Netz da ist
-    then:
-      - lambda: zugang::anwenden(id(zg_benutzer).state, id(zg_passwort).state);
+    # Als Liste: sonst verschmelzen die on_boot aller Pakete zu einem mit nur einer Priorität.
+    # 750 = nachdem Texte/Auswahlen ihren gespeicherten Wert geladen haben (800), bevor der Webserver startet
+    - priority: 750
+      then:
+        - lambda: zugang::anwenden(id(zg_benutzer).state, id(zg_passwort).state);
 
 web_server:
   auth:

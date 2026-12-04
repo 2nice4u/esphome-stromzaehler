@@ -558,7 +558,7 @@ Im Dashboard unter **Einstellungen → Diagnose** – hilft, wenn der ESP zickt,
   (längster Durchlauf der Hauptschleife je Minute; ab 500 ms orange), beide mit kleinem Verlauf seit dem Öffnen
   der Seite. Sinkt „Speicher frei“ über Stunden stetig, ist es ein Speicherleck; Loop-Spitzen zeigen Hänger.
 - **Ereignisse:** die letzten 20 mit Uhrzeit, bleiben über Neustarts erhalten – Neustart mit Grund, Netzwerk und
-  Home Assistant/MQTT getrennt/verbunden, Zähler ohne Daten, PV-Quelle nicht erreichbar, Hänger ab 1 s,
+  Home Assistant/MQTT getrennt/verbunden, Zähler ohne Daten, PV-Quelle nicht erreichbar, Hänger ab 1,5 s,
   Speicher knapp, Firmware-Update, geänderter Lesekopf-Typ, WLAN-Wechsel, Web-Zugang.
 - **Diagnosebericht ↓** speichert alle Werte und Ereignisse als Datei – ohne Passwörter, WLAN-Namen, IP-Adressen,
   Standort und Zählernummer. Bei einem Problem einfach an die Meldung auf GitHub hängen.

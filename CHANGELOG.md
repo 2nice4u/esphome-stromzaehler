@@ -20,6 +20,12 @@
 - PV-Abfrage bei nicht erreichbarer Quelle entschärft: Verbindungsversuch höchstens 1 s, danach seltener
   (ab 3 Fehlern jede Minute, ab 5 alle 2 min, ab 7 alle 5 min); im Log nur noch eine Meldung beim Ausfall und eine bei
   der Rückkehr; Kachel zeigt „nicht erreichbar · Adresse prüfen“, Einstellungen die Adresse und den nächsten Versuch.
+- **Startreihenfolge korrigiert:** Die Startaktionen der Pakete (Zugangsschutz, Lesekopf-Typ, PV, Diagnose) wurden
+  von ESPHome zu einer zusammengelegt und liefen zu früh – vor dem Laden der gespeicherten Einstellungen. Folgen:
+  Zugangsschutz nach einem Neustart nicht aktiv, Lesekopf-Typ nach Neustart wirkungslos, Neustart-Eintrag und
+  -Zähler der Diagnose gingen verloren. Jetzt hat jede Startaktion wieder ihre eigene Reihenfolge.
+- PV im Ereignisprotokoll erst ab 3 Fehlschlägen in Folge („nicht erreichbar“), „wieder erreichbar“ nur danach;
+  Hänger werden ab 1,5 s eingetragen.
 - **Auslesung abgesichert** (nach einer Durchsicht von außen):
   - D0-Zähler, die ihr Telegramm ohne abschließendes „!“ senden, liefern jetzt Werte (wurden bisher erkannt,
     aber nie an die Sensoren gegeben).

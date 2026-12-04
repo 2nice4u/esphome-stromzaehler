@@ -12,16 +12,16 @@ esphome:
   includes:
     - diagnose.h
   on_boot:
-    priority: 600
-    then:
-      - lambda: |-
-          id(dg_neustarts)++;
-          diag::L(id(diag_log)).boot = (uint8_t) (id(dg_neustarts) & 0xFF);
-          uint8_t typ;
-          const char *grund = diag::neustart_grund(typ);
-          char b[46];
-          snprintf(b, sizeof(b), "Neustart: %s", grund);
-          diag::neu(diag::L(id(diag_log)), typ, b);
+    - priority: 600                # als Liste, damit die Priorität erhalten bleibt (siehe zugang.yaml)
+      then:
+        - lambda: |-
+            id(dg_neustarts)++;
+            diag::L(id(diag_log)).boot = (uint8_t) (id(dg_neustarts) & 0xFF);
+            uint8_t typ;
+            const char *grund = diag::neustart_grund(typ);
+            char b[46];
+            snprintf(b, sizeof(b), "Neustart: %s", grund);
+            diag::neu(diag::L(id(diag_log)), typ, b);
 
 debug:
   update_interval: 60s
@@ -79,7 +79,8 @@ sensor:
         - lambda: |-
             static bool erster = true;            // der erste Wert enthält den Start selbst – nicht werten
             if (erster) { erster = false; return; }
-            if (x >= 1000 && (id(dg_haenger_ms) == 0 || millis() - id(dg_haenger_ms) > 300000)) {
+            // ab 1,5 s: eine PV-Abfrage, die in den Timeout läuft, hält die Schleife bis 1 s an – das ist bekannt
+            if (x >= 1500 && (id(dg_haenger_ms) == 0 || millis() - id(dg_haenger_ms) > 300000)) {
               id(dg_haenger_ms) = millis();
               char b[46]; snprintf(b, sizeof(b), "Hauptschleife hing %.1f s", x / 1000.0f);
               diag::neu(diag::L(id(diag_log)), 2, b);

@@ -16,14 +16,14 @@ esphome:
   includes:
     - pv.h
   on_boot:
-    priority: 700
-    then:
-      # Die ESP-IDF-Netzwerkbibliotheken schreiben bei jeder fehlgeschlagenen Verbindung drei Fehlerzeilen ins Log.
-      # Stattdessen meldet die PV-Abfrage Ausfälle selbst, einmal beim ersten Fehler und einmal bei der Rückkehr.
-      - lambda: |-
-          esp_log_level_set("esp-tls", ESP_LOG_NONE);
-          esp_log_level_set("transport_base", ESP_LOG_NONE);
-          esp_log_level_set("HTTP_CLIENT", ESP_LOG_NONE);
+    - priority: 700                # als Liste, damit die Priorität erhalten bleibt (siehe zugang.yaml)
+      then:
+        # Die ESP-IDF-Netzwerkbibliotheken schreiben bei jeder fehlgeschlagenen Verbindung drei Fehlerzeilen ins Log.
+        # Stattdessen meldet die PV-Abfrage Ausfälle selbst, einmal beim ersten Fehler und einmal bei der Rückkehr.
+        - lambda: |-
+            esp_log_level_set("esp-tls", ESP_LOG_NONE);
+            esp_log_level_set("transport_base", ESP_LOG_NONE);
+            esp_log_level_set("HTTP_CLIENT", ESP_LOG_NONE);
 
 http_request:
   id: http_client
@@ -58,6 +58,9 @@ globals:
   - id: pv_fehler_n              # Fehler in Folge (für längere Pausen)
     type: uint8_t
     initial_value: "0"
+  - id: pv_gemeldet              # Ausfall ist im Log/Ereignisprotokoll gemeldet (erst ab 3 Fehlern in Folge)
+    type: bool
+    initial_value: "false"
   - id: pv_st                    # aus / warte / ok / schlaeft / fehler
     type: std::string
     initial_value: '"aus"'
@@ -101,7 +104,6 @@ script:
                     if (id(pv_fehler_n) < 255) id(pv_fehler_n)++;
                     return;
                   }
-                  if (id(pv_fehler_n) >= 1) { ESP_LOGI("pv", "PV-Quelle wieder erreichbar"); diag::neu(diag::L(id(diag_log)), 1, "PV-Quelle wieder erreichbar"); }
                   id(pv_fehler_n) = 0;
                   id(pv_ok_ms) = millis();
                   char b[96];
@@ -137,9 +139,6 @@ script:
                   id(pv_laeuft) = false;
                   if (id(pv_fehler_n) < 255) id(pv_fehler_n)++;
                   const uint8_t n = id(pv_fehler_n);
-                  if (n == 1) diag::neu(diag::L(id(diag_log)), 2, "PV-Quelle nicht erreichbar");
-                  if (n == 1) ESP_LOGW("pv", "PV-Quelle unter %s nicht erreichbar – weitere Versuche werden seltener und nicht mehr gemeldet",
-                                       id(pv_adresse).state.c_str());
                   id(pv_st) = "fehler";
                   // Klartext mit Adresse und dem Abstand bis zum nächsten Versuch (siehe pv::pause_ms)
                   const uint32_t p = pv::pause_ms(n, 0);
@@ -172,6 +171,18 @@ interval:
       # Werte veralten, wenn länger nichts kommt
       - lambda: |-
           if (id(pv_st) == "fehler" && id(pv_ok_ms) != 0 && millis() - id(pv_ok_ms) > 60000) id(pv_w) = NAN;
+      # Ausfall erst ab 3 Fehlern in Folge melden (einzelne langsame Antworten sind normal), Rückkehr nur danach
+      - lambda: |-
+          if (id(pv_fehler_n) >= 3 && !id(pv_gemeldet)) {
+            id(pv_gemeldet) = true;
+            ESP_LOGW("pv", "PV-Quelle unter %s nicht erreichbar (%s) – weitere Versuche werden seltener und nicht mehr gemeldet",
+                     id(pv_adresse).state.c_str(), id(pv_msg).c_str());
+            diag::neu(diag::L(id(diag_log)), 2, "PV-Quelle nicht erreichbar");
+          } else if (id(pv_fehler_n) == 0 && id(pv_gemeldet)) {
+            id(pv_gemeldet) = false;
+            ESP_LOGI("pv", "PV-Quelle wieder erreichbar");
+            diag::neu(diag::L(id(diag_log)), 1, "PV-Quelle wieder erreichbar");
+          }
 
 sensor:
   - platform: template

@@ -12,33 +12,34 @@
 
 esphome:
   on_boot:
-    priority: 600                # nach UART und Auswahl, bevor die Zählerauslesung startet
-    then:
-      - lambda: |-
-          const std::string t = id(lesekopf_typ).current_option();
-          int rx = -1, tx = -1;
-          if (t == "Hichi WiFi v2" || t == "stromleser WiFi" || t == "SMI SMA V32") { rx = 3; tx = 1; }
-          else if (t == "bitShake Air") { rx = 5; tx = 4; }
-          if (rx < 0) return;        // Standard: Pins aus der Firmware
-          auto *u = id(uart_zaehler);
-          // alte Pins freigeben, sonst hängen sie weiter am UART
-          auto nr = [](const char *s) { while (*s && !isdigit((unsigned char) *s)) s++; return atoi(s); };
-          gpio_reset_pin((gpio_num_t) nr("${rx_pin}"));
-          gpio_reset_pin((gpio_num_t) nr("${tx_pin}"));
-          auto *prx = new esphome::esp32::ESP32InternalGPIOPin();
-          prx->set_pin((gpio_num_t) rx);
-          prx->set_flags(esphome::gpio::FLAG_INPUT);
-          auto *ptx = new esphome::esp32::ESP32InternalGPIOPin();
-          ptx->set_pin((gpio_num_t) tx);
-          ptx->set_flags(esphome::gpio::FLAG_OUTPUT);
-          u->set_rx_pin(prx);
-          u->set_tx_pin(ptx);
-          u->load_settings(false);
-          char b[48];
-          snprintf(b, sizeof(b), "RX GPIO%d · TX GPIO%d", rx, tx);
-          id(lk_pins) = b;
-          id(lesekopf_pins).update();
-          ESP_LOGI("lesekopf", "Lesekopf-Typ %s: RX GPIO%d, TX GPIO%d", t.c_str(), rx, tx);
+    # als Liste, damit die Priorität erhalten bleibt (siehe zugang.yaml)
+    - priority: 600                # nach UART und Auswahl (800), bevor die Zählerauslesung startet
+      then:
+        - lambda: |-
+            const std::string t = id(lesekopf_typ).current_option();
+            int rx = -1, tx = -1;
+            if (t == "Hichi WiFi v2" || t == "stromleser WiFi" || t == "SMI SMA V32") { rx = 3; tx = 1; }
+            else if (t == "bitShake Air") { rx = 5; tx = 4; }
+            if (rx < 0) return;        // Standard: Pins aus der Firmware
+            auto *u = id(uart_zaehler);
+            // alte Pins freigeben, sonst hängen sie weiter am UART
+            auto nr = [](const char *s) { while (*s && !isdigit((unsigned char) *s)) s++; return atoi(s); };
+            gpio_reset_pin((gpio_num_t) nr("${rx_pin}"));
+            gpio_reset_pin((gpio_num_t) nr("${tx_pin}"));
+            auto *prx = new esphome::esp32::ESP32InternalGPIOPin();
+            prx->set_pin((gpio_num_t) rx);
+            prx->set_flags(esphome::gpio::FLAG_INPUT);
+            auto *ptx = new esphome::esp32::ESP32InternalGPIOPin();
+            ptx->set_pin((gpio_num_t) tx);
+            ptx->set_flags(esphome::gpio::FLAG_OUTPUT);
+            u->set_rx_pin(prx);
+            u->set_tx_pin(ptx);
+            u->load_settings(false);
+            char b[48];
+            snprintf(b, sizeof(b), "RX GPIO%d · TX GPIO%d", rx, tx);
+            id(lk_pins) = b;
+            id(lesekopf_pins).update();
+            ESP_LOGI("lesekopf", "Lesekopf-Typ %s: RX GPIO%d, TX GPIO%d", t.c_str(), rx, tx);
 
 select:
   - platform: template
