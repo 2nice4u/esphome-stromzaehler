@@ -23,6 +23,9 @@
 - **Testwerkzeuge** in `werkzeuge/`: Belastungstest mit Referenz-, Last- und Erholungsphase, Profilen, CSV und
   Rückgabewert; OpenDTU-Simulator mit Fehlerarten; Zähler-Simulator über USB-TTL. Abschnitt „Testen“ mit
   Checkliste und Release-Kriterien in der README. Neuer Test: Überlauf von millis() nach 49,7 Tagen.
+- **Testgerät** (`werkzeuge/testgeraet/`, ESP32-S3): Zähler-Simulator (SML, D0, D0-Abfrage) über UART, OpenDTU-Simulator,
+  Beobachter und Belastung des Prüflings über sein Webinterface, Stromzyklen über MOSFET-Modul, Testpläne mit Bewertung,
+  eigenes Webinterface, Protokoll als CSV.
 - Neue Diagnose-Sensoren: Chip-Temperatur; Zähler Telegramme / Fehler / Werte verworfen (standardmäßig aus).
 - PV: unplausible Leistung (unter −100 W oder über 100 kW) wird verworfen.
 - Dashboard: Kacheln für Leistung, Netzfrequenz und Phasen bleiben bei Datenausfall (z. B. Lesekopf ab) stehen und

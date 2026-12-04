@@ -572,6 +572,7 @@ Werkzeuge im Ordner `werkzeuge/` (Linux, Python 3 bzw. bash + curl, keine Zusatz
 | `esp-stresstest.sh` | Belastet das Webinterface (normale und absichtlich unfreundliche Anfragen) und beobachtet Laufzeit, Speicher, Loop-Zeit und Chip-Temperatur – mit Referenzmessung vorher und Erholungsphase danach. Profile `konstant`, `ramp`, `burst`, `soak`; `--csv` für die Messwerte, `--seed` zum Wiederholen. Rückgabewert ≠ 0 bei Neustart, Ausfall oder Speicherverlust. |
 | `opendtu-sim.py` | Spielt OpenDTU – auf Wunsch kaputt: HTTP 500/503, ungültiges JSON, leere oder riesige Antworten, zu langsam, Abbruch mitten in der Antwort, unplausible Werte. Als PV-Adresse `<PC-IP>:8080` eintragen. |
 | `zaehler-sim.py` | Sendet über einen USB-TTL-Adapter (3,3 V, TX an den RX-Pin des Lesekopfs) SML- oder D0-Telegramme an den ESP – gültige und kaputte gemischt – und sagt am Ende, wie viele Telegramme und Fehler das Dashboard zeigen muss. |
+| `testgeraet/` | **Testgerät auf einem ESP32-S3:** Zähler- und OpenDTU-Simulator, Beobachter, Belastung, Stromzyklen über ein MOSFET-Modul und Testpläne mit Bewertung – mit eigenem Webinterface. Siehe [werkzeuge/testgeraet/README.md](werkzeuge/testgeraet/README.md). |
 
 Die Auslesung selbst ist zusätzlich ohne ESP getestet: `cd tests && python3 sml_testtelegramm.py && g++ -std=c++17 test_universal.cpp -o /tmp/t && /tmp/t`
 (SML/D0-Telegramme, Fehlerfälle, Prüfsummen, Escape-Folgen, Überlauf von millis() nach 49,7 Tagen).

@@ -1,0 +1,372 @@
+#include "testgeraet.h"
+
+namespace esphome::testgeraet {
+
+static const char *const TAG = "testgeraet";
+
+void Testgeraet::setup() {
+  if (strom_pin_ != nullptr) {
+    strom_pin_->setup();
+    strom(true);                     // Prüfling nach dem Start immer mit Strom versorgen
+  }
+  protokoll(prot_);
+  // Protokoll des Beobachters als CSV unter http://<testgerät>:8080/protokoll.csv (…?leeren löscht es)
+  dtu_.extra = [this](int c, const char *req) -> bool {
+    if (strncmp(req, "GET /protokoll.csv", 18) != 0) return false;
+    if (strstr(req, "?leeren") != nullptr) { p_.log_leeren(); dtu_.senden(c, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"); return true; }
+    dtu_.senden(c, "HTTP/1.1 200 OK\r\nContent-Type: text/csv; charset=utf-8\r\n"
+                   "Content-Disposition: attachment; filename=\"testgeraet-protokoll.csv\"\r\nConnection: close\r\n\r\n");
+    p_.csv([&](const char *t) { dtu_.senden(c, t); });
+    return true;
+  };
+  if (!dtu_.starten(dtu_port_)) ESP_LOGE(TAG, "OpenDTU-Simulator: Port %u nicht verfügbar", dtu_port_);
+  p_.starten();
+}
+
+void Testgeraet::dump_config() {
+  ESP_LOGCONFIG(TAG, "Testgerät: OpenDTU-Simulator auf Port %u", dtu_port_);
+  if (strom_pin_ != nullptr) LOG_PIN("  Strom-Pin: ", strom_pin_);
+}
+
+void Testgeraet::konfig_(uint32_t baud, uint8_t bits, bool gerade) {
+  auto *u = this->parent_;
+  u->set_baud_rate(baud);
+  u->set_data_bits(bits);
+  u->set_parity(gerade ? uart::UART_CONFIG_PARITY_EVEN : uart::UART_CONFIG_PARITY_NONE);
+  u->set_stop_bits(1);
+#ifdef USE_ESP32
+  u->load_settings(false);   // Baudrate/Parität sofort übernehmen
+#endif
+  baud_ = baud;
+}
+
+void Testgeraet::protokoll(int p) {
+  prot_ = p;
+  a_zust_ = A_RUHE;
+  a_puffer_.clear();
+  if (p == P_SML) konfig_(9600, 8, false);
+  else if (p == P_D0_PUSH) konfig_(9600, 7, true);
+  else konfig_(300, 7, true);
+  naechste_ = 0;
+}
+
+void Testgeraet::senden_(const uint8_t *d, size_t n) {
+  write_array(d, n);
+  bytes_ += n;
+  // Sendedauer: 10 bzw. 11 Bit pro Zeichen (7E1/8N1 + Start/Stopp), dazu kurze Pause
+  sende_bis_ = millis() + (uint32_t) ((uint64_t) n * 11000 / baud_) + 30;
+}
+
+int Testgeraet::waehle_modus_() {
+  if (modus_ != MODUS_MIX) return modus_;
+  std::discrete_distribution<int> mix(std::begin(tsim::MIX_GEWICHT), std::end(tsim::MIX_GEWICHT));
+  return mix(rng_);
+}
+
+void Testgeraet::loop() {
+  const uint32_t jetzt = millis();
+  zyklus_loop_(jetzt);
+  plan_loop_(jetzt);
+  // Werte laufen immer weiter, auch in der Pause – so springen die Zählerstände danach wie bei einem echten Zähler
+  const uint32_t dt = zuletzt_ms_ ? jetzt - zuletzt_ms_ : 0;
+  if (dt >= 200 || !zuletzt_ms_) {
+    tsim::fortschreiben(w_, tsim::leistung(profil_, basis_w_, jetzt, rng_), dt, rng_);
+    zuletzt_ms_ = jetzt;
+  }
+  if (prot_ == P_D0_ABFRAGE) { d0_abfrage_loop_(jetzt); return; }
+  while (available()) { uint8_t c; read_byte(&c); }   // nichts erwartet
+  if (!z_an_ || modus_ == MODUS_PAUSE) return;
+  if ((int32_t) (jetzt - naechste_) < 0 || (int32_t) (jetzt - sende_bis_) < 0) return;
+  const int m = waehle_modus_();
+  letzter_modus_ = m;
+  if (prot_ == P_SML) {
+    tsim::Bytes b = tsim::sml_telegramm(m, w_, rng_);
+    senden_(b.data(), b.size());
+  } else {
+    std::string s = tsim::d0_push(m, w_, rng_);
+    senden_((const uint8_t *) s.data(), s.size());
+  }
+  gesendet_[tsim::erwartung(m)]++;
+  tele_++;
+  naechste_ = jetzt + takt_ms_;
+}
+
+// Modus C nach IEC 62056-21: Prüfling fragt "/?!", wir antworten mit Kennung, nach Quittung auf 9600 Baud
+// der Datenblock (ohne Quittung innerhalb 2,5 s: Datenblock mit 300 Baud)
+void Testgeraet::d0_abfrage_loop_(uint32_t jetzt) {
+  while (available()) {
+    uint8_t c;
+    read_byte(&c);
+    c &= 0x7f;
+    a_puffer_ += (char) c;
+    if (a_puffer_.size() > 64) a_puffer_.erase(0, a_puffer_.size() - 64);
+    if (a_zust_ == A_RUHE && a_puffer_.find("/?") != std::string::npos && a_puffer_.find("!\r\n") != std::string::npos) {
+      a_puffer_.clear();
+      a_anfragen_++;
+      if (z_an_ && modus_ != MODUS_PAUSE) { a_zust_ = A_KENNUNG; a_zeit_ = jetzt + 200; }
+    } else if (a_zust_ == A_WARTE_ACK && a_puffer_.size() >= 6) {
+      size_t i = a_puffer_.find('\x06');
+      if (i != std::string::npos && a_puffer_.size() >= i + 6) {
+        const char z = a_puffer_[i + 2];
+        a_puffer_.clear();
+        a_zust_ = A_UMSCHALTEN;
+        a_zeit_ = jetzt + 300;
+        if (z != '5') a_zust_ = A_SENDEN;   // bleibt bei 300 Baud
+      }
+    }
+  }
+  switch (a_zust_) {
+    case A_KENNUNG:
+      if ((int32_t) (jetzt - a_zeit_) >= 0) {
+        senden_((const uint8_t *) tsim::D0_KENNUNG, strlen(tsim::D0_KENNUNG));
+        a_zust_ = A_WARTE_ACK;
+        a_zeit_ = jetzt + 2500;
+      }
+      break;
+    case A_WARTE_ACK:
+      if ((int32_t) (jetzt - a_zeit_) >= 0) { a_zust_ = A_SENDEN; a_zeit_ = jetzt; }   // keine Quittung: 300 Baud
+      break;
+    case A_UMSCHALTEN:
+      if ((int32_t) (jetzt - a_zeit_) >= 0) { konfig_(9600, 7, true); a_zust_ = A_SENDEN; a_zeit_ = jetzt + 50; }
+      break;
+    case A_SENDEN:
+      if ((int32_t) (jetzt - a_zeit_) >= 0 && (int32_t) (jetzt - sende_bis_) >= 0) {
+        const int m = waehle_modus_();
+        letzter_modus_ = m;
+        std::string s = tsim::d0_datenblock(m, w_, rng_);
+        senden_((const uint8_t *) s.data(), s.size());
+        gesendet_[m == tsim::M_GUT ? 0 : (m == tsim::M_CRC || m == tsim::M_OHNE_ENDE) ? 1 : 2]++;
+        tele_++;
+        a_zust_ = A_ZURUECK;
+      }
+      break;
+    case A_ZURUECK:
+      if ((int32_t) (jetzt - sende_bis_) >= 0) {
+        if (baud_ != 300) konfig_(300, 7, true);
+        a_zust_ = A_RUHE;
+        a_puffer_.clear();
+      }
+      break;
+    default:
+      break;
+  }
+}
+
+void Testgeraet::strom(bool an) {
+  if (an && !strom_an_) p_.strom_wieder_an();
+  p_.strom_aus = !an;
+  strom_an_ = an;
+  if (strom_pin_ != nullptr) strom_pin_->digital_write(an);
+  ESP_LOGI(TAG, "Prüfling: Strom %s", an ? "an" : "aus");
+}
+
+void Testgeraet::zyklus_start(uint32_t n, uint32_t aus_s, uint32_t an_s) {
+  zyk_soll_ = n;
+  zyk_ist_ = 0;
+  p_.zyk_null();
+  zyk_aus_ms_ = aus_s * 1000;
+  zyk_an_ms_ = an_s * 1000;
+  strom(false);
+  zyk_naechste_ = millis() + zyk_aus_ms_;
+  ESP_LOGI(TAG, "Stromzyklen: %u × (%u s aus, %u s an)", n, aus_s, an_s);
+}
+
+void Testgeraet::zyklus_loop_(uint32_t jetzt) {
+  if (zyk_soll_ == 0 || (int32_t) (jetzt - zyk_naechste_) < 0) return;
+  if (!strom_an_) {
+    strom(true);
+    zyk_ist_++;
+    zyk_naechste_ = jetzt + zyk_an_ms_;
+  } else if (zyk_ist_ < zyk_soll_) {
+    strom(false);
+    zyk_naechste_ = jetzt + zyk_aus_ms_;
+  } else {
+    zyk_soll_ = 0;   // fertig, Strom bleibt an
+    ESP_LOGI(TAG, "Stromzyklen fertig: %u", zyk_ist_);
+  }
+}
+
+// ---------------------------------------------------------------- Testpläne
+// Schritt: Name, Dauer (s), Zähler-Modus (-1 = unverändert), Belastung (-1 aus, sonst Profil), Art der Belastung,
+// OpenDTU-Modus (-1 = unverändert), Rolle (0 normal, 1 Referenz, 2 Erholung, 3 Stromzyklen)
+struct Schritt { const char *name; uint32_t dauer; int8_t zmodus, lprofil, lart; int16_t dtu; uint8_t rolle; uint8_t parallel; };
+struct Plan { const char *name; const Schritt *s; uint8_t n; };
+static const Schritt P_SCHNELL[] = {{"Referenz", 120, tsim::M_GUT, -1, 0, tsim::D_OK, 1, 0},
+                                    {"Zähler-Fehler", 300, MODUS_MIX, -1, 0, -1, 0, 0},
+                                    {"Belastung", 300, tsim::M_GUT, 1, 1, -1, 0, 6},
+                                    {"Erholung", 180, tsim::M_GUT, -1, 0, -1, 2, 0}};
+static const Schritt P_ZAEHLER[] = {{"Referenz", 60, tsim::M_GUT, -1, 0, -1, 1, 0},
+                                    {"Zähler-Fehler", 480, MODUS_MIX, -1, 0, -1, 0, 0},
+                                    {"Erholung", 60, tsim::M_GUT, -1, 0, -1, 2, 0}};
+static const Schritt P_DTU[] = {{"Referenz", 60, tsim::M_GUT, -1, 0, tsim::D_OK, 1, 0},
+                                {"OpenDTU-Fehler", 720, tsim::M_GUT, -1, 0, tsim::D_WECHSEL, 0, 0},
+                                {"Erholung", 120, tsim::M_GUT, -1, 0, tsim::D_OK, 2, 0}};
+static const Schritt P_LAST[] = {{"Referenz", 60, tsim::M_GUT, -1, 0, -1, 1, 0},
+                                 {"Belastung steigend", 600, tsim::M_GUT, 1, 1, -1, 0, 8},
+                                 {"Lastspitzen", 300, tsim::M_GUT, 2, 1, -1, 0, 8},
+                                 {"Erholung", 240, tsim::M_GUT, -1, 0, -1, 2, 0}};
+static const Schritt P_STROM[] = {{"Referenz", 60, tsim::M_GUT, -1, 0, -1, 1, 0},
+                                  {"Stromzyklen", 0, tsim::M_GUT, -1, 0, -1, 3, 0},
+                                  {"Erholung", 120, tsim::M_GUT, -1, 0, -1, 2, 0}};
+static const Schritt P_NACHT[] = {{"Referenz", 300, tsim::M_GUT, -1, 0, tsim::D_OK, 1, 0},
+                                  {"Dauerlast", 43200, MODUS_MIX, 0, 0, tsim::D_ZUFALL, 0, 2},
+                                  {"Erholung", 300, tsim::M_GUT, -1, 0, tsim::D_OK, 2, 0}};
+static const Plan PLAENE[] = {{"Schnelltest (15 min)", P_SCHNELL, 4}, {"Zähler-Fehler (10 min)", P_ZAEHLER, 3},
+                              {"OpenDTU-Fehler (15 min)", P_DTU, 3}, {"Belastung (20 min)", P_LAST, 4},
+                              {"Stromausfall (Zyklen)", P_STROM, 3}, {"Dauertest (12 h)", P_NACHT, 3}};
+static const int PLAN_ANZAHL = sizeof(PLAENE) / sizeof(PLAENE[0]);
+#ifndef TG_PLAN_TEILER
+#define TG_PLAN_TEILER 1   // nur für Tests: Pläne im Zeitraffer (z. B. -DTG_PLAN_TEILER=60)
+#endif
+
+void Testgeraet::plan_start(int nr) {
+  if (nr < 0 || nr >= PLAN_ANZAHL) return;
+  plan_ = nr;
+  plan_start_s_ = p_.sekunden();
+  plan_ref_von_ = plan_ref_bis_ = plan_erh_von_ = 0;
+  plan_ergebnis_.clear();
+  p_.zyk_null();
+  ESP_LOGI(TAG, "Testplan „%s“ gestartet", PLAENE[nr].name);
+  plan_schritt_(0);
+}
+
+void Testgeraet::plan_stop(const char *grund) {
+  if (plan_ < 0) return;
+  p_.last_an = false;
+  zyk_soll_ = 0;
+  if (!strom_an_) strom(true);
+  p_.phase = 0;
+  if (plan_ergebnis_.empty()) plan_ergebnis_ = grund;
+  plan_ = -1;
+}
+
+void Testgeraet::plan_schritt_(int i) {
+  const Plan &pl = PLAENE[plan_];
+  if (i >= pl.n) { plan_auswerten_(); plan_ = -1; p_.phase = 0; p_.last_an = false; return; }
+  const Schritt &s = pl.s[i];
+  plan_schritt_nr_ = i;
+  p_.phase = i + 1;
+  const uint32_t t = p_.sekunden();
+  if (s.rolle == 1) plan_ref_von_ = t + 20 / TG_PLAN_TEILER;           // die ersten 20 s nicht werten (Einschwingen)
+  if (i > 0 && pl.s[i - 1].rolle == 1) plan_ref_bis_ = t;
+  if (s.rolle == 2) plan_erh_von_ = t + s.dauer / 2 / TG_PLAN_TEILER;  // Erholung: zweite Hälfte werten
+  if (i == 0 || pl.s[i - 1].rolle == 1) plan_gut_start_ = gesendet_[0];
+  z_an_ = true;
+  dtu_.an = true;
+  if (s.zmodus >= 0) modus_ = s.zmodus;
+  if (s.dtu >= 0) dtu_.modus = s.dtu;
+  if (s.lprofil >= 0) {
+    p_.profil = s.lprofil; p_.art = s.lart;
+    if (s.parallel) p_.parallel = s.parallel;
+    belastung(true, std::max<uint32_t>(s.dauer / TG_PLAN_TEILER, 3));
+  } else p_.last_an = false;
+  uint32_t dauer = s.dauer;
+  if (s.rolle == 3) {   // Stromzyklen mit den eingestellten Werten
+    zyklus_start(zyk_soll_cfg_, zyk_aus_cfg_, zyk_an_cfg_);
+    dauer = zyk_soll_cfg_ * (zyk_aus_cfg_ + zyk_an_cfg_) + 30;
+  }
+  plan_schritt_ende_ = millis() + std::max<uint32_t>(dauer / TG_PLAN_TEILER, 3) * 1000;
+  ESP_LOGI(TAG, "Testplan: Schritt %d „%s“ (%u s)", i + 1, s.name, dauer);
+}
+
+void Testgeraet::plan_loop_(uint32_t jetzt) {
+  if (plan_ < 0) return;
+  const Schritt &s = PLAENE[plan_].s[plan_schritt_nr_];
+  if (s.rolle == 3 && zyk_soll_ != 0) return;   // warten, bis die Zyklen durch sind
+  if ((int32_t) (jetzt - plan_schritt_ende_) >= 0) plan_schritt_(plan_schritt_nr_ + 1);
+}
+
+void Testgeraet::plan_auswerten_() {
+  const Plan &pl = PLAENE[plan_];
+  const uint32_t ende = p_.sekunden();
+  const bool strom_plan = pl.s[1].rolle == 3;
+  auto ges = p_.bilanz(plan_start_s_, ende), ref = p_.bilanz(plan_ref_von_, plan_ref_bis_), erh = p_.bilanz(plan_erh_von_, ende);
+  std::string r;
+  bool ok = true;
+  char b[160];
+  // 1) keine ungeplanten Neustarts
+  if (!strom_plan && ges.neustarts) { ok = false; snprintf(b, sizeof(b), "✗ %u Neustart(s), Grund: %s · ", ges.neustarts, p_.grund().c_str()); r += b; }
+  else if (!strom_plan) r += "✓ kein Neustart · ";
+  // 2) Speicher erholt (Mittel Erholung gegen Mittel Referenz, Toleranz 10 % bzw. 15 kB)
+  if (ref.n && erh.n) {
+    const double d = ref.frei_mittel - erh.frei_mittel;
+    if (d > 15 && d > ref.frei_mittel * 0.1) { ok = false; snprintf(b, sizeof(b), "✗ Speicher %.0f kB unter Referenz · ", d); }
+    else snprintf(b, sizeof(b), "✓ Speicher erholt (%.0f/%.0f kB) · ", erh.frei_mittel, ref.frei_mittel);
+    r += b;
+  }
+  // 3) Hauptschleife nie länger als 3 s blockiert
+  if (ges.loop_max >= 3000) { ok = false; snprintf(b, sizeof(b), "✗ Loop bis %u ms · ", ges.loop_max); }
+  else snprintf(b, sizeof(b), "✓ Loop max %u ms · ", ges.loop_max);
+  r += b;
+  // 4) Zählerauslesung: Telegramme am Prüfling passen zu den gesendeten (nur wenn der Prüfling sie meldet)
+  if (!strom_plan && ges.tele_bis > ges.tele_von) {
+    const int32_t soll = (int32_t) (gesendet_[0] - plan_gut_start_), ist = (int32_t) (ges.tele_bis - ges.tele_von);
+    const int32_t tol = 3 + soll / 100 + (int32_t) (p_.beob_takt_s * 1000 / std::max<uint32_t>(takt_ms_, 50)) * 2;
+    if (std::abs(ist - soll) > tol) { ok = false; snprintf(b, sizeof(b), "✗ Telegramme %d statt %d · ", ist, soll); }
+    else snprintf(b, sizeof(b), "✓ Telegramme %d (gesendet %d) · ", ist, soll);
+    r += b;
+  }
+  // 5) Stromzyklen: jedes Mal wieder hochgekommen, Zählerstand nicht rückwärts
+  if (strom_plan) {
+    if (p_.zyk_fehler) ok = false;
+    snprintf(b, sizeof(b), "%s Zyklen %u ok, %u Fehler, Hochlauf max %.1f s · ", p_.zyk_fehler ? "✗" : "✓", (unsigned) p_.zyk_ok,
+             (unsigned) p_.zyk_fehler, p_.boot_ms_max / 1000.0);
+    r += b;
+  }
+  if (ges.weg > 2 && !strom_plan) { snprintf(b, sizeof(b), "· %u× keine Antwort", ges.weg); r += b; }
+  plan_bestanden_ = ok;
+  plan_ergebnis_ = std::string(ok ? "BESTANDEN: " : "NICHT BESTANDEN: ") + r;
+  ESP_LOGI(TAG, "Testplan „%s“: %s", pl.name, plan_ergebnis_.c_str());
+}
+
+static void js_esc(std::string &o, const std::string &t) {
+  for (char c : t) { if (c == '"' || c == '\\') { o += '\\'; o += c; } else if ((unsigned char) c >= 0x20) o += c; }
+}
+
+std::string Testgeraet::status_json() {
+  static const char *PROT[] = {"sml", "d0_push", "d0_abfrage"};
+  static const char *AZ[] = {"ruhe", "kennung", "warte_ack", "umschalten", "senden", "zurueck"};
+  const uint32_t jetzt = millis();
+  char b[700];
+  std::string o;
+  o.reserve(1400);
+  snprintf(b, sizeof(b),
+           "{\"z\":{\"an\":%d,\"prot\":\"%s\",\"modus\":%d,\"letzt\":\"%s\",\"takt\":%u,\"baud\":%u,\"p\":%.0f,"
+           "\"bez\":%.3f,\"ein\":%.3f,\"gut\":%u,\"feh\":%u,\"still\":%u,\"tele\":%u,\"bytes\":%u,\"abfr\":%u,\"az\":\"%s\"},"
+           "\"d\":{\"an\":%d,\"modus\":\"%s\",\"letzt\":\"%s\",\"anfr\":%u,\"w\":%d,\"port\":%u},"
+           "\"s\":{\"an\":%d,\"soll\":%u,\"ist\":%u,\"rest\":%d,\"pin\":%d,\"ok\":%u,\"feh\":%u,\"boot\":%u,\"bootmax\":%u,\"msg\":\"",
+           z_an_, PROT[prot_], modus_, letzter_modus_ >= 0 ? tsim::modus_name(letzter_modus_) : "", takt_ms_, baud_, w_.p,
+           w_.bezug_wh / 1000, w_.einsp_wh / 1000, gesendet_[0], gesendet_[1], gesendet_[2], tele_, bytes_, a_anfragen_,
+           AZ[a_zust_], (bool) dtu_.an, tsim::dtu_name(dtu_.modus), dtu_.letzter >= 0 ? tsim::dtu_name(dtu_.letzter) : "",
+           (unsigned) dtu_.anfragen, (int) dtu_.leistung_w, dtu_port_, strom_an_, zyk_soll_, zyk_ist_,
+           zyk_soll_ ? (int) ((int32_t) (zyk_naechste_ - jetzt) / 1000) : 0, strom_pin_ != nullptr, (unsigned) p_.zyk_ok,
+           (unsigned) p_.zyk_fehler, (unsigned) p_.boot_ms_letzt, (unsigned) p_.boot_ms_max);
+  o += b;
+  js_esc(o, p_.zyk_meldung());
+  const tsim::Ziel z = p_.ziel();
+  const double bez = p_.bezug;
+  snprintf(b, sizeof(b),
+           "\"},\"p\":{\"adr\":\"%s:%u\",\"auth\":%d,\"ok\":%d,\"lz\":%u,\"ms\":%u,\"frei\":%u,\"min\":%u,\"block\":%u,\"loop\":%u,"
+           "\"chip\":%.1f,\"tele\":%u,\"feh\":%u,\"bez\":%.3f,\"ns\":%u,\"weg\":%u,\"log\":%u,\"grund\":\"",
+           z.host.c_str(), z.port, !z.user.empty(), (bool) p_.erreichbar, (unsigned) p_.laufzeit, (unsigned) p_.antwort_ms,
+           (unsigned) p_.frei_kb, (unsigned) p_.min_kb, (unsigned) p_.block_kb, (unsigned) p_.loop_ms,
+           p_.chip_x10 == -32768 ? -1.0 : p_.chip_x10 / 10.0, (unsigned) p_.telegramme, (unsigned) p_.fehler, std::isnan(bez) ? -1.0 : bez,
+           (unsigned) p_.neustarts_erkannt, (unsigned) p_.ohne_antwort, (unsigned) p_.log_anzahl());
+  o += b;
+  js_esc(o, p_.grund());
+  const uint32_t lt = p_.last_an ? (tsim::jetzt_ms() - p_.last_start_ms) / 1000 : 0;
+  snprintf(b, sizeof(b),
+           "\"},\"l\":{\"an\":%d,\"t\":%u,\"dauer\":%u,\"par\":%d,\"art\":%d,\"profil\":%d,\"norm\":%u,\"ok\":%u,\"weg\":%u,\"f5\":%u,\"fies\":%u},"
+           "\"plan\":{\"nr\":%d,\"name\":\"%s\",\"schritt\":%d,\"von\":%d,\"sname\":\"%s\",\"rest\":%d,\"ok\":%d,\"erg\":\"",
+           (bool) p_.last_an, lt, (unsigned) p_.last_dauer_s, (int) p_.parallel, (int) p_.art, (int) p_.profil, (unsigned) p_.n_norm,
+           (unsigned) p_.n_ok, (unsigned) p_.n_weg, (unsigned) p_.n_5xx, (unsigned) p_.n_fies, plan_,
+           plan_ >= 0 ? PLAENE[plan_].name : "", plan_ >= 0 ? plan_schritt_nr_ + 1 : 0, plan_ >= 0 ? PLAENE[plan_].n : 0,
+           plan_ >= 0 ? PLAENE[plan_].s[plan_schritt_nr_].name : "",
+           plan_ >= 0 ? (int) ((int32_t) (plan_schritt_ende_ - jetzt) / 1000) : 0, plan_bestanden_);
+  o += b;
+  js_esc(o, plan_ergebnis_);
+  o += "\"}}";
+  return o;
+}
+
+}  // namespace esphome::testgeraet

@@ -1,0 +1,57 @@
+# Testgerät
+
+Testgerät für esphome-stromzaehler auf einem ESP32-S3 (N16R8): es spielt Stromzähler und OpenDTU, auf Wunsch
+absichtlich fehlerhaft, beobachtet und belastet den Prüfling über sein Webinterface, schaltet ihn aus und ein und
+führt ganze Testpläne mit Bewertung selbst durch.
+Bedienung über ein eigenes Webinterface (offline vom ESP) oder Home Assistant.
+
+## Was es kann
+
+| Teil | Funktion |
+|---|---|
+| **Zähler-Simulator** | sendet über UART an den Lesekopf-Eingang des Prüflings: **SML** (9600 8N1, wie Logarex LK13BE), **D0 sendet selbst** (9600 7E1, wie eBZ DD3) oder **D0 Abfrage** (Modus C: beantwortet `/?!`, wechselt nach der Quittung auf 9600 Baud, Datenblock mit Prüfsumme). Fehlerarten: gut, crc, abgeschnitten, zufall, ohne_ende, escape, einheit, unbekannt, gross, **mix** und **pause** (= Lesekopf ab). Leistungsverlauf konstant, zufall, sinus oder sprünge – die Zählerstände laufen passend mit. |
+| **OpenDTU-Simulator** | eigener HTTP-Server auf Port 8080 (`/api/livedata/status`): ok, schlaeft, 500, 503, 401, kaputtes JSON, leer, fehlende Felder, riesig, langsam, tröpfeln, Abbruch, unplausibel, stumm – oder im Wechsel/zufällig. Läuft in einem eigenen Thread, langsame Antworten halten nichts auf. |
+| **Beobachter** | fragt den Prüfling über sein Webinterface ab (mit Web-Passwort, Digest): Laufzeit, Speicher frei/Minimum/größter Block, Loop-Zeit, Chip-Temperatur, Telegramme/Fehler, Zählerstand. Erkennt Neustarts samt Grund. Bis zu 20.000 Messungen im PSRAM, als CSV unter `http://<testgerät>:8080/protokoll.csv`. |
+| **Belastung** | wie `esp-stresstest.sh`, nur vom Testgerät aus: bis 8 parallel, Art sanft/mix/fies, Profil konstant/steigend/Lastspitzen, Dauer. Zählt normale Anfragen, beantwortete, unbeantwortete, Serverfehler. Ändert nie eine Einstellung am Prüfling. |
+| **Testpläne** | Schnelltest (15 min), Zähler-Fehler, OpenDTU-Fehler, Belastung (20 min), Stromausfall (Zyklen), Dauertest (12 h). Ein Plan stellt alles selbst ein und bewertet am Ende: keine Neustarts, Speicher nach der Erholung wie in der Referenz, Hauptschleife nie über 3 s, Telegramme am Prüfling passend zu den gesendeten, bei Stromzyklen jedes Mal hochgekommen und Zählerstand nicht rückwärts. |
+| **Prüfling Strom** | MOSFET-/Optokoppler-Modul in der Versorgung des Prüflings: von Hand schalten oder automatisch N Zyklen „x s aus, y s an“. Nach einem Neustart des Testgeräts bekommt der Prüfling immer Strom. |
+
+## Anschluss (Prüfling WT32-ETH01)
+
+| Testgerät (S3) | Prüfling |
+|---|---|
+| GPIO5 (TX) | GPIO3 / RX0 – Lesekopf-Eingang (Lesekopf vorher abziehen) |
+| GPIO6 (RX) | GPIO1 / TX0 – nur für D0-Abfrage |
+| GPIO7 | Eingang MOSFET-/Optokoppler-Modul, das die 5 V des Prüflings schaltet |
+| GND | GND |
+
+Beide arbeiten mit 3,3 V – kein Pegelwandler. Pins in `testgeraet.yaml` unter `substitutions` anpassbar;
+Module, die mit Low einschalten: beim `strom_pin` `inverted: true`.
+
+## Einrichten
+
+1. Im ESPHome Builder neues Gerät anlegen, Inhalt durch `testgeraet.yaml` ersetzen (holt Komponente und
+   Bedienelemente direkt von GitHub).
+2. `secrets.yaml` ergänzen (siehe `secrets.yaml.example`).
+3. Install. Danach `http://<testgerät>/` öffnen.
+4. Im Webinterface unter „Prüfling“ Adresse (und Web-Benutzer/-Passwort, falls gesetzt) eintragen.
+   Am Prüfling den Diagnose-Sensor „Zähler Telegramme“ in HA aktivieren ist nicht nötig – das Testgerät fragt
+   ihn direkt ab.
+5. Am Prüfling: Zähler wählen (SML: z. B. „Logarex LK13BE · SML“, D0: „eBZ DD3 OD · D0“ bzw. „Iskra MT174 · D0 Anfrage 300“),
+   als PV-Adresse `<IP des Testgeräts>:8080`.
+
+## Auswerten
+
+Das Webinterface zählt, wie viele gültige und kaputte Telegramme gesendet wurden. Am Prüfling muss
+„Seit Start: … Telegramme“ um *gültig* und „… Fehler“ um *kaputt* steigen (±1–2), „Werte verworfen“ um die
+Anzahl „einheit“. Abgeschnittene Telegramme und Zufallsbytes verwirft der Prüfling still.
+
+## Tests am PC
+
+```bash
+cd tests
+g++ -std=c++17 -Wall -I../components/testgeraet -I../../.. test_sim.cpp -o /tmp/ts && /tmp/ts
+g++ -std=c++17 -I../components/testgeraet test_dtu.cpp -o /tmp/td -lpthread && /tmp/td 8080   # OpenDTU-Sim am PC
+g++ -std=c++17 -I../components/testgeraet test_pruefling.cpp -o /tmp/tp -lpthread && /tmp/tp 192.168.1.50 admin geheim
+```
+`test_sim.cpp` schickt jedes erzeugte Telegramm durch den echten Leser von esphome-stromzaehler.

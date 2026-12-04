@@ -1,0 +1,7 @@
+# Webinterface unter http://<testgerät>/ (offline vom ESP); ESPHome-Standardansicht unter /?esphome
+web_server:
+  port: 80
+  version: 3
+  js_include: "../dashboard/testgeraet-dashboard.js"
+  js_url: ""
+  include_internal: true

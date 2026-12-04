@@ -1,0 +1,373 @@
+# Bedienelemente des Testgeräts (Home Assistant und Webinterface). Board-unabhängig.
+# Erwartet: uart mit id uart_pruefling, Substitution strom_pin (oder strom_pin weglassen).
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - script.execute: tg_ziel
+        - lambda: id(tg).zyklus_cfg((uint32_t) id(zyk_n).state, (uint32_t) id(zyk_aus).state, (uint32_t) id(zyk_an).state);
+
+script:
+  - id: tg_ziel
+    then:
+      - lambda: id(tg).pruefling().ziel(id(pr_adr).state, id(pr_user).state, id(pr_pw).state);
+  - id: tg_zyk
+    then:
+      - lambda: id(tg).zyklus_cfg((uint32_t) id(zyk_n).state, (uint32_t) id(zyk_aus).state, (uint32_t) id(zyk_an).state);
+
+text:
+  - platform: template
+    id: pr_adr
+    name: "Prüfling Adresse"
+    icon: mdi:ip-network
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 64
+    on_value: [script.execute: tg_ziel]
+  - platform: template
+    id: pr_user
+    name: "Prüfling Benutzer"
+    icon: mdi:account
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 32
+    on_value: [script.execute: tg_ziel]
+  - platform: template
+    id: pr_pw
+    name: "Prüfling Passwort"
+    icon: mdi:key
+    mode: password
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 32
+    on_value: [script.execute: tg_ziel]
+
+testgeraet:
+  id: tg
+  uart_id: uart_pruefling
+  strom_pin: ${strom_pin}
+  opendtu_port: 8080
+
+switch:
+  - platform: template
+    name: "Zähler-Sim"
+    icon: mdi:meter-electric-outline
+    restore_mode: RESTORE_DEFAULT_OFF
+    lambda: return id(tg).zaehler();
+    turn_on_action: [lambda: id(tg).zaehler(true);]
+    turn_off_action: [lambda: id(tg).zaehler(false);]
+  - platform: template
+    name: "OpenDTU-Sim"
+    icon: mdi:solar-power
+    restore_mode: RESTORE_DEFAULT_OFF
+    lambda: return id(tg).dtu().an.load();
+    turn_on_action: [lambda: id(tg).dtu().an = true;]
+    turn_off_action: [lambda: id(tg).dtu().an = false;]
+  - platform: template
+    name: "Beobachter"
+    icon: mdi:eye
+    restore_mode: RESTORE_DEFAULT_ON
+    lambda: return id(tg).pruefling().beob_an.load();
+    turn_on_action: [lambda: id(tg).pruefling().beob_an = true;]
+    turn_off_action: [lambda: id(tg).pruefling().beob_an = false;]
+  - platform: template
+    name: "Belastung"
+    icon: mdi:weight-lifter
+    restore_mode: ALWAYS_OFF
+    lambda: return id(tg).pruefling().last_an.load();
+    turn_on_action:
+      - lambda: |-
+          id(tg).belastung(true, (uint32_t) id(last_dauer).state);
+    turn_off_action:
+      - lambda: |-
+          id(tg).belastung(false, 0);
+  - platform: template
+    name: "Prüfling Strom"
+    icon: mdi:power-plug
+    restore_mode: ALWAYS_ON          # nach einem Neustart des Testgeräts bekommt der Prüfling immer Strom
+    lambda: return id(tg).strom();
+    turn_on_action: [lambda: id(tg).strom(true);]
+    turn_off_action: [lambda: id(tg).strom(false);]
+
+select:
+  - platform: template
+    name: "Zähler-Protokoll"
+    icon: mdi:swap-horizontal
+    options: ["SML (9600 8N1)", "D0 sendet selbst (9600 7E1)", "D0 Abfrage (300 → 9600)"]
+    initial_option: "SML (9600 8N1)"
+    optimistic: true
+    restore_value: true
+    on_value: [lambda: id(tg).protokoll(i);]
+  - platform: template
+    name: "Zähler-Modus"
+    icon: mdi:bug-outline
+    options: [gut, crc, abgeschnitten, zufall, ohne_ende, escape, einheit, unbekannt, gross, mix, "pause (Lesekopf ab)"]
+    initial_option: gut
+    optimistic: true
+    restore_value: true
+    on_value: [lambda: id(tg).modus(i);]
+  - platform: template
+    name: "Leistungsverlauf"
+    icon: mdi:chart-bell-curve
+    options: [konstant, zufall, sinus, sprünge]
+    initial_option: zufall
+    optimistic: true
+    restore_value: true
+    on_value: [lambda: id(tg).profil(i);]
+  - platform: template
+    name: "Belastung Art"
+    icon: mdi:bug-outline
+    options: [sanft, mix, fies]
+    initial_option: mix
+    optimistic: true
+    restore_value: true
+    on_value: [lambda: id(tg).pruefling().art = (int) i;]
+  - platform: template
+    name: "Belastung Profil"
+    icon: mdi:chart-line
+    options: [konstant, steigend, Lastspitzen]
+    initial_option: konstant
+    optimistic: true
+    restore_value: true
+    on_value: [lambda: id(tg).pruefling().profil = (int) i;]
+  - platform: template
+    id: plan_wahl
+    name: "Testplan"
+    icon: mdi:clipboard-list-outline
+    options: ["Schnelltest (15 min)", "Zähler-Fehler (10 min)", "OpenDTU-Fehler (15 min)", "Belastung (20 min)", "Stromausfall (Zyklen)", "Dauertest (12 h)"]
+    initial_option: "Schnelltest (15 min)"
+    optimistic: true
+    restore_value: true
+  - platform: template
+    name: "OpenDTU-Modus"
+    icon: mdi:bug-outline
+    options: [ok, schlaeft, "500", "503", "401", kaputt, leer, ohne_total, ohne_power, riesig, langsam, tropfen, abbruch, unplausibel, stumm, wechsel, zufall]
+    initial_option: ok
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: |-
+          id(tg).dtu().modus = i < 15 ? (int) i : (i == 15 ? 100 : 101);
+
+number:
+  - platform: template
+    name: "Zähler-Takt"
+    icon: mdi:timer-outline
+    unit_of_measurement: ms
+    min_value: 20
+    max_value: 10000
+    step: 10
+    initial_value: 1000
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: [lambda: id(tg).takt((uint32_t) x);]
+  - platform: template
+    name: "Leistung Basis"
+    icon: mdi:flash
+    unit_of_measurement: W
+    min_value: -5000
+    max_value: 15000
+    step: 10
+    initial_value: 800
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: [lambda: id(tg).basis(x);]
+  - platform: template
+    name: "OpenDTU-Leistung"
+    icon: mdi:solar-power-variant
+    unit_of_measurement: W
+    min_value: 0
+    max_value: 5000
+    step: 10
+    initial_value: 650
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: [lambda: id(tg).dtu().leistung_w = (int) x;]
+  - platform: template
+    name: "OpenDTU-Verzögerung"
+    icon: mdi:timer-sand
+    unit_of_measurement: ms
+    min_value: 100
+    max_value: 20000
+    step: 100
+    initial_value: 3000
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: [lambda: id(tg).dtu().verzoegerung_ms = (int) x;]
+  - platform: template
+    name: "Beobachter Takt"
+    icon: mdi:timer-outline
+    unit_of_measurement: s
+    min_value: 2
+    max_value: 300
+    step: 1
+    initial_value: 10
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: [lambda: id(tg).pruefling().beob_takt_s = (int) x;]
+  - platform: template
+    name: "Belastung parallel"
+    icon: mdi:call-split
+    min_value: 1
+    max_value: 8
+    step: 1
+    initial_value: 6
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: [lambda: id(tg).pruefling().parallel = (int) x;]
+  - platform: template
+    id: last_dauer
+    name: "Belastung Dauer"
+    icon: mdi:timer-sand
+    unit_of_measurement: s
+    min_value: 10
+    max_value: 172800
+    step: 10
+    initial_value: 300
+    optimistic: true
+    restore_value: true
+    mode: box
+  - platform: template
+    id: zyk_n
+    name: "Stromzyklen Anzahl"
+    icon: mdi:repeat
+    min_value: 1
+    max_value: 1000
+    step: 1
+    initial_value: 20
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: [script.execute: tg_zyk]
+  - platform: template
+    id: zyk_aus
+    name: "Stromzyklen aus"
+    icon: mdi:power-plug-off
+    unit_of_measurement: s
+    min_value: 1
+    max_value: 600
+    step: 1
+    initial_value: 5
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: [script.execute: tg_zyk]
+  - platform: template
+    id: zyk_an
+    name: "Stromzyklen an"
+    icon: mdi:power-plug
+    unit_of_measurement: s
+    min_value: 5
+    max_value: 3600
+    step: 1
+    initial_value: 90
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: [script.execute: tg_zyk]
+
+button:
+  - platform: template
+    name: "Stromzyklen starten"
+    icon: mdi:play
+    on_press:
+      - lambda: id(tg).zyklus_start((uint32_t) id(zyk_n).state, (uint32_t) id(zyk_aus).state, (uint32_t) id(zyk_an).state);
+  - platform: template
+    name: "Stromzyklen stoppen"
+    icon: mdi:stop
+    on_press: [lambda: id(tg).zyklus_stop();]
+  - platform: template
+    name: "Testplan starten"
+    icon: mdi:play-circle
+    on_press:
+      - lambda: |-
+          auto i = id(plan_wahl).active_index();
+          if (i.has_value()) id(tg).plan_start((int) i.value());
+  - platform: template
+    name: "Testplan stoppen"
+    icon: mdi:stop-circle
+    on_press: [lambda: id(tg).plan_stop();]
+  - platform: template
+    name: "Protokoll leeren"
+    icon: mdi:delete-sweep
+    on_press: [lambda: id(tg).pruefling().log_leeren();]
+  - platform: template
+    name: "Zähler-Statistik zurücksetzen"
+    icon: mdi:counter
+    on_press: [lambda: id(tg).zaehler_null();]
+
+sensor:
+  - platform: template
+    name: "Gesendet gültig"
+    icon: mdi:check
+    accuracy_decimals: 0
+    state_class: total_increasing
+    update_interval: 10s
+    lambda: return id(tg).gesendet(0);
+  - platform: template
+    name: "Gesendet kaputt"
+    icon: mdi:close
+    accuracy_decimals: 0
+    state_class: total_increasing
+    update_interval: 10s
+    lambda: return id(tg).gesendet(1);
+  - platform: template
+    name: "OpenDTU-Anfragen"
+    icon: mdi:counter
+    accuracy_decimals: 0
+    state_class: total_increasing
+    update_interval: 10s
+    lambda: return id(tg).dtu().anfragen.load();
+  - platform: template
+    name: "Prüfling Neustarts erkannt"
+    icon: mdi:restart-alert
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(tg).pruefling().neustarts_erkannt.load();
+  - platform: template
+    name: "Prüfling Speicher frei"
+    icon: mdi:memory
+    unit_of_measurement: kB
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(tg).pruefling().frei_kb.load();
+  - platform: template
+    name: "Prüfling Loop max"
+    icon: mdi:timer-alert
+    unit_of_measurement: ms
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(tg).pruefling().loop_ms.load();
+  - platform: template
+    name: "Stromzyklen erledigt"
+    icon: mdi:repeat
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: return id(tg).zyklen();
+
+binary_sensor:
+  - platform: template
+    name: "Prüfling erreichbar"
+    device_class: connectivity
+    lambda: return id(tg).pruefling().erreichbar.load();
+
+text_sensor:
+  # Alles auf einmal fürs Webinterface (JSON), jede Sekunde
+  - platform: template
+    id: tg_status
+    name: "Testgerät Status"
+    internal: true
+    update_interval: 1s
+    lambda: return id(tg).status_json();
