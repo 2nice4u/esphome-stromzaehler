@@ -1551,10 +1551,14 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     let pauseBis = 0;
     const istSel = e => e.target && e.target.tagName === 'SELECT';
     document.addEventListener('pointerdown', e => { if (istSel(e)) pauseBis = Date.now() + 20000; }, true);
+    document.addEventListener('mousedown', e => { if (istSel(e)) pauseBis = Date.now() + 20000; }, true);
+    document.addEventListener('touchstart', e => { if (istSel(e)) pauseBis = Date.now() + 20000; }, { capture: true, passive: true });
+    // auch bei Fokus (Tab-Taste, Browser ohne pointerdown auf der Liste); nach 20 s geht es trotzdem weiter
+    document.addEventListener('focusin', e => { if (istSel(e)) pauseBis = Date.now() + 20000; }, true);
     document.addEventListener('keydown', e => {
       if (istSel(e) && (e.key === ' ' || e.key === 'Enter' || e.key === 'F4' || (e.altKey && e.key === 'ArrowDown'))) pauseBis = Date.now() + 20000;
     }, true);
-    document.addEventListener('change', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
+    document.addEventListener('change', e => { if (istSel(e)) { pauseBis = 0; e.target.blur(); schedule(); } }, true);
     document.addEventListener('focusout', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
     function render() { renderKpi(); renderPhases(); renderHistory(); renderMeter(); renderMqtt(); renderPv(); renderWlan(); renderZugang(); renderFirmware(); renderDiagnose(); renderOrtsnetz(); renderKlima(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
     function schedule() {
@@ -1587,7 +1591,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       const ent = E[k] || (E[k] = { domain: en.domain, url: en.url, options: null });
       if (Array.isArray(d.option)) ent.options = d.option;
       seen[k] = Date.now();
-      if (k === 'projektversion') { const v = d.value != null ? d.value : d.state; fwVersion = v || ''; $('ver').textContent = v ? 'v' + v : ''; $('ver').hidden = !v; schedule(); return; }
+      if (k === 'projektversion') { const v = d.value != null ? d.value : d.state; fwVersion = v || ''; setText('ver', v ? 'v' + v : ''); setHidden('ver', !v); schedule(); return; }
       if (en.domain === 'update') {
         UPD.state = d.state; UPD.latest = d.value || UPD.latest;
         if (d.current_version) UPD.current = d.current_version;
@@ -1606,7 +1610,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       es.addEventListener('state', e => { lastMsg = Date.now(); onState(e); });
       es.addEventListener('ping', () => { lastMsg = Date.now(); });
       es.onopen = () => { lastMsg = Date.now(); };
-      es.onerror = () => { $('cdot').style.background = 'var(--rd)'; $('ctxt').textContent = 'getrennt'; renderStatus(false); };
+      es.onerror = () => { if (Date.now() < pauseBis) return; $('cdot').style.background = 'var(--rd)'; $('ctxt').textContent = 'getrennt'; renderStatus(false); };
     }
     setInterval(() => {
       const ok = Date.now() - lastMsg < 30000;
