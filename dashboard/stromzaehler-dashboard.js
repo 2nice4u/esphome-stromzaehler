@@ -534,12 +534,24 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
       const d = $(id);
       if (d.dataset.a !== anim) { d.dataset.a = anim; d.style.animation = anim; d.style.opacity = dauer ? '' : '.3'; }   // ohne Fluss: Punkte blass
     };
+    // Kacheln, die schon einmal einen Wert hatten, bleiben bei Datenausfall stehen ("–" statt verschwinden);
+    // Werte, die der Zähler nie liefert, bleiben ausgeblendet
+    const jeDa = {};
+    const merk = (k, da) => { if (da) jeDa[k] = true; return !!jeDa[k]; };
     function renderKpi() {
       const w = totalW();
       // Tab-Titel: aktuelle Leistung, z. B. "1.472 W · Stromzähler"
       const titel = isNum(w) ? (w < 0 ? '−' : '') + Math.abs(Math.round(w)).toLocaleString('de-DE') + ' W · Stromzähler' : 'Stromzähler';
       if (document.title !== titel) document.title = titel;
-      show('k_p', isNum(w));
+      show('k_p', merk('p', isNum(w)));
+      if (!isNum(w) && jeDa.p) {                       // Zähler liefert gerade nichts (z. B. Lesekopf ab)
+        setText('k_pv', '–');
+        if ($('k_pv').style.color !== 'var(--t2)') $('k_pv').style.color = 'var(--t2)';
+        if ($('k_p').style.getPropertyValue('--acc') !== 'var(--t2)') $('k_p').style.setProperty('--acc', 'var(--t2)');
+        const ps = $('k_ps'), txt = 'keine Daten vom Zähler';
+        if (ps.getAttribute('aria-label') !== txt) { ps.setAttribute('aria-label', txt); ps.title = txt; }
+        animiere('k_pd3n', 0, false); animiere('k_pd3s', 0, false); animiere('k_pd', 0, false);
+      }
       if (isNum(w)) {
         $('k_pv').textContent = (w < 0 ? '−' : '') + Math.abs(Math.round(w)).toLocaleString('de-DE');   // immer in W
         $('k_pv').style.color = col(w);
@@ -573,9 +585,11 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
           const rot = pvInfo().st === 'fehler' ? 'var(--rd)' : '';
           if ($('k_sols').style.color !== rot) $('k_sols').style.color = rot; }
       }
+      // Hausverbrauch: schläft der Wechselrichter, ist er gleich dem Netzbezug – Kachel dann ausblenden
       const hv = pa && fresh('hausverbrauch') ? S.hausverbrauch : null;
-      show('k_hv', pa);
-      if (pa) {
+      const hvAn = pa && pvInfo().st !== 'schlaeft';
+      show('k_hv', hvAn);
+      if (hvAn) {
         $('k_hvv').textContent = isNum(hv) ? Math.round(hv).toLocaleString('de-DE') : '–';
         $('k_hvs').textContent = isNum(S.eigenverbrauch_heute) ? 'Eigenverbrauch ' + num(S.eigenverbrauch_heute, 0) + ' %' : '';
       }
@@ -590,7 +604,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
       $('k_es').textContent = gestern('e');
       const f = fresh('netzfrequenz') ? S.netzfrequenz : null;
       const a = ampel().gesamt;
-      show('k_f', isNum(f) || !!a);
+      show('k_f', merk('f', isNum(f)) || !!a);
       $('k_fv').textContent = num(f, 2);
       setHTML('k_fs', a ? `<span style="color:${AMPEL_FARBE[a]}">●</span> Ortsnetz ${AMPEL_WORT[a]}` : '');
       show('k_bg', isNum(S.bezug_gesamt));
@@ -603,7 +617,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
     }
 
     function renderPhases() {
-      const any = [0, 1, 2].some(i => isNum(phaseW(i)) || isNum(phaseU(i)));
+      const any = merk('ph', [0, 1, 2].some(i => isNum(phaseW(i)) || isNum(phaseU(i))));
       show('c_ph', any);
       let h = '';
       for (let i = 0; i < 3; i++) {

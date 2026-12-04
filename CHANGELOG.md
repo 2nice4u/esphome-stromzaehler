@@ -20,6 +20,8 @@
 - PV-Abfrage bei nicht erreichbarer Quelle entschärft: Verbindungsversuch höchstens 1 s, danach seltener
   (ab 3 Fehlern jede Minute, ab 5 alle 2 min, ab 7 alle 5 min); im Log nur noch eine Meldung beim Ausfall und eine bei
   der Rückkehr; Kachel zeigt „nicht erreichbar · Adresse prüfen“, Einstellungen die Adresse und den nächsten Versuch.
+- Dashboard: Kacheln für Leistung, Netzfrequenz und Phasen bleiben bei Datenausfall (z. B. Lesekopf ab) stehen und
+  zeigen „–“ statt zu verschwinden; Kachel „Hausverbrauch“ wird ausgeblendet, solange der Wechselrichter schläft.
 - **Startreihenfolge korrigiert:** Die Startaktionen der Pakete (Zugangsschutz, Lesekopf-Typ, PV, Diagnose) wurden
   von ESPHome zu einer zusammengelegt und liefen zu früh – vor dem Laden der gespeicherten Einstellungen. Folgen:
   Zugangsschutz nach einem Neustart nicht aktiv, Lesekopf-Typ nach Neustart wirkungslos, Neustart-Eintrag und
