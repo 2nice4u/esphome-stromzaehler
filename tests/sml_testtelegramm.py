@@ -1,12 +1,16 @@
 """Erzeugt ein gültiges SML-Testtelegramm (wie ein LK13BE) als sml.bin für test_universal.cpp."""
 import struct
 
-def tl(t, payload):            # TL-Header (Länge inkl. TL-Bytes); ab 15 Bytes Nutzdaten zwei TL-Bytes
-    n = len(payload) + 1
-    if n < 16:
-        return bytes([(t << 4) | n]) + payload
-    n += 1
-    return bytes([0x80 | (t << 4) | (n >> 4), n & 0x0f]) + payload
+def tl(t, payload):            # TL-Header (Länge inkl. TL-Bytes), so viele TL-Bytes wie nötig (je 4 Bit Länge)
+    k = 1
+    while len(payload) + k >= 16 ** k:
+        k += 1
+    n = len(payload) + k
+    nib = [(n >> (4 * (k - 1 - i))) & 0x0f for i in range(k)]
+    out = bytes([(0x80 if k > 1 else 0) | (t << 4) | nib[0]])
+    for i in range(1, k):
+        out += bytes([(0x80 if i < k - 1 else 0) | nib[i]])
+    return out + payload
 def octet(b): return tl(0, b)
 def u8(v): return tl(6, struct.pack('>B', v))
 def u16(v): return tl(6, struct.pack('>H', v))

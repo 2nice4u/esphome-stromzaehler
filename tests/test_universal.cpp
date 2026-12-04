@@ -157,6 +157,25 @@ int main() {
     CHECK(!L.werte().da[LEISTUNG] && L.werte().da[BEZUG] && L.verworfen == 1);
     CHECK(feed(L, datei("sml_unbekannt.bin"), t) == 0 && L.fehler_je[F_OHNE_WERTE] == 1);
     CHECK(L.roh.find("1-0:96.50.1") != std::string::npos); }   // Rohdaten trotzdem sichtbar
+  // 17) millis()-Überlauf nach 49,7 Tagen: Abfragen, Baudwechsel und Zeitüberschreitungen laufen weiter
+  { uint32_t tt = 0xFFFFFFFFu - 20000;           // 20 s vor dem Überlauf
+    Leser L; L.waehlen("Iskra MT174 · D0 Anfrage 300"); L.tick(tt);
+    int ok = 0;
+    for (int runde = 0; runde < 4; runde++) {     // 4 Abfragen à ~65 s, die zweite liegt über dem Überlauf
+      for (int i = 0; i < 400 && L.ausgabe.find("/?!") == std::string::npos; i++) { tt += 200; L.tick(tt); }
+      CHECK(L.ausgabe.find("/?!") != std::string::npos);
+      L.ausgabe.clear();
+      feed(L, "/ISk5MT174-0001\r\n", tt);
+      for (int i = 0; i < 10; i++) { tt += 100; L.tick(tt); }
+      ok += feed(L, modus_c("1.8.0(00114" + std::to_string(10 + runde) + ".409*kWh)\r\n!\r\n"), tt);
+    }
+    CHECK(ok == 4 && L.fehler == 0);
+    // SML: Momentanwert-Zeitstempel und Telegrammzählung über den Überlauf
+    Leser S; S.waehlen("Logarex LK13BE · SML"); uint32_t ts = 0xFFFFFFFFu - 1500; S.tick(ts);
+    CHECK(feed(S, sml, ts) == 1); ts += 3000; S.tick(ts); CHECK(feed(S, sml, ts) == 1 && S.fehler == 0);
+    // D0-Push ohne "!": Pausenerkennung über den Überlauf
+    Leser P; P.waehlen("eBZ DD3 OD · D0"); uint32_t tp = 0xFFFFFFFFu - 500; P.tick(tp);
+    feed(P, ebz.substr(0, ebz.find("!\r\n")), tp); tp += 2000; CHECK(P.tick(tp)); }
   std::cout << (fails ? "TESTS FEHLGESCHLAGEN: " : "alle Tests ok ") << fails << "\n";
   return fails != 0;
 }

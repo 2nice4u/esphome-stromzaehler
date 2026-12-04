@@ -563,6 +563,33 @@ Im Dashboard unter **Einstellungen → Diagnose** – hilft, wenn der ESP zickt,
 - **Diagnosebericht ↓** speichert alle Werte und Ereignisse als Datei – ohne Passwörter, WLAN-Namen, IP-Adressen,
   Standort und Zählernummer. Bei einem Problem einfach an die Meldung auf GitHub hängen.
 
+## Testen
+
+Werkzeuge im Ordner `werkzeuge/` (Linux, Python 3 bzw. bash + curl, keine Zusatzpakete):
+
+| Werkzeug | Wozu |
+|---|---|
+| `esp-stresstest.sh` | Belastet das Webinterface (normale und absichtlich unfreundliche Anfragen) und beobachtet Laufzeit, Speicher, Loop-Zeit und Chip-Temperatur – mit Referenzmessung vorher und Erholungsphase danach. Profile `konstant`, `ramp`, `burst`, `soak`; `--csv` für die Messwerte, `--seed` zum Wiederholen. Rückgabewert ≠ 0 bei Neustart, Ausfall oder Speicherverlust. |
+| `opendtu-sim.py` | Spielt OpenDTU – auf Wunsch kaputt: HTTP 500/503, ungültiges JSON, leere oder riesige Antworten, zu langsam, Abbruch mitten in der Antwort, unplausible Werte. Als PV-Adresse `<PC-IP>:8080` eintragen. |
+| `zaehler-sim.py` | Sendet über einen USB-TTL-Adapter (3,3 V, TX an den RX-Pin des Lesekopfs) SML- oder D0-Telegramme an den ESP – gültige und kaputte gemischt – und sagt am Ende, wie viele Telegramme und Fehler das Dashboard zeigen muss. |
+
+Die Auslesung selbst ist zusätzlich ohne ESP getestet: `cd tests && python3 sml_testtelegramm.py && g++ -std=c++17 test_universal.cpp -o /tmp/t && /tmp/t`
+(SML/D0-Telegramme, Fehlerfälle, Prüfsummen, Escape-Folgen, Überlauf von millis() nach 49,7 Tagen).
+
+**Von Hand prüfen** – die Zählerauslesung muss dabei immer weiterlaufen, alles kommt ohne Neustart von selbst zurück:
+
+- [ ] LAN-Kabel bzw. WLAN 10 s und 5 min trennen (Ereignisprotokoll: „Netzwerk getrennt/verbunden“, Netz-Abbrüche +1)
+- [ ] Router/DHCP neu starten, Home Assistant neu starten, MQTT-Broker neu starten
+- [ ] OpenDTU ausschalten bzw. `opendtu-sim.py` laufen lassen (PV-Kachel „nicht erreichbar“, Loop-Zeit ≤ ~1 s)
+- [ ] Lesekopf abziehen und wieder aufsetzen (Leistung „–“ nach 10 s, Protokoll „seit 30 s keine Daten“ / „wieder da“)
+- [ ] Strom aus und wieder an (Einstellungen, Zählerstände, Tageswerte, PV-Gesamtertrag bleiben; „Neustart: Strom eingeschaltet“)
+- [ ] Mitternacht abwarten (Tageswerte springen auf 0, „gestern“ stimmt), bei Gelegenheit Zeitumstellung
+- [ ] Mehrere Browser/Handys gleichzeitig mit offenem Dashboard
+
+**Release-Kriterien:** im Dauertest (mindestens 48 h, gern `esp-stresstest.sh --profil soak -t 172800`)
+keine ungeplanten Neustarts und kein Watchdog, „Speicher frei“ sinkt nicht dauerhaft, Zähler-Fehlerquote bei
+normaler Lage 0 %, nach Netzwerkausfällen alles ohne Neustart wieder da, Einstellungen überleben Stromausfälle.
+
 ## Einträge in Home Assistant
 
 | Eintrag | Bedeutung |
@@ -582,6 +609,8 @@ Im Dashboard unter **Einstellungen → Diagnose** – hilft, wenn der ESP zickt,
 | Web-Zugang zurücksetzen | Knopf: Zugangsschutz aufheben (falls das Passwort vergessen ist) |
 | Neustart Grund, Neustarts, Netz-Abbrüche, Zähler Lücke max | Diagnose (siehe [Diagnose](#diagnose)) |
 | Speicher frei, Speicher Minimum, Speicher größter Block, Loop Zeit max | Diagnose: Arbeitsspeicher in Byte, Hauptschleife in ms |
+| Chip-Temperatur | Diagnose: Temperatur im ESP (absolut ungenau, für Verläufe) |
+| Zähler Telegramme, Zähler Fehler, Zähler Werte verworfen | Diagnose (standardmäßig deaktiviert): Zähler seit dem Start, für Langzeittests |
 | Neustart, Neustart (Safe Mode) | Knöpfe |
 
 ## Fehlersuche

@@ -86,6 +86,12 @@ sensor:
               diag::neu(diag::L(id(diag_log)), 2, b);
             }
 
+  # Chip-Temperatur: absolut ungenau (beim ESP32 ±10 °C), aber Verläufe zeigen Wärmestau im Zählerschrank
+  - platform: internal_temperature
+    name: "Chip-Temperatur"
+    entity_category: diagnostic
+    update_interval: 60s
+
   - platform: template
     name: "Neustarts"
     icon: mdi:restart

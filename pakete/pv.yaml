@@ -106,16 +106,20 @@ script:
                   }
                   id(pv_fehler_n) = 0;
                   id(pv_ok_ms) = millis();
-                  char b[96];
+                  char b[128];
                   if (e.erreichbar == 0) {
                     id(pv_w) = 0;
                     id(pv_st) = "schlaeft";
                     snprintf(b, sizeof(b), "%d Wechselrichter · schläft", e.wr);
                   } else {
                     // fehlt der Leistungswert in der Antwort, ist er unbekannt – nicht 0 W
-                    id(pv_w) = e.leistung;
+                    // unplausible Werte (negativ, über 100 kW) verwerfen statt anzeigen und weiterrechnen
+                    const bool unplausibel = !std::isnan(e.leistung) && (e.leistung < -100 || e.leistung > 100000);
+                    id(pv_w) = unplausibel ? NAN : e.leistung;
                     id(pv_st) = "ok";
-                    if (std::isnan(e.leistung))
+                    if (unplausibel)
+                      snprintf(b, sizeof(b), "%d von %d Wechselrichter erreichbar · unplausibler Wert %.0f W verworfen", e.erreichbar, e.wr, e.leistung);
+                    else if (std::isnan(e.leistung))
                       snprintf(b, sizeof(b), "%d von %d Wechselrichter erreichbar · Leistung fehlt in der Antwort", e.erreichbar, e.wr);
                     else
                       snprintf(b, sizeof(b), "%d von %d Wechselrichter erreichbar", e.erreichbar, e.wr);

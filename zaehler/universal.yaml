@@ -269,6 +269,35 @@ sensor:
     update_interval: 60s
     lambda: return zu::leser().fehlerquote();
 
+  # Zähler seit dem Start (Diagnose, für Langzeittests: Telegramme sollten stetig steigen, Fehler kaum)
+  - platform: template
+    name: "Zähler Telegramme"
+    icon: mdi:counter
+    state_class: total_increasing
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    disabled_by_default: true
+    update_interval: 60s
+    lambda: return (float) zu::leser().telegramme;
+  - platform: template
+    name: "Zähler Fehler"
+    icon: mdi:alert-outline
+    state_class: total_increasing
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    disabled_by_default: true
+    update_interval: 60s
+    lambda: return (float) zu::leser().fehler;
+  - platform: template
+    name: "Zähler Werte verworfen"
+    icon: mdi:filter-remove-outline
+    state_class: total_increasing
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    disabled_by_default: true
+    update_interval: 60s
+    lambda: return (float) zu::leser().verworfen;
+
 # Sensoren (gleiche IDs wie bei den festen Zählerprofilen)
 packages:
   sensoren: !include _sensoren.yaml

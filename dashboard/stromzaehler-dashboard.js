@@ -422,6 +422,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
     </div>
     <div class="row" id="dg_ng_r" hidden><span class="lb">Letzter Neustart</span><span id="dg_ng">–</span></div>
     <div class="row" id="dg_sp_r" hidden><span class="lb">Speicher frei</span><span id="dg_sp" title="jetzt · kleinster Wert seit dem Start · größter zusammenhängender Block; Linie: Verlauf seit dem Öffnen dieser Seite">–</span></div>
+    <div class="row" id="dg_ct_r" hidden><span class="lb">Chip-Temperatur</span><span id="dg_ct" title="Temperatur im Chip – absolut ungenau, Verlauf zeigt Wärmestau">–</span></div>
     <div class="row" id="dg_lp_r" hidden><span class="lb">Loop-Zeit max</span><span id="dg_lp" title="längster Durchlauf der Hauptschleife je Minute; Linie: Verlauf seit dem Öffnen dieser Seite">–</span></div>
     <div id="dg_ev_r" hidden style="margin-top:6px">
      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">Ereignisse</b><span class="sm mut" title="Die letzten 20 Ereignisse bleiben über Neustarts erhalten; blasse Einträge stammen aus der Zeit vor dem letzten Neustart.">neueste oben</span></div>
@@ -1146,6 +1147,8 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
         const knapp = isNum(S.speicher_groesster_block) && S.speicher_groesster_block < 16384;
         setHTML('dg_sp', `${spark(DG.sp)}${kb('speicher_frei')} <span class="mut">· min ${kb('speicher_minimum')} ·</span> <span${knapp ? ' style="color:var(--or);font-weight:600"' : ' class="mut"'}>Block ${kb('speicher_groesster_block')}</span>`);
       }
+      setHidden('dg_ct_r', !E.chip_temperatur);
+      if (E.chip_temperatur) setText('dg_ct', isNum(S.chip_temperatur) ? num(S.chip_temperatur, 0) + ' °C' : '–');
       setHidden('dg_lp_r', !E.loop_zeit_max);
       if (E.loop_zeit_max) {
         const lz = S.loop_zeit_max;

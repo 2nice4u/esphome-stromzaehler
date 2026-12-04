@@ -20,6 +20,11 @@
 - PV-Abfrage bei nicht erreichbarer Quelle entschärft: Verbindungsversuch höchstens 1 s, danach seltener
   (ab 3 Fehlern jede Minute, ab 5 alle 2 min, ab 7 alle 5 min); im Log nur noch eine Meldung beim Ausfall und eine bei
   der Rückkehr; Kachel zeigt „nicht erreichbar · Adresse prüfen“, Einstellungen die Adresse und den nächsten Versuch.
+- **Testwerkzeuge** in `werkzeuge/`: Belastungstest mit Referenz-, Last- und Erholungsphase, Profilen, CSV und
+  Rückgabewert; OpenDTU-Simulator mit Fehlerarten; Zähler-Simulator über USB-TTL. Abschnitt „Testen“ mit
+  Checkliste und Release-Kriterien in der README. Neuer Test: Überlauf von millis() nach 49,7 Tagen.
+- Neue Diagnose-Sensoren: Chip-Temperatur; Zähler Telegramme / Fehler / Werte verworfen (standardmäßig aus).
+- PV: unplausible Leistung (unter −100 W oder über 100 kW) wird verworfen.
 - Dashboard: Kacheln für Leistung, Netzfrequenz und Phasen bleiben bei Datenausfall (z. B. Lesekopf ab) stehen und
   zeigen „–“ statt zu verschwinden; Kachel „Hausverbrauch“ wird ausgeblendet, solange der Wechselrichter schläft.
 - **Startreihenfolge korrigiert:** Die Startaktionen der Pakete (Zugangsschutz, Lesekopf-Typ, PV, Diagnose) wurden
