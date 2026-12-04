@@ -56,11 +56,13 @@ button:
                   - lambda: |-
                       id(wl_st) = "ok";
                       id(wl_msg) = "";
+                      { char b[46]; snprintf(b, sizeof(b), "WLAN gewechselt: %s", id(wl_ssid).state.c_str()); diag::neu(diag::L(id(diag_log)), 0, b); }
                       id(wl_passwort).make_call().set_value("").perform();   // Passwort nicht im Speicher lassen
                 on_error:
                   - lambda: |-
                       id(wl_st) = "fehler";
                       id(wl_msg) = id(wl_ssid).state;
+                      diag::neu(diag::L(id(diag_log)), 2, "WLAN-Wechsel fehlgeschlagen");
                       id(wl_passwort).make_call().set_value("").perform();
 
 text_sensor:

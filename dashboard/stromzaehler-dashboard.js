@@ -177,7 +177,7 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .tog{margin-left:auto;font:inherit;font-size:13px;font-weight:400;border:1px solid var(--bd);border-radius:8px;padding:3px 12px;background:var(--card);color:var(--t1);cursor:pointer}
 .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}.sgrid.eins{grid-template-columns:minmax(0,1fr)}
 .scol{display:flex;flex-direction:column;gap:10px;min-width:0}.scol[hidden]{display:none}
-@media(max-width:760px){.sgrid{grid-template-columns:minmax(0,1fr)}.scol{display:contents}#sub_me{order:1}#sub_on{order:2}#sub_mq{order:3}#sub_pv{order:3}#sub_wl{order:3}#sub_zg{order:3}}
+@media(max-width:760px){.sgrid{grid-template-columns:minmax(0,1fr)}.scol{display:contents}#sub_me{order:1}#sub_on{order:2}#sub_mq{order:3}#sub_pv{order:3}#sub_wl{order:3}#sub_zg{order:3}#sub_dg{order:5}}
 .sub{background:var(--tile);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
 .sub[hidden]{display:none}
 .subh{display:flex;align-items:center;gap:7px;font-weight:650;margin-bottom:6px}
@@ -211,6 +211,18 @@ select.in{padding-right:4px}
 .full{width:100%;flex:none;max-width:none}
 .fq{display:inline-block;padding:0 7px;border-radius:999px;font-weight:600;color:var(--fq);background:color-mix(in srgb,var(--fq) 14%,transparent)}
 .hint{font-size:12px;color:var(--t2);padding:0 0 8px 23px;margin-top:-2px}
+.dgk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:2px 0 8px}
+.dgk>div{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:6px 8px;min-width:0}
+.dgk b{display:block;font-size:17px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dgk span{font-size:11px;color:var(--t2);white-space:nowrap}
+@media(max-width:700px){.dgk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.spark{display:inline-block;vertical-align:middle;margin-right:6px}
+.spark polyline{fill:none;stroke:var(--sacc);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.dgev{max-height:260px;overflow:auto;margin-top:4px;border-top:1px solid var(--bd)}
+.dgev>div{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--bd);font-size:13px}
+.dgev i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.dgev .zt{font-variant-numeric:tabular-nums;color:var(--t2);font-size:12px;white-space:nowrap}
+.dgev .alt{opacity:.6}
 .inw{display:flex;gap:6px;flex:0 1 230px;min-width:150px}.inw .in{flex:1;width:auto;min-width:0}
 .mapbtn{width:32px;height:30px;flex:none;border-radius:7px;border:1px solid var(--bd);background:var(--inp);color:var(--st);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:flex;align-items:center;justify-content:center;padding:12px}
@@ -400,14 +412,29 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
      <span class="fb" id="zg_fb"></span><span style="display:flex;gap:8px"><button class="btn btn2" id="b_zg_aus" hidden>Schutz aufheben</button><button class="btn" id="b_zg">Schutz einschalten</button></span></div>
    </div>
+   <div class="sub" id="sub_dg" style="--sacc:var(--bl)" hidden>
+    <div class="subh"><span style="color:var(--bl)">${ic(P.activity, 16)}</span>Diagnose</div>
+    <div class="dgk">
+     <div title="seit dem letzten Neustart"><b id="dg_lz">–</b><span>Laufzeit</span></div>
+     <div title="Starts insgesamt (Strom aus/an, Updates, Abstürze)"><b id="dg_ns">–</b><span>Neustarts</span></div>
+     <div title="Netzwerk länger als 5 s weg (insgesamt)"><b id="dg_ab">–</b><span>Netz-Abbrüche</span></div>
+     <div title="längste Zeit ohne gültige Zählerdaten seit dem Start"><b id="dg_zl">–</b><span>Zähler-Lücke max</span></div>
+    </div>
+    <div class="row" id="dg_ng_r" hidden><span class="lb">Letzter Neustart</span><span id="dg_ng">–</span></div>
+    <div class="row" id="dg_sp_r" hidden><span class="lb">Speicher frei</span><span id="dg_sp" title="jetzt · kleinster Wert seit dem Start · größter zusammenhängender Block; Linie: Verlauf seit dem Öffnen dieser Seite">–</span></div>
+    <div class="row" id="dg_lp_r" hidden><span class="lb">Loop-Zeit max</span><span id="dg_lp" title="längster Durchlauf der Hauptschleife je Minute; Linie: Verlauf seit dem Öffnen dieser Seite">–</span></div>
+    <div id="dg_ev_r" hidden style="margin-top:6px">
+     <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">Ereignisse</b><span class="sm mut" title="Die letzten 20 Ereignisse bleiben über Neustarts erhalten; blasse Einträge stammen aus der Zeit vor dem letzten Neustart.">neueste oben</span></div>
+     <div class="dgev" id="dg_ev"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
+     <span class="fb" id="dg_fb"></span><button class="btn btn2" id="b_dg" title="Alle Werte und Ereignisse als Datei – ohne Passwörter, WLAN-Namen und Adressen. Zum Anhängen an eine Meldung auf GitHub.">Diagnosebericht ↓</button></div>
+   </div>
    <div class="sub" id="sub_fw" style="--sacc:var(--zs)" hidden>
     <div class="subh"><span style="color:var(--zs)">${ic(P.cloud, 16)}</span>Firmware</div>
     <div class="row"><span class="lb">Installiert</span><span id="fw_ist">–</span></div>
     <div class="row" id="fw_r_upd" hidden><span class="lb">Auf GitHub</span><span id="fw_neu">–</span></div>
     <div class="row" id="fw_pins_r" hidden><span class="lb">Lesekopf</span><span id="fw_pins">–</span></div>
-    <div class="row" id="fw_ns_r" hidden><span class="lb">Letzter Neustart</span><span id="fw_ns">–</span></div>
-    <div class="row" id="fw_lz_r" hidden><span class="lb">Loop-Zeit max</span><span id="fw_lz" title="längster Durchlauf der Hauptschleife in der letzten Minute">–</span></div>
-    <div class="row" id="fw_sp_r" hidden><span class="lb">Speicher frei</span><span id="fw_sp" title="jetzt · kleinster Wert seit dem Start · größter zusammenhängender Block">–</span></div>
     <div class="fwbar" id="fw_bar" hidden><i id="fw_bar_i"></i></div>
     <div class="fb" id="fw_fb"></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
@@ -1047,29 +1074,88 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
         .finally(schedule);
     }
 
+    // ---------- Diagnose (pakete/diagnose.yaml) ----------
+    const DG = { sp: [], lp: [], spT: 0, lpT: 0, evRoh: null, gebaut: false };
+    const dauerTxt = l => l < 3600 ? Math.floor(l / 60) + ' min' : l < 172800 ? Math.floor(l / 3600) + ' h ' + Math.floor(l % 3600 / 60) + ' min' : Math.floor(l / 86400) + ' Tage';
+    const spark = (a, max) => {
+      if (a.length < 2) return '';
+      const m = max || Math.max(...a) || 1, w = 90, h = 20;
+      const pts = a.map((v, i) => (i * w / (a.length - 1)).toFixed(1) + ',' + (h - 1 - (v / m) * (h - 2)).toFixed(1)).join(' ');
+      return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}"/></svg>`;
+    };
+    // neuer Messwert (kommt jede Minute): an den Verlauf seit dem Öffnen anhängen, höchstens 3 h
+    const dgMerk = (a, k, tk) => { if (isNum(S[k]) && seen[k] && seen[k] !== DG[tk]) { DG[tk] = seen[k]; a.push(S[k]); if (a.length > 180) a.shift(); } };
+    function dgBericht() {
+      // nie in den Bericht: Zugangsdaten, WLAN-Namen, Adressen, Standort, Zählernummer (steckt in den Rohdaten)
+      const geheim = /pass|benutzer|user|ssid|adresse|token|key|secret|wlan|zugang|standort|rohdaten|mqtt_status|diagnose_ereignisse/i;
+      const werte = {}, texte = {};
+      Object.keys(E).forEach(k => {
+        const d = E[k].domain;
+        if (d === 'text' || geheim.test(k)) return;                  // Eingabefelder (Passwörter, Adressen) nie
+        if (d === 'sensor') werte[k] = S[k];
+        else if (k in T && k !== 'verlauf_7_tage') texte[k] = T[k];
+      });
+      let ev = null; try { ev = JSON.parse(T.diagnose_ereignisse || 'null'); } catch (_) {}
+      if (ev && Array.isArray(ev.e)) ev.e.forEach(e => { e[2] = String(e[2]).replace(/^(WLAN gewechselt:).*/, '$1 ***'); });
+      const r = { erstellt: new Date().toISOString(), firmware: fwVersion, browser: navigator.userAgent, sensoren: werte, zustand: texte, ereignisse: ev };
+      let txt = JSON.stringify(r, null, 1);
+      txt = txt.replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, 'x.x.x.x');   // IP-Adressen unkenntlich
+      const a = document.createElement('a'), d = new Date(), z = n => String(n).padStart(2, '0');
+      a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+      a.download = `stromzaehler-diagnose-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      $('dg_fb').textContent = '✓ gespeichert – ohne Passwörter, WLAN-Namen und Adressen';
+    }
+    function renderDiagnose() {
+      const has = !!E.speicher_frei || !!E.diagnose_ereignisse;
+      show('sub_dg', has);
+      if (!has) return;
+      if (!DG.gebaut) { DG.gebaut = true; $('b_dg').onclick = dgBericht; }
+      const l = isNum(S.laufzeit) ? S.laufzeit : null;
+      setText('dg_lz', l == null ? '–' : dauerTxt(l));
+      setText('dg_ns', isNum(S.neustarts) ? String(Math.round(S.neustarts)) : '–');
+      setText('dg_ab', isNum(S.netz_abbrueche) ? String(Math.round(S.netz_abbrueche)) : '–');
+      setText('dg_zl', isNum(S.zaehler_luecke_max) ? Math.round(S.zaehler_luecke_max) + ' s' : '–');
+      // letzter Neustart
+      setHidden('dg_ng_r', !E.neustart_grund);
+      if (E.neustart_grund) {
+        const g = T.neustart_grund ? String(T.neustart_grund) : '–';
+        const schlecht = /panic|exception|watchdog|wdt|brownout/i.test(g);
+        setHTML('dg_ng', `<span${schlecht ? ' style="color:var(--or);font-weight:600"' : ''}>${esc(g)}</span>${l != null ? ` <span class="mut">· vor ${dauerTxt(l)}</span>` : ''}`);
+      }
+      // Speicher und Loop-Zeit mit Verlauf seit dem Öffnen
+      dgMerk(DG.sp, 'speicher_frei', 'spT'); dgMerk(DG.lp, 'loop_zeit_max', 'lpT');
+      setHidden('dg_sp_r', !E.speicher_frei);
+      if (E.speicher_frei) {
+        const kb = k => isNum(S[k]) ? Math.round(S[k] / 1024) + ' kB' : '–';
+        const knapp = isNum(S.speicher_groesster_block) && S.speicher_groesster_block < 16384;
+        setHTML('dg_sp', `${spark(DG.sp)}${kb('speicher_frei')} <span class="mut">· min ${kb('speicher_minimum')} ·</span> <span${knapp ? ' style="color:var(--or);font-weight:600"' : ' class="mut"'}>Block ${kb('speicher_groesster_block')}</span>`);
+      }
+      setHidden('dg_lp_r', !E.loop_zeit_max);
+      if (E.loop_zeit_max) {
+        const lz = S.loop_zeit_max;
+        setHTML('dg_lp', !isNum(lz) ? '–' : `${spark(DG.lp, Math.max(1000, ...DG.lp))}<span${lz >= 500 ? ' style="color:var(--or);font-weight:600"' : ''}>${Math.round(lz)} ms</span>${lz >= 500 ? ' <span class="mut">· hängt kurz</span>' : ''}`);
+      }
+      // Ereignisse
+      setHidden('dg_ev_r', !E.diagnose_ereignisse);
+      if (E.diagnose_ereignisse && T.diagnose_ereignisse !== DG.evRoh) {
+        DG.evRoh = T.diagnose_ereignisse;
+        let j = null; try { j = JSON.parse(DG.evRoh || 'null'); } catch (_) {}
+        const FARBE = ['var(--gy)', 'var(--gr)', 'var(--or)', 'var(--rd)'];
+        const heute = new Date().toDateString(), z = n => String(n).padStart(2, '0');
+        const zeit = t => { if (!t) return 'Zeit unbekannt'; const d = new Date(t * 1000);
+          return (d.toDateString() === heute ? '' : z(d.getDate()) + '.' + z(d.getMonth() + 1) + '. ') + z(d.getHours()) + ':' + z(d.getMinutes()); };
+        const ev = j && Array.isArray(j.e) ? j.e : [];
+        setHTML('dg_ev', ev.length ? ev.map(e => `<div class="${e[3] !== j.b ? 'alt' : ''}"><span class="zt">${zeit(e[0])}</span><span><i style="background:${FARBE[e[1]] || FARBE[0]}"></i>${esc(e[2])}</span></div>`).join('')
+          : '<div><span class="mut">noch keine Ereignisse</span></div>');
+      }
+    }
+
     function renderFirmware() {
       const hasUpd = !!E.firmware, hasReset = !!E.werkseinstellungen;
       const eigen = !hasUpd && !!fwVersion;          // eigener Build: kein Update von GitHub im ESP
       show('sub_fw', hasUpd || hasReset || eigen);
-      // Diagnose: Neustart-Grund mit Laufzeit, freier Speicher (pakete/kern.yaml, debug)
-      setHidden('fw_ns_r', !E.neustart_grund);
-      if (E.neustart_grund) {
-        const g = T.neustart_grund ? String(T.neustart_grund) : '–';
-        const schlecht = /panic|exception|watchdog|wdt|brownout/i.test(g);
-        const l = isNum(S.laufzeit) ? S.laufzeit : null;
-        const vor = l == null ? '' : l < 3600 ? Math.floor(l / 60) + ' min' : l < 172800 ? Math.floor(l / 3600) + ' h ' + Math.floor(l % 3600 / 60) + ' min' : Math.floor(l / 86400) + ' Tage';
-        setHTML('fw_ns', `<span${schlecht ? ' style="color:var(--or);font-weight:600"' : ''}>${esc(g)}</span>${vor ? ` <span class="mut">· vor ${vor}</span>` : ''}`);
-      }
-      setHidden('fw_lz_r', !E.loop_zeit_max);
-      if (E.loop_zeit_max) {
-        const lz = S.loop_zeit_max;
-        setHTML('fw_lz', !isNum(lz) ? '–' : `<span${lz >= 500 ? ' style="color:var(--or);font-weight:600"' : ''}>${Math.round(lz)} ms</span>${lz >= 500 ? ' <span class="mut">· hängt kurz</span>' : ''}`);
-      }
-      setHidden('fw_sp_r', !E.speicher_frei);
-      if (E.speicher_frei) {
-        const kb = k => isNum(S[k]) ? Math.round(S[k] / 1024) + ' kB' : '–';
-        setHTML('fw_sp', `${kb('speicher_frei')} <span class="mut">· min ${kb('speicher_minimum')} · Block ${kb('speicher_groesster_block')}</span>`);
-      }
       if (eigen) {
         ghPruefen();
         setText('fw_ist', 'v' + fwVersion);
@@ -1185,8 +1271,8 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     // Einstellungen: Karte nur, wenn es etwas einzustellen gibt; beim Laden immer zugeklappt
     function renderEinstellungen() {
       const me = !$('sub_me').hidden, on = !$('sub_on').hidden, mq = !$('sub_mq').hidden, fw = !$('sub_fw').hidden, pv = !$('sub_pv').hidden,
-        wl = !$('sub_wl').hidden, zg = !$('sub_zg').hidden;
-      show('c_set', me || on || mq || fw || pv || wl || zg);
+        wl = !$('sub_wl').hidden, zg = !$('sub_zg').hidden, dg = !$('sub_dg').hidden;
+      show('c_set', me || on || mq || fw || pv || wl || zg || dg);
       // zwei Spalten: links Zähler (+ MQTT), rechts Ortsnetz; ohne Ortsnetz kommt MQTT nach rechts
       const ziel = on ? $('scol_l') : $('scol_r');
       if ($('sub_mq').parentNode !== ziel) ziel.appendChild($('sub_mq'));
@@ -1194,10 +1280,11 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       if ($('sub_pv').nextElementSibling !== $('sub_wl')) $('sub_pv').after($('sub_wl'));
       if ($('sub_wl').nextElementSibling !== $('sub_zg')) $('sub_wl').after($('sub_zg'));
       if ($('scol_l').lastElementChild !== $('sub_fw')) $('scol_l').appendChild($('sub_fw'));   // Firmware immer links unten
+      if ($('scol_r').lastElementChild !== $('sub_dg')) $('scol_r').appendChild($('sub_dg'));   // Diagnose immer rechts unten
       const rechtsLeer = ![...$('scol_r').children].some(c => !c.hidden), linksLeer = ![...$('scol_l').children].some(c => !c.hidden);
       $('scol_r').hidden = rechtsLeer; $('scol_l').hidden = linksLeer;
       $('sgrid').classList.toggle('eins', rechtsLeer || linksLeer);
-      setText('set_teile', '· ' + [me ? 'Zähler' : '', on ? 'Ortsnetz · Standort' : '', mq ? 'MQTT' : '', pv ? 'PV' : '', wl ? 'WLAN' : '', zg ? 'Zugang' : '', fw ? 'Firmware' : ''].filter(Boolean).join(' · '));
+      setText('set_teile', '· ' + [me ? 'Zähler' : '', on ? 'Ortsnetz · Standort' : '', mq ? 'MQTT' : '', pv ? 'PV' : '', wl ? 'WLAN' : '', zg ? 'Zugang' : '', fw ? 'Firmware' : '', dg ? 'Diagnose' : ''].filter(Boolean).join(' · '));
     }
 
     // Einstellmaske: Zeilen werden einmal gebaut, danach nur Werte aktualisiert
@@ -1469,7 +1556,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     }, true);
     document.addEventListener('change', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
     document.addEventListener('focusout', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
-    function render() { renderKpi(); renderPhases(); renderHistory(); renderMeter(); renderMqtt(); renderPv(); renderWlan(); renderZugang(); renderFirmware(); renderOrtsnetz(); renderKlima(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
+    function render() { renderKpi(); renderPhases(); renderHistory(); renderMeter(); renderMqtt(); renderPv(); renderWlan(); renderZugang(); renderFirmware(); renderDiagnose(); renderOrtsnetz(); renderKlima(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
     function schedule() {
       if (pend) return;
       pend = true;

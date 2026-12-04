@@ -1,0 +1,201 @@
+# Diagnose – wird von kern.yaml eingebunden (alle Boards, alle Firmwares).
+#
+# Home Assistant (Kategorie Diagnose): Neustart Grund, Neustarts, Netz-Abbrüche, Zähler Lücke max,
+# Speicher frei / Minimum / größter Block, Loop Zeit max.
+# Dashboard (Einstellungen → Diagnose): dieselben Werte, kleine Verläufe, Ereignisprotokoll, Diagnosebericht.
+#
+# Ereignisprotokoll: die letzten 20 Ereignisse mit Uhrzeit, bleibt über Neustarts erhalten
+# (Neustart mit Grund, Netzwerk weg/da, Home Assistant und MQTT getrennt/verbunden, Zähler ohne Daten,
+# PV-Quelle nicht erreichbar, Hänger der Hauptschleife, Speicher knapp, Firmware-Update, geänderte Einstellungen).
+
+esphome:
+  includes:
+    - diagnose.h
+  on_boot:
+    priority: 600
+    then:
+      - lambda: |-
+          id(dg_neustarts)++;
+          diag::L(id(diag_log)).boot = (uint8_t) (id(dg_neustarts) & 0xFF);
+          uint8_t typ;
+          const char *grund = diag::neustart_grund(typ);
+          char b[46];
+          snprintf(b, sizeof(b), "Neustart: %s", grund);
+          diag::neu(diag::L(id(diag_log)), typ, b);
+
+debug:
+  update_interval: 60s
+
+globals:
+  - id: diag_log                 # Ereignisprotokoll (siehe diagnose.h, Zugriff über diag::L), ca. 1,1 kB im Flash
+    type: uint32_t[290]
+    restore_value: true
+  - id: dg_neustarts             # Starts insgesamt (seit dem ersten Flashen dieser Version)
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+  - id: dg_abbrueche             # Netzwerk-Abbrüche insgesamt (länger als 5 s weg)
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+  - id: dg_luecke_max            # längste Lücke ohne Zählerdaten seit dem Start (ms)
+    type: uint32_t
+    initial_value: "0"
+  - id: dg_zustand               # Bits: 1 Netz, 2 HA, 4 MQTT, 8 Zähler still, 16 Speicher knapp, 32 Zähler nie
+    type: uint8_t
+    initial_value: "0"
+  - id: dg_seit                  # seit wann Netz / HA / MQTT anders als gemeldet (Entprellung)
+    type: uint32_t[3]
+    initial_value: "{0, 0, 0}"
+  - id: dg_haenger_ms            # letzter gemeldeter Hänger (nicht öfter als alle 5 min)
+    type: uint32_t
+    initial_value: "0"
+  - id: dg_sync_ms               # letztes sofortiges Sichern im Flash
+    type: uint32_t
+    initial_value: "0"
+
+sensor:
+  - platform: debug
+    free:
+      name: "Speicher frei"
+    min_free:
+      name: "Speicher Minimum"
+    block:
+      name: "Speicher größter Block"
+      on_value:
+        - lambda: |-
+            if (x < 16384 && !(id(dg_zustand) & 16)) {
+              id(dg_zustand) |= 16;
+              char b[46]; snprintf(b, sizeof(b), "Speicher knapp: größter Block %u kB", (unsigned) (x / 1024));
+              diag::neu(diag::L(id(diag_log)), 2, b);
+            } else if (x > 32768 && (id(dg_zustand) & 16)) {
+              id(dg_zustand) &= ~16;
+              diag::neu(diag::L(id(diag_log)), 1, "Speicher wieder ausreichend");
+            }
+    # längster Durchlauf der Hauptschleife in der letzten Minute; Ausreißer über einige 100 ms = Hänger
+    loop_time:
+      name: "Loop Zeit max"
+      on_value:
+        - lambda: |-
+            static bool erster = true;            // der erste Wert enthält den Start selbst – nicht werten
+            if (erster) { erster = false; return; }
+            if (x >= 1000 && (id(dg_haenger_ms) == 0 || millis() - id(dg_haenger_ms) > 300000)) {
+              id(dg_haenger_ms) = millis();
+              char b[46]; snprintf(b, sizeof(b), "Hauptschleife hing %.1f s", x / 1000.0f);
+              diag::neu(diag::L(id(diag_log)), 2, b);
+            }
+
+  - platform: template
+    name: "Neustarts"
+    icon: mdi:restart
+    entity_category: diagnostic
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: return id(dg_neustarts);
+
+  - platform: template
+    name: "Netz-Abbrüche"
+    icon: mdi:lan-disconnect
+    entity_category: diagnostic
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: return id(dg_abbrueche);
+
+  - platform: template
+    name: "Zähler Lücke max"     # längste Zeit ohne gültige Zählerdaten seit dem Start
+    icon: mdi:timer-alert-outline
+    entity_category: diagnostic
+    unit_of_measurement: s
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      const uint32_t z = id(zaehler_last_ms);
+      uint32_t m = id(dg_luecke_max);
+      if (z != 0 && millis() - z > m) m = millis() - z;   // laufende Lücke mitzählen
+      return m / 1000.0f;
+
+text_sensor:
+  # Grund des letzten Neustarts (z. B. Power On, Software, Panic, Task watchdog, Brownout)
+  - platform: debug
+    reset_reason:
+      name: "Neustart Grund"
+      entity_category: diagnostic
+
+  # Ereignisprotokoll fürs Dashboard (nicht in Home Assistant)
+  - platform: template
+    id: diag_ereignisse
+    name: "Diagnose Ereignisse"
+    internal: true
+    update_interval: never
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          const uint32_t jetzt = millis();
+          uint8_t &z = id(dg_zustand);
+
+          // Netz / Home Assistant / MQTT: Wechsel erst melden, wenn er 5 s anhält (kurze Aussetzer ignorieren)
+          auto pruefe = [&](int i, uint8_t bit, bool an, const char *da, const char *weg, bool zaehlen) {
+            const bool war = z & bit;
+            if (an == war) { id(dg_seit)[i] = 0; return; }
+            if (id(dg_seit)[i] == 0) { id(dg_seit)[i] = jetzt ? jetzt : 1; return; }
+            if (jetzt - id(dg_seit)[i] < 5000) return;
+            id(dg_seit)[i] = 0;
+            if (an) { z |= bit; diag::neu(diag::L(id(diag_log)), 1, da); }
+            else { z &= ~bit; diag::neu(diag::L(id(diag_log)), 2, weg); if (zaehlen) id(dg_abbrueche)++; }
+          };
+          pruefe(0, 1, network::is_connected(), "Netzwerk verbunden", "Netzwerk getrennt", true);
+          #ifdef USE_API
+          pruefe(1, 2, api::global_api_server != nullptr && api::global_api_server->is_connected(),
+                 "Home Assistant verbunden", "Home Assistant getrennt", false);
+          #endif
+          #ifdef USE_MQTT
+          pruefe(2, 4, mqtt::global_mqtt_client != nullptr && mqtt::global_mqtt_client->is_connected(),
+                 "MQTT verbunden", "MQTT getrennt", false);
+          #endif
+
+          // Zähler: Lücken ohne gültige Daten (normal kommt etwa jede Sekunde ein Telegramm)
+          static uint32_t letzte = 0;
+          const uint32_t zl = id(zaehler_last_ms);
+          if (zl == 0) {
+            if (!(z & 32) && jetzt > 120000) { z |= 32; diag::neu(diag::L(id(diag_log)), 2, "Zähler: seit dem Start keine Daten"); }
+          } else if (zl != letzte) {
+            if (z & 32) { z &= ~32; diag::neu(diag::L(id(diag_log)), 1, "Zähler: erste Daten empfangen"); }
+            if (letzte != 0) {
+              const uint32_t luecke = zl - letzte;
+              if (luecke > id(dg_luecke_max)) id(dg_luecke_max) = luecke;
+              if (z & 8) {
+                z &= ~8;
+                char b[46]; snprintf(b, sizeof(b), "Zähler: Daten wieder da (%u s Lücke)", (unsigned) (luecke / 1000));
+                diag::neu(diag::L(id(diag_log)), 1, b);
+              }
+            }
+            letzte = zl;
+          } else if (jetzt - zl > 30000 && !(z & 8)) {
+            z |= 8;
+            diag::neu(diag::L(id(diag_log)), 2, "Zähler: seit 30 s keine Daten");
+          }
+
+          // Uhrzeit nachtragen, Anzeige aktualisieren, neue Ereignisse sofort im Flash sichern
+          diag::zeit_nachtragen(diag::L(id(diag_log)));
+          if (diag::geaendert()) {
+            diag::geaendert() = false;
+            id(diag_ereignisse).publish_state(diag::json(diag::L(id(diag_log))));
+          }
+          if (diag::sichern() && (id(dg_sync_ms) == 0 || jetzt - id(dg_sync_ms) > 10000)) {
+            diag::sichern() = false;
+            id(dg_sync_ms) = jetzt;
+            id(diag_log_sichern).execute();
+          }
+
+script:
+  # Das Global speichert seinen Wert jede Sekunde in den Zwischenspeicher; 2 s später in den Flash schreiben,
+  # damit ein Ereignis auch einen Absturz kurz danach übersteht
+  - id: diag_log_sichern
+    mode: restart
+    then:
+      - delay: 2s
+      - lambda: global_preferences->sync();

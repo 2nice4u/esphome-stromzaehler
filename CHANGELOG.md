@@ -20,8 +20,11 @@
 - PV-Abfrage bei nicht erreichbarer Quelle entschärft: Verbindungsversuch höchstens 1 s, danach seltener
   (ab 3 Fehlern jede Minute, ab 5 alle 2 min, ab 7 alle 5 min); im Log nur noch eine Meldung beim Ausfall und eine bei
   der Rückkehr; Kachel zeigt „nicht erreichbar · Adresse prüfen“, Einstellungen die Adresse und den nächsten Versuch.
-- **Diagnose:** neue Sensoren „Neustart Grund“, „Speicher frei“, „Speicher Minimum“, „Speicher größter Block“ und „Loop Zeit max“
-  (HA, Kategorie Diagnose); im Dashboard unter Einstellungen → Firmware als „Letzter Neustart“ und „Speicher frei“.
+- **Diagnose** (Einstellungen → Diagnose): Kennzahlen (Laufzeit, Neustarts, Netz-Abbrüche, längste Zählerlücke),
+  letzter Neustart mit Grund, Speicher und Loop-Zeit mit Verlauf, **Ereignisprotokoll** der letzten 20 Ereignisse
+  (bleibt über Neustarts erhalten) und **Diagnosebericht** zum Herunterladen (ohne Passwörter, WLAN-Namen, Adressen).
+  Neu in Home Assistant: „Neustart Grund“, „Neustarts“, „Netz-Abbrüche“, „Zähler Lücke max“, „Speicher frei“,
+  „Speicher Minimum“, „Speicher größter Block“, „Loop Zeit max“.
 - Testversionen kommen künftig als Pre-Release vom Branch `dev` (Tags wie `v1.5.0-test1`); das Dashboard zeigt das
   reguläre Release auch bei installierter Testversion als neuer an.
 - Statusboxen am Handy untereinander statt nebeneinander; Lesekopf-Pins zweizeilig (RX blau „empfängt vom Zähler“, TX orange „sendet zum Zähler“).

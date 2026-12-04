@@ -57,5 +57,8 @@ select:
     initial_option: "Standard (Board)"
     set_action:                  # nur bei einer Änderung durch den Nutzer, nicht beim Start
       - logger.log: "Lesekopf-Typ geändert – Neustart in 2 s"
+      - lambda: |-
+          char b[46]; snprintf(b, sizeof(b), "Lesekopf-Typ: %s", x.c_str());
+          diag::neu(diag::L(id(diag_log)), 0, b);
       - delay: 2s
       - lambda: App.safe_reboot();

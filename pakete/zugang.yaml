@@ -52,6 +52,7 @@ button:
       - lambda: |-
           zugang::anwenden(id(zg_benutzer).state, id(zg_passwort).state);
           ESP_LOGI("zugang", "Web-Zugang: %s", id(zg_benutzer).state.empty() || id(zg_passwort).state.empty() ? "kein Schutz" : "geschützt");
+          diag::neu(diag::L(id(diag_log)), 0, id(zg_benutzer).state.empty() || id(zg_passwort).state.empty() ? "Web-Zugang: Schutz aus" : "Web-Zugang: Passwort gesetzt");
   - platform: template
     id: zg_zuruecksetzen
     name: "Web-Zugang zurücksetzen"  # Rettung aus Home Assistant, falls das Passwort vergessen ist
@@ -63,6 +64,7 @@ button:
           id(zg_passwort).make_call().set_value("").perform();
           zugang::anwenden("", "");
           ESP_LOGW("zugang", "Web-Zugang zurückgesetzt – kein Schutz");
+          diag::neu(diag::L(id(diag_log)), 2, "Web-Zugang zurückgesetzt (Home Assistant)");
 
 text_sensor:
   - platform: template

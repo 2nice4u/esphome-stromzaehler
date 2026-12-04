@@ -541,6 +541,22 @@ Gut für Anzeige, Automationen („ab 500 W Überschuss …“) und Diagramme. F
 Abrufbar wie jeder andere Wert: Home Assistant, MQTT (unter `<topic>/sensor/…/state`),
 REST (`GET http://<esp>/sensor/Leistung geglättet`) und der Event-Stream `/events`.
 
+## Diagnose
+
+Im Dashboard unter **Einstellungen → Diagnose** – hilft, wenn der ESP zickt, neu startet oder Werte fehlen:
+
+- **Kennzahlen:** Laufzeit, Neustarts insgesamt, Netz-Abbrüche (länger als 5 s weg), längste Lücke ohne Zählerdaten.
+- **Letzter Neustart** mit Grund: Strom eingeschaltet, Software (Update, Neustart-Knopf), *Absturz*, *Watchdog*
+  (hing fest) oder *Spannungseinbruch* – die drei letzten sind orange und deuten auf ein Problem.
+- **Speicher frei** (jetzt · Minimum seit dem Start · größter zusammenhängender Block) und **Loop-Zeit max**
+  (längster Durchlauf der Hauptschleife je Minute; ab 500 ms orange), beide mit kleinem Verlauf seit dem Öffnen
+  der Seite. Sinkt „Speicher frei“ über Stunden stetig, ist es ein Speicherleck; Loop-Spitzen zeigen Hänger.
+- **Ereignisse:** die letzten 20 mit Uhrzeit, bleiben über Neustarts erhalten – Neustart mit Grund, Netzwerk und
+  Home Assistant/MQTT getrennt/verbunden, Zähler ohne Daten, PV-Quelle nicht erreichbar, Hänger ab 1 s,
+  Speicher knapp, Firmware-Update, geänderter Lesekopf-Typ, WLAN-Wechsel, Web-Zugang.
+- **Diagnosebericht ↓** speichert alle Werte und Ereignisse als Datei – ohne Passwörter, WLAN-Namen, IP-Adressen,
+  Standort und Zählernummer. Bei einem Problem einfach an die Meldung auf GitHub hängen.
+
 ## Einträge in Home Assistant
 
 | Eintrag | Bedeutung |
@@ -558,6 +574,8 @@ REST (`GET http://<esp>/sensor/Leistung geglättet`) und der Event-Stream `/even
 | Temperatur, Luftfeuchte, Luftdruck, Taupunkt, Klimasensor | nur mit Klima-Paket |
 | PV Leistung, PV heute, PV gesamt, Hausverbrauch, Eigenverbrauch heute | nur mit eingerichteter PV-Quelle |
 | Web-Zugang zurücksetzen | Knopf: Zugangsschutz aufheben (falls das Passwort vergessen ist) |
+| Neustart Grund, Neustarts, Netz-Abbrüche, Zähler Lücke max | Diagnose (siehe [Diagnose](#diagnose)) |
+| Speicher frei, Speicher Minimum, Speicher größter Block, Loop Zeit max | Diagnose: Arbeitsspeicher in Byte, Hauptschleife in ms |
 | Neustart, Neustart (Safe Mode) | Knöpfe |
 
 ## Fehlersuche
