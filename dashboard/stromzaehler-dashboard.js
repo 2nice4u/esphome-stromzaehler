@@ -90,14 +90,14 @@
 
     // ---------- Styles ----------
     // Dunkle Farben: bei Systemeinstellung "dunkel" (außer Knopf steht auf Hell) oder per Knopf "Dunkel"
-    const DUNKEL_VARS = `--bg:#0f1115;--card:#181b21;--bd:#262a33;--ring:#2b303a;--tile:#1f232b;--inp:#1f232b;--t1:#eceef2;--t2:#9aa1af;--ne:rgba(255,255,255,.07);
+    const DUNKEL_VARS = `--bg:#0f1115;--card:#181b21;--bd:#262a33;--ring:#2b303a;--tile:#1f232b;--inp:#181b21;--inbd:initial;--inbdh:initial;--infc:initial;--insh:initial;--inapp:initial;--inchev:initial;--inpr:initial;--t1:#eceef2;--t2:#9aa1af;--ne:rgba(255,255,255,.07);
 --ampbg:linear-gradient(180deg,#2a2f38,#20242c);--ampsh:0 1px 2px rgba(0,0,0,.4);
 --pv:#facc15;--hs:#94a3b8;--fl:#38bdf8;--ph:#818cf8;--zs:#2dd4bf;--hi:#38bdf8;--on:#4ade80;--st:#fb923c;--me:#94a3b8;--blt:#85B7EB;--grt:#5DCAA5;--ort:#FAC775;--rdt:#F09595`;
     const DUNKEL = `:root{color-scheme:light dark}:root[data-theme=hell]{color-scheme:light}:root[data-theme=dunkel]{color-scheme:dark}
 @media(prefers-color-scheme:dark){:root:not([data-theme=hell]){${DUNKEL_VARS}}}
 :root[data-theme=dunkel]{${DUNKEL_VARS}}`;
     const css = `
-:root{--bg:#f4f5f7;--card:#fff;--bd:#e7e8ec;--ring:#e3e5ea;--tile:#f7f8fa;--inp:#fff;--t1:#16181d;--t2:#6b7080;--ne:rgba(0,0,0,.05);
+:root{--bg:#f4f5f7;--card:#fff;--bd:#e7e8ec;--ring:#e3e5ea;--tile:#f7f8fa;--inp:#fff;--inbd:#b4b9c4;--inbdh:#9aa1af;--infc:var(--bl);--insh:inset 0 1px 2px rgba(0,0,0,.06);--inapp:auto;--inchev:none;--inpr:4px;--t1:#16181d;--t2:#6b7080;--ne:rgba(0,0,0,.05);
 --ampbg:linear-gradient(180deg,#fff,#eef0f4);--ampsh:0 1px 3px rgba(16,24,40,.12);
 --pv:#d49b00;--hs:#64748b;--fl:#0ea5e9;--ph:#6366f1;--zs:#14b8a6;--hi:#0ea5e9;--on:#22c55e;--st:#f97316;--me:#64748b;
 --bl:#3b82f6;--gr:#10b981;--or:#f59e0b;--rd:#ef4444;--gy:#9aa1af;--blt:#185FA5;--grt:#0F6E56;--ort:#854F0B;--rdt:#A32D2D}
@@ -204,8 +204,10 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .sw{width:38px;height:22px;border-radius:11px;border:none;position:relative;cursor:pointer;background:var(--ring);flex:none;padding:0;transition:background .2s}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
 .sw[aria-checked=true]{background:var(--on)}.sw[aria-checked=true]::after{left:19px}
-.in{height:30px;border-radius:7px;border:1px solid var(--bd);background:var(--inp);color:var(--t1);padding:0 8px;font:inherit;font-size:13px;flex:0 1 190px;width:190px;min-width:110px}
-select.in{padding-right:4px}
+.in{height:30px;border-radius:7px;border:1.5px solid var(--inbd,color-mix(in srgb,var(--sacc,var(--bl)) 45%,var(--bd)));background-color:var(--inp);color:var(--t1);padding:0 8px;font:inherit;font-size:13px;flex:0 1 190px;width:190px;min-width:110px;box-shadow:var(--insh,0 1px 2px rgba(0,0,0,.05));transition:border-color .12s,box-shadow .12s}
+.in:hover{border-color:var(--inbdh,var(--sacc,var(--bl)))}
+.in:focus{outline:none;border-color:var(--infc,var(--sacc,var(--bl)));box-shadow:0 0 0 3px color-mix(in srgb,var(--infc,var(--sacc,var(--bl))) 25%,transparent)}
+select.in{padding-right:var(--inpr,26px);appearance:var(--inapp,none);-webkit-appearance:var(--inapp,none);background-image:var(--inchev,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa1af' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"));background-repeat:no-repeat;background-position:right 8px center}
 .btn{display:inline-flex;align-items:center;gap:6px;border-radius:999px;border:none;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;background:rgba(249,115,22,.15);color:var(--st);white-space:nowrap;flex:none}
 .fb{font-size:12px;color:var(--t2);min-height:18px}
 .full{width:100%;flex:none;max-width:none}
