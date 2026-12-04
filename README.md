@@ -12,7 +12,7 @@ Web-Dashboard direkt auf dem ESP und optionaler Teilnahme an
   oder automatisch erkennen lassen. SML und D0 (auch Zähler, die angefragt werden müssen).
 - **Oder fest einstellen:** In `stromzaehler.yaml` je eine Zeile für Board und Zähler aktivieren.
 - **SML ohne Umrechnungsfaktoren:** Skalierfaktor und Einheit werden aus dem Telegramm gelesen und eingerechnet.
-  Die Werte stimmen bei jedem SML-Zähler, ohne `multiply: 0.0001` & Co.
+  Kein `multiply: 0.0001` & Co. nötig; Werte mit unpassender Einheit werden verworfen statt falsch angezeigt.
 - **Web-Dashboard auf dem ESP:** läuft offline, hell/dunkel automatisch oder per Knopf, für Handy und PC. Kennzahlen und
   Zählerstände auf einen Blick, Phasen mit Leistung und Spannung und die letzten 7 Tage. Karten ohne Daten blenden sich aus.
 - **Home Assistant:** alle Werte per API, Zählerstände direkt fürs Energie-Dashboard.
@@ -55,11 +55,17 @@ oder in Home Assistant (Eintrag **Zähler**) ausgewählt. Gilt sofort, ohne neue
   beginnt die Suche von vorn. Bis ein Zähler mit Anfrage gefunden ist, kann es gut 2 Minuten dauern.
 - **Modell wählen:** stellt die Schnittstelle direkt passend ein und übernimmt den Modellnamen für
   ortsnetz-auslastung.de.
-- **SML:** CRC-geprüft, Skalierfaktor und Einheit aus dem Telegramm – stimmt bei jedem SML-Zähler.
+- **SML:** CRC-geprüft, Skalierfaktor und Einheit aus dem Telegramm. Ein Wert wird nur übernommen, wenn die
+  Einheit zum OBIS-Code passt (Leistung W, Zählerstand Wh, Spannung V, Frequenz Hz) und er im plausiblen Bereich
+  liegt. Escape-Folgen und lange Längenfelder nach SML-Spezifikation werden verarbeitet.
 - **D0:** Anfrage nach IEC 62056-21 (`/?!`, Quittung, Wechsel auf die vom Zähler angebotene Baudrate).
   Statt fester Prüfmuster gilt: Jeder Wert muss eine gültige Zahl mit passender Einheit sein und dasselbe
   Zahlenformat wie zuvor haben (fehlen durch einen Übertragungsfehler Zeichen, wird er verworfen);
-  Zählerstände dürfen nicht rückwärts laufen. Vortageswerte (`*96` …) werden ignoriert.
+  Zählerstände dürfen nicht rückwärts laufen. Vortageswerte (`*96` …) werden ignoriert. Im Abfragebetrieb
+  (Telegramm mit STX/ETX) wird zusätzlich die Prüfsumme (BCC) geprüft.
+- **Veraltete Werte:** Leistung, Phasenleistung, Spannung und Frequenz werden ungültig, wenn sie 10 s lang in
+  keinem Telegramm mehr vorkamen – wichtig, wenn eine Regelung (z. B. Nulleinspeisung) die Werte nutzt.
+  Zählerstände bleiben stehen.
 
 Der Leser steckt in `zaehler/universal.h` (reines C++, mit `tests/` auch ohne ESP prüfbar).
 

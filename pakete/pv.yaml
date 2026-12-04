@@ -86,19 +86,19 @@ script:
                   id(pv_laeuft) = false;
                   if (response->status_code == 401) {
                     id(pv_st) = "fehler"; id(pv_msg) = "Anmeldung nötig – Benutzer/Passwort prüfen";
-                    id(pv_fehler_n)++;
+                    if (id(pv_fehler_n) < 255) id(pv_fehler_n)++;
                     return;
                   }
                   if (response->status_code != 200) {
                     char b[32]; snprintf(b, sizeof(b), "Antwort HTTP %d", response->status_code);
                     id(pv_st) = "fehler"; id(pv_msg) = b;
-                    id(pv_fehler_n)++;
+                    if (id(pv_fehler_n) < 255) id(pv_fehler_n)++;
                     return;
                   }
                   pv::Ergebnis e = pv::opendtu(body);
                   if (!e.ok) {
                     id(pv_st) = "fehler"; id(pv_msg) = e.fehler;
-                    id(pv_fehler_n)++;
+                    if (id(pv_fehler_n) < 255) id(pv_fehler_n)++;
                     return;
                   }
                   if (id(pv_fehler_n) >= 1) { ESP_LOGI("pv", "PV-Quelle wieder erreichbar"); diag::neu(diag::L(id(diag_log)), 1, "PV-Quelle wieder erreichbar"); }
@@ -110,9 +110,13 @@ script:
                     id(pv_st) = "schlaeft";
                     snprintf(b, sizeof(b), "%d Wechselrichter · schläft", e.wr);
                   } else {
-                    id(pv_w) = std::isnan(e.leistung) ? 0 : e.leistung;
+                    // fehlt der Leistungswert in der Antwort, ist er unbekannt – nicht 0 W
+                    id(pv_w) = e.leistung;
                     id(pv_st) = "ok";
-                    snprintf(b, sizeof(b), "%d von %d Wechselrichter erreichbar", e.erreichbar, e.wr);
+                    if (std::isnan(e.leistung))
+                      snprintf(b, sizeof(b), "%d von %d Wechselrichter erreichbar · Leistung fehlt in der Antwort", e.erreichbar, e.wr);
+                    else
+                      snprintf(b, sizeof(b), "%d von %d Wechselrichter erreichbar", e.erreichbar, e.wr);
                     // Gesamtertrag nur übernehmen, wenn plausibel (nie 0, nie rückwärts)
                     if (!std::isnan(e.gesamt) && e.gesamt > 0 &&
                         (std::isnan(id(pv_tot)) || e.gesamt >= id(pv_tot) - 0.001f))
@@ -226,6 +230,7 @@ sensor:
       if (id(pv_st) == "aus" || std::isnan(id(pv_w))) return {};
       const uint32_t z = id(zaehler_last_ms);
       if (z == 0 || millis() - z > 10000 || !id(leistung_gesamt).has_state()) return NAN;
+      if (std::isnan(id(leistung_gesamt).state) || std::isnan(id(pv_w))) return NAN;
       float h = id(leistung_gesamt).state + id(pv_w);
       return h < 0 ? 0 : h;
 

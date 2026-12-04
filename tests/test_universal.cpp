@@ -10,6 +10,12 @@ static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::cout << "FEHLER Zeile " << __LINE__ << ": " #c "\n"; fails++; } } while (0)
 static bool near(double a, double b, double e = 0.01) { return std::fabs(a - b) < e; }
 static int feed(Leser &L, const std::string &s, uint32_t &t) { int n = 0; for (unsigned char c : s) { if (L.byte(c, t)) n++; } return n; }
+static std::string datei(const char *n) { std::ifstream f(n, std::ios::binary); return std::string((std::istreambuf_iterator<char>(f)), {}); }
+// Abfragebetrieb: STX <daten> ETX BCC (BCC = XOR nach STX bis einschließlich ETX)
+static std::string modus_c(const std::string &d, int bcc_falsch = 0) {
+  uint8_t x = 0; for (unsigned char c : d) x ^= c; x ^= 0x03;
+  return std::string("\x02") + d + "\x03" + std::string(1, (char) ((x ^ bcc_falsch) & 0x7f));
+}
 
 int main() {
   std::ifstream f("sml.bin", std::ios::binary);
@@ -68,7 +74,7 @@ int main() {
     CHECK(L.ausgabe == std::string("\x06" "050\r\n")); L.ausgabe.clear();
     t += 100; L.tick(t); CHECK(L.uart.baud == 300);
     t += 400; L.tick(t); CHECK(L.uart.baud == 9600 && L.uart_neu); L.uart_neu = false;
-    std::string d = "\x02" "1.8.1(012345.678*kWh)\r\n1.8.2(000100.000*kWh)\r\n2.8.0(000555.500*kWh)\r\n1.7.0(01.234*kW)\r\n2.7.0(00.000*kW)\r\n32.7.0(231.0*V)\r\n!\r\n\x03" "X";
+    std::string d = modus_c("1.8.1(012345.678*kWh)\r\n1.8.2(000100.000*kWh)\r\n2.8.0(000555.500*kWh)\r\n1.7.0(01.234*kW)\r\n2.7.0(00.000*kW)\r\n32.7.0(231.0*V)\r\n!\r\n");
     CHECK(feed(L, d, t) == 1);
     auto w = L.werte(); CHECK(near(w.v[BEZUG], 12445.678, 1e-3)); CHECK(near(w.v[EINSP], 555.5)); CHECK(near(w.v[LEISTUNG], 1234)); CHECK(near(w.v[U1], 231.0));
     t += 300; L.tick(t); CHECK(L.uart.baud == 300);
@@ -79,7 +85,7 @@ int main() {
     t += 2000; L.tick(t); L.ausgabe.clear();
     feed(L, "/ISk5MT174-0001\r\n", t); CHECK(L.ausgabe == std::string("\x06" "000\r\n"));
     t += 1000; L.tick(t); CHECK(L.uart.baud == 300);
-    CHECK(feed(L, "\x02" "1.8.0(0011404.409*kWh)\r\n2.8.0(0015608.962*kWh)\r\n!\r\n\x03" "Y", t) == 1);
+    CHECK(feed(L, modus_c("1.8.0(0011404.409*kWh)\r\n2.8.0(0015608.962*kWh)\r\n!\r\n"), t) == 1);
     CHECK(near(L.werte().v[BEZUG], 11404.409)); }
   // 7) Automatische Erkennung: SML-Zähler wird im ersten Schritt erkannt
   { Leser L; L.waehlen("Automatisch erkennen"); L.tick(t); CHECK(L.aktiv() == SML && L.modell.empty());
@@ -97,7 +103,7 @@ int main() {
     t += 16000; L.tick(t); t += 16000; L.tick(t); CHECK(L.aktiv() == D0_SCHNELL);
     t += 2000; L.ausgabe.clear(); L.tick(t); CHECK(L.ausgabe == "/?!\r\n"); L.ausgabe.clear();
     feed(L, "/ISk5MT174-0001\r\n", t); t += 500; L.tick(t); CHECK(L.uart.baud == 9600);
-    CHECK(feed(L, "\x02" "1.8.0(0011404.409*kWh)\r\n!\r\n\x03" "Y", t) == 1);
+    CHECK(feed(L, modus_c("1.8.0(0011404.409*kWh)\r\n!\r\n"), t) == 1);
     t += 40000; L.tick(t); CHECK(L.aktiv() == D0_SCHNELL); }
   // 10) Start mit großer Uhrzeit (Host/ESP nach langer Laufzeit): erste Phase muss volle 15 s dauern
   { Leser L; L.waehlen("Automatisch erkennen"); uint32_t big = 4000000000u;
@@ -122,6 +128,35 @@ int main() {
     feed(L, "/ISk5MT174-0001\r\n", t); t += 500; L.tick(t);
     feed(L, "\x02" "1.8.0(0011404.4", t); t += 11000; L.tick(t);
     CHECK(L.fehler_je[F_ABGEBROCHEN] == 1 && near(L.fehlerquote(), 100.0)); }
+  // 13) D0-Prüfsumme (BCC) im Abfragebetrieb: falsch -> verworfen, fehlt -> nach 1,5 s verworfen
+  { Leser L; L.waehlen("Iskra MT174 · D0 Anfrage 300"); L.tick(t);
+    t += 2000; L.tick(t); L.ausgabe.clear();
+    feed(L, "/ISk5MT174-0001\r\n", t); t += 1000; L.tick(t);
+    CHECK(feed(L, modus_c("1.8.0(0011404.409*kWh)\r\n!\r\n", 0x11), t) == 0);
+    CHECK(L.fehler_je[F_BCC] == 1 && !L.werte().da[BEZUG]);
+    t += 61000; L.tick(t); L.ausgabe.clear(); feed(L, "/ISk5MT174-0001\r\n", t); t += 1000; L.tick(t);
+    CHECK(feed(L, "\x02" "1.8.0(0011404.409*kWh)\r\n!\r\n", t) == 0);   // ETX + BCC kommen nie
+    t += 2000; CHECK(!L.tick(t)); CHECK(L.fehler_je[F_BCC] == 2);
+    t += 61000; L.tick(t); L.ausgabe.clear(); feed(L, "/ISk5MT174-0001\r\n", t); t += 1000; L.tick(t);
+    CHECK(feed(L, modus_c("1.8.0(0011405.000*kWh)\r\n!\r\n"), t) == 1 && near(L.werte().v[BEZUG], 11405.0)); }
+  // 14) D0 sendet selbst ohne "!": nach 1,5 s Pause liefert tick() das Telegramm
+  { Leser L; L.waehlen("eBZ DD3 OD · D0"); L.tick(t);
+    std::string ohne = ebz.substr(0, ebz.find("!\r\n"));
+    CHECK(feed(L, ohne, t) == 0); t += 500; CHECK(!L.tick(t));
+    t += 1500; CHECK(L.tick(t)); CHECK(near(L.werte().v[LEISTUNG], -350.25) && L.telegramme == 1); }
+  // 15) SML: Escape-Folge 1b1b1b1b in den Daten und zweibytiges Längenfeld
+  { Leser L; L.waehlen("Logarex LK13BE · SML"); L.tick(t);
+    std::string esc = datei("sml_esc.bin");
+    CHECK(esc.find(std::string(8, '\x1b')) != std::string::npos);
+    CHECK(feed(L, esc, t) == 1 && L.fehler == 0);
+    CHECK(near(L.werte().v[BEZUG], 8412.6789, 1e-4) && near(L.werte().v[FREQ], 50.0));
+    CHECK(feed(L, sml + esc + sml, t) == 3); }
+  // 16) SML: falsche Einheit wird verworfen, nur unbekannte Codes sind kein Erfolg
+  { Leser L; L.waehlen("Logarex LK13BE · SML"); L.tick(t);
+    CHECK(feed(L, datei("sml_einheit.bin"), t) == 1);
+    CHECK(!L.werte().da[LEISTUNG] && L.werte().da[BEZUG] && L.verworfen == 1);
+    CHECK(feed(L, datei("sml_unbekannt.bin"), t) == 0 && L.fehler_je[F_OHNE_WERTE] == 1);
+    CHECK(L.roh.find("1-0:96.50.1") != std::string::npos); }   // Rohdaten trotzdem sichtbar
   std::cout << (fails ? "TESTS FEHLGESCHLAGEN: " : "alle Tests ok ") << fails << "\n";
   return fails != 0;
 }

@@ -32,13 +32,14 @@ enum Feld { BEZUG = 0, EINSP, LEISTUNG, P1, P2, P3, U1, U2, U3, FREQ, FELDER };
 enum Modus { AUTO = 0, SML, D0_PUSH, D0_300, D0_SCHNELL };
 
 // Gründe, aus denen ein Telegramm verworfen wird
-enum Fehler { F_PRUEFSUMME = 0, F_KEIN_ENDE, F_OHNE_WERTE, F_ABGEBROCHEN, F_ANZAHL };
+enum Fehler { F_PRUEFSUMME = 0, F_KEIN_ENDE, F_OHNE_WERTE, F_ABGEBROCHEN, F_BCC, F_ANZAHL };
 inline const char *fehler_name(int f) {
   switch (f) {
     case F_PRUEFSUMME: return "Prüfsumme";
     case F_KEIN_ENDE: return "ohne Ende";
     case F_OHNE_WERTE: return "ohne Werte";
     case F_ABGEBROCHEN: return "abgebrochen";
+    case F_BCC: return "D0-Prüfsumme";
     default: return "?";
   }
 }
@@ -48,6 +49,7 @@ inline const char *fehler_text(int f) {
     case F_KEIN_ENDE: return "SML-Telegramm ohne Ende (über 4000 Bytes)";
     case F_OHNE_WERTE: return "Telegramm ohne bekannte Werte";
     case F_ABGEBROCHEN: return "D0-Telegramm abgebrochen (10 s keine Daten)";
+    case F_BCC: return "D0-Prüfsumme (BCC) falsch oder fehlt";
     default: return "?";
   }
 }
@@ -114,27 +116,34 @@ class SmlDatei {
   std::vector<SmlKnoten> nachrichten;
 
  private:
-  bool knoten_(SmlKnoten *k) {
-    if (pos_ >= n_) return false;
+  // Ein Element lesen. Typ-Länge-Feld (TL) kann mehrere Bytes lang sein (Bit 7 = weiteres TL-Byte folgt);
+  // bei Werten zählt die Länge die TL-Bytes mit, bei Listen ist sie die Zahl der Elemente.
+  // Verschachtelung höchstens 12 Ebenen tief (übliche SML-Dateien: 5–6), schützt vor kaputten Daten.
+  bool knoten_(SmlKnoten *k, int tiefe = 0) {
+    if (pos_ >= n_ || tiefe > 12) return false;
     if (d_[pos_] == 0x00) { pos_++; return true; }   // Ende einer Nachricht
-    uint8_t typ = (d_[pos_] >> 4) & 0x07;
-    bool mehr = (d_[pos_] >> 4) & 0x08;
-    size_t len = d_[pos_] & 0x0f;
-    if (mehr) {
-      if (pos_ + 1 >= n_) return false;
-      len = (len << 4) + (d_[pos_ + 1] & 0x0f);
-      pos_++;
-      if (typ != 7) len--;
+    uint8_t b = d_[pos_];
+    uint8_t typ = (b >> 4) & 0x07;
+    bool mehr = b & 0x80;
+    size_t len = b & 0x0f, tl = 1;
+    while (mehr) {
+      if (pos_ + tl >= n_ || tl >= 4) return false;
+      uint8_t b2 = d_[pos_ + tl];
+      if (b2 & 0x70) return false;                    // Folge-TL-Bytes haben keinen Typ
+      len = (len << 4) | (b2 & 0x0f);
+      mehr = b2 & 0x80;
+      tl++;
     }
-    pos_++;
-    if (typ != 7) { if (len == 0) return false; len--; }
+    pos_ += tl;
+    if (typ != 7) { if (len < tl) return false; len -= tl; }
     if (pos_ + (typ == 7 ? 0 : len) > n_) return false;
     k->typ = typ;
     if (typ == 7) {
+      if (len > n_ - pos_) return false;              // mehr Elemente als Bytes übrig: kaputt
       k->kinder.reserve(len);
       for (size_t i = 0; i < len; i++) {
         SmlKnoten c;
-        if (!knoten_(&c)) return false;
+        if (!knoten_(&c, tiefe + 1)) return false;
         k->kinder.push_back(std::move(c));
       }
     } else {
@@ -191,8 +200,9 @@ class Leser {
     return d0_byte_(c, jetzt);
   }
 
-  // Regelmäßig aufrufen (z. B. alle 10–20 ms): Anfragen, Baudwechsel, Zeitüberschreitungen, Auto-Erkennung
-  void tick(uint32_t jetzt);
+  // Regelmäßig aufrufen (z. B. alle 10–20 ms): Anfragen, Baudwechsel, Zeitüberschreitungen, Auto-Erkennung.
+  // true = ein D0-Telegramm ohne "!" wurde nach einer Sendepause abgeschlossen -> werte() wie bei byte()
+  bool tick(uint32_t jetzt);
 
   const Werte &werte() const { return werte_; }
   Modus aktiv() const { return aktiv_; }
@@ -208,7 +218,7 @@ class Leser {
   bool lk13_init = false;  // Logarex LK13BE: Init-Sequenz senden
   std::string roh;         // letztes Telegramm lesbar (für Dashboard/Fehlersuche)
   uint32_t telegramme = 0, fehler = 0, verworfen = 0, bytes_gesamt = 0;
-  uint32_t fehler_je[F_ANZAHL] = {0, 0, 0, 0};
+  uint32_t fehler_je[F_ANZAHL] = {};
   int letzter_fehler = -1;                 // Grund des letzten Fehlers (für das Log)
   static constexpr int FENSTER = 1000;     // Fehlerquote über die letzten 1000 Telegramme
 
@@ -285,8 +295,11 @@ class Leser {
     uart = u;
     uart_neu = true;
     puffer_.clear();
+    daten_.clear();
+    esc_ = esc_lit_ = ende_ = 0;
     zeile_.clear();
     im_telegramm_ = false;
+    bcc_aktiv_ = bcc_naechstes_ = bcc_ende_ = false;
     d0_zustand_ = D0_RUHE;
     phase_start_ = jetzt;
     naechste_abfrage_ = jetzt + 1500;   // erste Anfrage kurz nach dem Umschalten
@@ -303,27 +316,50 @@ class Leser {
   }
 
   // ---------- SML ----------
+  // SML-Transport (Version 1): Start 1b1b1b1b 01010101, Ende 1b1b1b1b 1a <Füllbytes> <CRC>.
+  // Kommt 1b1b1b1b in den Nutzdaten vor, sendet der Zähler es doppelt (Escape) – für die Auswertung
+  // wird es wieder einfach; die Prüfsumme läuft über die Bytes, wie sie gesendet wurden.
   bool sml_byte_(uint8_t c, uint32_t jetzt) {
     letzte8_ = (letzte8_ << 8) | c;
     if (letzte8_ == 0x1b1b1b1b01010101ULL) {          // Startsequenz
       puffer_.assign({0x1b, 0x1b, 0x1b, 0x1b, 0x01, 0x01, 0x01, 0x01});
+      daten_.clear();
+      esc_ = esc_lit_ = ende_ = 0;
       im_telegramm_ = true;
       return false;
     }
     if (!im_telegramm_) return false;
     puffer_.push_back(c);
     if (puffer_.size() > 4000) { im_telegramm_ = false; fehler_(F_KEIN_ENDE); return false; }
-    size_t n = puffer_.size();
-    // Ende: 1b1b1b1b 1a <Füllbytes> <CRC CRC>
-    if (n >= 16 && puffer_[n - 4] == 0x1a && puffer_[n - 5] == 0x1b && puffer_[n - 6] == 0x1b &&
-        puffer_[n - 7] == 0x1b && puffer_[n - 8] == 0x1b) {
+    if (ende_) {                                      // nach 1b1b1b1b 1a: Füllbyte-Zahl, CRC, CRC
+      if (++ende_ < 4) return false;
       im_telegramm_ = false;
+      size_t n = puffer_.size();
       uint16_t x = crc_x25(puffer_.data(), n - 2), k = crc_kermit(puffer_.data(), n - 2);
       bool ok = ((uint16_t) (puffer_[n - 2] | (puffer_[n - 1] << 8)) == x) ||
                 ((uint16_t) ((puffer_[n - 2] << 8) | puffer_[n - 1]) == k);
       if (!ok) { fehler_(F_PRUEFSUMME); return false; }
-      return sml_auswerten_(puffer_.data() + 8, n - 16, jetzt);
+      size_t fuell = puffer_[n - 3] & 0x03;
+      if (fuell > daten_.size()) fuell = daten_.size();
+      daten_.resize(daten_.size() - fuell);
+      return sml_auswerten_(daten_.data(), daten_.size(), jetzt);
     }
+    if (esc_ < 4) {                                   // 1b-Bytes zurückhalten, bis klar ist, ob Escape folgt
+      if (c == 0x1b) { esc_++; return false; }
+      daten_.insert(daten_.end(), esc_, 0x1b);
+      esc_ = 0;
+      daten_.push_back(c);
+      return false;
+    }
+    // vier 1b gesehen: Escape-Befehl
+    if (c == 0x1a && esc_lit_ == 0) { ende_ = 1; esc_ = 0; return false; }
+    if (c == 0x1b) {                                   // 1b1b1b1b 1b1b1b1b = vier 1b als Daten
+      if (++esc_lit_ == 4) { daten_.insert(daten_.end(), 4, 0x1b); esc_ = esc_lit_ = 0; }
+      return false;
+    }
+    if (c == 0x01 && esc_lit_ == 0) return false;     // neuer Start – erkennt letzte8_ beim vierten 01
+    im_telegramm_ = false;                             // unbekannte Escape-Folge: verwerfen
+    fehler_(F_PRUEFSUMME);
     return false;
   }
 
@@ -364,28 +400,38 @@ class Leser {
           snprintf(z, sizeof(z), "%s = %.4f %s\n", code, v, einheit_name_(einheit));
           r += z;
         }
-        anzahl++;
         if (o[0] != 1) continue;
         int c = o[2], dd = o[3], ee = o[4];
-        if (dd == 8 && ee == 0 && c == 1) w.setzen(BEZUG, v);
-        else if (dd == 8 && ee == 0 && c == 2) w.setzen(EINSP, v);
-        else if (dd == 7 && ee == 0) {
-          if (c == 16) w.setzen(LEISTUNG, v);
-          else if (c == 1) p_bez = v;
-          else if (c == 2) p_lief = v;
-          else if (c == 36) w.setzen(P1, v);
-          else if (c == 56) w.setzen(P2, v);
-          else if (c == 76) w.setzen(P3, v);
-          else if (c == 32) w.setzen(U1, v);
-          else if (c == 52) w.setzen(U2, v);
-          else if (c == 72) w.setzen(U3, v);
-          else if (c == 14) w.setzen(FREQ, v);
+        // Zuordnung nur mit passender Einheit (0 = vom Zähler nicht angegeben, wird akzeptiert)
+        // und plausiblem Wert; sonst verwerfen, statt einen falschen Wert zu melden
+        auto nimm = [&](uint8_t soll, double lo, double hi) -> bool {
+          if (einheit != soll && einheit != 0) { verworfen++; return false; }
+          if (!std::isfinite(v) || v < lo || v > hi) { verworfen++; return false; }
+          return true;
+        };
+        if (dd == 8 && ee == 0 && (c == 1 || c == 2)) {
+          if (einheit == 0) v /= 1000.0;                 // ohne Einheit: SML-Zählerstände sind Wh
+          if (nimm(30, 0, 1e9)) { w.setzen(c == 1 ? BEZUG : EINSP, v); anzahl++; }
+        } else if (dd == 7 && ee == 0) {
+          int f = -1;
+          if (c == 16) f = LEISTUNG;
+          else if (c == 36) f = P1; else if (c == 56) f = P2; else if (c == 76) f = P3;
+          if (f >= 0 || c == 1 || c == 2) {
+            if (nimm(27, -2e6, 2e6)) {
+              if (f >= 0) w.setzen((Feld) f, v); else if (c == 1) p_bez = v; else p_lief = v;
+              anzahl++;
+            }
+          } else if (c == 32 || c == 52 || c == 72) {
+            if (nimm(35, 0, 500)) { w.setzen(c == 32 ? U1 : c == 52 ? U2 : U3, v); anzahl++; }
+          } else if (c == 14) {
+            if (nimm(44, 40, 70)) { w.setzen(FREQ, v); anzahl++; }
+          }
         }
       }
     }
     if (!w.da[LEISTUNG] && !std::isnan(p_bez)) w.setzen(LEISTUNG, p_bez - (std::isnan(p_lief) ? 0.0 : p_lief));
-    if (anzahl == 0) { fehler_(F_OHNE_WERTE); return false; }
     roh = "SML-Telegramm (" + std::to_string(n + 16) + " Bytes):\n" + r;
+    if (anzahl == 0) { fehler_(F_OHNE_WERTE); return false; }   // nur unbekannte Codes: kein Erfolg
     werte_ = w;
     erfolg_(jetzt);
     return true;
@@ -407,24 +453,39 @@ class Leser {
   // ---------- D0 ----------
   enum D0Zustand { D0_RUHE, D0_WARTE_KENNUNG, D0_DATEN };
 
+  // Abfragebetrieb (Modus C): STX <Daten> ! CR LF ETX BCC. BCC = XOR aller Zeichen nach STX bis
+  // einschließlich ETX. Nach STX wird das Telegramm erst mit gültigem BCC übernommen; ohne STX
+  // (Zähler, die selbst senden) gibt es keine Prüfsumme – dort bleiben die Plausibilitätsprüfungen.
   bool d0_byte_(uint8_t c, uint32_t jetzt) {
     c &= 0x7f;
+    if (bcc_aktiv_) {
+      if (bcc_naechstes_) {                      // dieses Zeichen ist das BCC
+        bcc_aktiv_ = bcc_naechstes_ = false;
+        const bool ok = c == bcc_;
+        const bool war_ende = bcc_ende_;
+        bcc_ende_ = false;
+        if (!ok) { d0_verwerfen_(jetzt, F_BCC); return false; }
+        return war_ende || im_telegramm_ ? d0_ende_(jetzt) : false;
+      }
+      bcc_ ^= c;
+      if (c == 0x03) { bcc_naechstes_ = true; zeile_.clear(); return false; }   // ETX, BCC folgt
+    }
     if (c == '\r') return false;
     if (c == '\n') {
       std::string z;
       z.swap(zeile_);
       return d0_zeile_ende_(z, jetzt);
     }
-    if (bcc_folgt_) { bcc_folgt_ = false; return false; }   // Prüfzeichen nach ETX überspringen
-    if (c == 0x03) { zeile_.clear(); bcc_folgt_ = true; return false; }   // ETX
-    if (c == 0x02) { zeile_.clear(); return false; }   // STX vor dem Datenblock
+    if (bcc_folgt_) { bcc_folgt_ = false; return false; }   // Prüfzeichen nach ETX ohne STX: überspringen
+    if (c == 0x03) { zeile_.clear(); bcc_folgt_ = true; return false; }   // ETX ohne vorheriges STX
+    if (c == 0x02) { zeile_.clear(); bcc_aktiv_ = true; bcc_naechstes_ = bcc_ende_ = false; bcc_ = 0; return false; }   // STX
     if (c < 0x20) return false;
     if (c == '/') zeile_.clear();                       // Kennung beginnt immer eine neue Zeile
     if (zeile_.size() < 300) zeile_ += (char) c;
     // "!" schließt das Telegramm ab (oft ohne Zeilenende, danach ETX + BCC)
     if (c == '!' && zeile_.size() == 1) {
       zeile_.clear();
-      return d0_ende_(jetzt);
+      return d0_schluss_(jetzt);
     }
     return false;
   }
@@ -451,14 +512,34 @@ class Leser {
       }
       return false;
     }
-    if (z[0] == '!') return d0_ende_(jetzt);
+    if (z[0] == '!') return d0_schluss_(jetzt);
     if (roh_neu_.size() < 1400) roh_neu_ += z + "\n";
     if (!im_telegramm_) { im_telegramm_ = true; neu_.leeren(); p_bez_ = p_lief_ = p_saldo255_ = NAN; tarif_[0] = tarif_[1] = tarif_[2] = tarif_[3] = NAN; }
     d0_zeile_(z);
     return false;
   }
 
+  // "!" gesehen: mit Prüfsumme erst nach ETX + BCC übernehmen, sonst gleich
+  bool d0_schluss_(uint32_t jetzt) {
+    if (bcc_aktiv_) { bcc_ende_ = true; return false; }
+    return d0_ende_(jetzt);
+  }
+
+  // Telegramm verwerfen (BCC falsch oder fehlt) und wie nach einem Telegramm weitermachen
+  void d0_verwerfen_(uint32_t jetzt, int grund) {
+    bcc_aktiv_ = bcc_naechstes_ = bcc_ende_ = false;
+    im_telegramm_ = false;
+    if (d0_zustand_ == D0_DATEN) {
+      d0_zustand_ = D0_RUHE;
+      if (uart.baud != 300) { baud_um_ = jetzt + 200; baud_ziel_ = 300; }
+      naechste_abfrage_ = jetzt + abfrage_ms;
+    }
+    roh = "D0-Telegramm verworfen (" + std::string(fehler_name(grund)) + "):\n" + roh_neu_;
+    fehler_(grund);
+  }
+
   bool d0_ende_(uint32_t jetzt) {
+    bcc_aktiv_ = bcc_naechstes_ = bcc_ende_ = false;
     if (!im_telegramm_) return false;
     im_telegramm_ = false;
     if (d0_zustand_ == D0_DATEN) {
@@ -613,7 +694,8 @@ class Leser {
   Werte werte_, neu_;
   // SML
   uint64_t letzte8_ = 0;
-  std::vector<uint8_t> puffer_;
+  std::vector<uint8_t> puffer_, daten_;   // wie empfangen (für CRC) / ohne Escape (für die Auswertung)
+  uint8_t esc_ = 0, esc_lit_ = 0, ende_ = 0;
   bool im_telegramm_ = false;
   // D0
   std::string zeile_, kennung_, roh_neu_;
@@ -624,13 +706,16 @@ class Leser {
   double letzte_energie_[2] = {NAN, NAN};
   int mono_abgelehnt_[2] = {0, 0};
   bool bcc_folgt_ = false;
+  bool bcc_aktiv_ = false, bcc_naechstes_ = false, bcc_ende_ = false;   // Prüfsumme im Abfragebetrieb
+  uint8_t bcc_ = 0;
   std::map<std::string, Format> format_;
   // Fenster für die Fehlerquote (1 Bit je Telegramm)
   uint8_t fenster_bits_[(FENSTER + 7) / 8] = {0};
   int fenster_n_ = 0, fenster_pos_ = 0, fenster_fehler_ = 0;
 };
 
-inline void Leser::tick(uint32_t jetzt) {
+inline bool Leser::tick(uint32_t jetzt) {
+  bool neu = false;
   if (start_offen_) {
     start_offen_ = false;
     phase_start_ = jetzt;
@@ -643,7 +728,9 @@ inline void Leser::tick(uint32_t jetzt) {
     uart_neu = true;
   }
   // D0 sendet selbst: Telegramm ohne "!" nach Pause abschließen
-  if (aktiv_ == D0_PUSH && im_telegramm_ && jetzt - letztes_byte_ > 1500) d0_ende_(jetzt);
+  if (aktiv_ == D0_PUSH && im_telegramm_ && jetzt - letztes_byte_ > 1500) neu = d0_schluss_(jetzt);
+  // Prüfsumme erwartet, aber nicht gekommen
+  if (bcc_aktiv_ && bcc_ende_ && jetzt - letztes_byte_ > 1500) d0_verwerfen_(jetzt, F_BCC);
   // D0 Anfrage
   if (aktiv_ == D0_300 || aktiv_ == D0_SCHNELL) {
     if (d0_zustand_ == D0_RUHE && (int32_t) (jetzt - naechste_abfrage_) >= 0 && jetzt - letztes_byte_ > 1000) {
@@ -673,6 +760,7 @@ inline void Leser::tick(uint32_t jetzt) {
       setze_aktiv_(AUTO_FOLGE[auto_idx_], jetzt);
     }
   }
+  return neu;
 }
 
 // Eine gemeinsame Instanz für alle Lambdas der YAML

@@ -171,20 +171,28 @@ interval:
             ESP_LOGI("lesekopf", "Test fertig: %s", id(lt_ergebnis).c_str());
             return;
           }
+          // Werte eines gültigen Telegramms an die Sensoren geben. Momentanwerte (Leistung, Spannung,
+          // Frequenz), die 10 s lang in keinem Telegramm mehr vorkamen, werden ungültig (NAN) – sonst
+          // bliebe z. B. die Leistung stehen, obwohl nur noch Zählerstände kommen. Zählerstände bleiben.
+          static uint32_t zuletzt[zu::FELDER] = {};
+          sensor::Sensor *s[zu::FELDER] = {id(bezug_gesamt), id(einsp_gesamt), id(leistung_gesamt),
+              id(p_l1), id(p_l2), id(p_l3), id(u_l1), id(u_l2), id(u_l3), id(netz_f)};
+          auto veroeffentlichen = [&]() {
+            const auto &w = L.werte();
+            const uint32_t jetzt = millis();
+            for (int f = 0; f < zu::FELDER; f++)
+              if (w.da[f]) { s[f]->publish_state((float) w.v[f]); zuletzt[f] = jetzt ? jetzt : 1; }
+            id(zaehler_last_ms) = jetzt;
+          };
           while ((n = u->available()) > 0) {
             if (n > sizeof(buf)) n = sizeof(buf);
             if (!u->read_array(buf, n)) break;
-            for (size_t i = 0; i < n; i++) {
-              if (!L.byte(buf[i], millis())) continue;
-              const auto &w = L.werte();
-              sensor::Sensor *s[zu::FELDER] = {id(bezug_gesamt), id(einsp_gesamt), id(leistung_gesamt),
-                  id(p_l1), id(p_l2), id(p_l3), id(u_l1), id(u_l2), id(u_l3), id(netz_f)};
-              for (int f = 0; f < zu::FELDER; f++)
-                if (w.da[f]) s[f]->publish_state((float) w.v[f]);
-              id(zaehler_last_ms) = millis();
-            }
+            for (size_t i = 0; i < n; i++)
+              if (L.byte(buf[i], millis())) veroeffentlichen();
           }
-          L.tick(millis());
+          if (L.tick(millis())) veroeffentlichen();     // D0-Telegramm ohne "!" nach Sendepause
+          for (int f = zu::LEISTUNG; f < zu::FELDER; f++)
+            if (zuletzt[f] != 0 && millis() - zuletzt[f] > 10000) { zuletzt[f] = 0; s[f]->publish_state(NAN); }
           // verworfene Telegramme mit Grund ins Log
           static uint32_t fehler_alt = 0;
           if (L.fehler != fehler_alt) {

@@ -20,6 +20,14 @@
 - PV-Abfrage bei nicht erreichbarer Quelle entschärft: Verbindungsversuch höchstens 1 s, danach seltener
   (ab 3 Fehlern jede Minute, ab 5 alle 2 min, ab 7 alle 5 min); im Log nur noch eine Meldung beim Ausfall und eine bei
   der Rückkehr; Kachel zeigt „nicht erreichbar · Adresse prüfen“, Einstellungen die Adresse und den nächsten Versuch.
+- **Auslesung abgesichert** (nach einer Durchsicht von außen):
+  - D0-Zähler, die ihr Telegramm ohne abschließendes „!“ senden, liefern jetzt Werte (wurden bisher erkannt,
+    aber nie an die Sensoren gegeben).
+  - D0-Abfragebetrieb: Prüfsumme (BCC) wird geprüft; falsch oder fehlend = Telegramm verworfen.
+  - SML: Wert nur mit passender Einheit und im plausiblen Bereich; Telegramme nur mit unbekannten Codes
+    zählen nicht mehr als Erfolg; Escape-Folgen und mehrbytige Längenfelder; Verschachtelungstiefe begrenzt.
+  - Leistung, Phasenleistung, Spannung und Frequenz werden nach 10 s ohne neuen Wert ungültig.
+  - PV: fehlt der Leistungswert in der Antwort, ist er „unbekannt“ statt 0 W; Fehlerzähler läuft nicht mehr über.
 - **Diagnose** (Einstellungen → Diagnose): Kennzahlen (Laufzeit, Neustarts, Netz-Abbrüche, längste Zählerlücke),
   letzter Neustart mit Grund, Speicher und Loop-Zeit mit Verlauf, **Ereignisprotokoll** der letzten 20 Ereignisse
   (bleibt über Neustarts erhalten) und **Diagnosebericht** zum Herunterladen (ohne Passwörter, WLAN-Namen, Adressen).
