@@ -1,10 +1,50 @@
 #include "testgeraet.h"
+#ifdef USE_ESP32
+#include <esp_attr.h>
+#include <esp_system.h>
+#include <esp_task_wdt.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+#endif
 
 namespace esphome::testgeraet {
 
 static const char *const TAG = "testgeraet";
 
+#ifdef USE_ESP32
+// Spur im RTC-Speicher (ohne Initialisierung, übersteht einen Neustart, nicht aber Stromlosigkeit):
+// welcher Testplan gerade lief und – falls der Watchdog zuschlug – welche Prozesse auf den Kernen liefen
+struct Spur {
+  uint32_t magic;
+  int16_t plan, schritt;
+  uint32_t wdt;
+  char kern[2][16];
+};
+static const uint32_t SPUR_MAGIC = 0x54475350, WDT_MAGIC = 0x57445431;
+static RTC_NOINIT_ATTR Spur spur;
+
+static const char *grund_text(esp_reset_reason_t r) {
+  switch (r) {
+    case ESP_RST_POWERON: return "Strom eingeschaltet";
+    case ESP_RST_EXT: return "Reset-Pin";
+    case ESP_RST_SW: return "Software (Neustart, Update)";
+    case ESP_RST_PANIC: return "Absturz (Panic)";
+    case ESP_RST_INT_WDT: return "Watchdog (Interrupt)";
+    case ESP_RST_TASK_WDT: return "Watchdog (Task)";
+    case ESP_RST_WDT: return "Watchdog (sonstiger)";
+    case ESP_RST_DEEPSLEEP: return "Tiefschlaf";
+    case ESP_RST_BROWNOUT: return "Unterspannung (Brownout) – Stromversorgung prüfen";
+    case ESP_RST_SDIO: return "SDIO";
+    case ESP_RST_USB: return "USB-Reset";
+    case ESP_RST_JTAG: return "JTAG";
+    case ESP_RST_PWR_GLITCH: return "Spannungseinbruch – Stromversorgung prüfen";
+    default: return "unbekannt";
+  }
+}
+#endif
+
 void Testgeraet::setup() {
+  spur_pruefen_();
   if (strom_pin_ != nullptr) {
     strom_pin_->setup();
     strom(true);                     // Prüfling nach dem Start immer mit Strom versorgen
@@ -219,6 +259,41 @@ static const int PLAN_ANZAHL = sizeof(PLAENE) / sizeof(PLAENE[0]);
 #define TG_PLAN_TEILER 1   // nur für Tests: Pläne im Zeitraffer (z. B. -DTG_PLAN_TEILER=60)
 #endif
 
+void Testgeraet::spur_pruefen_() {
+#ifdef USE_ESP32
+  const esp_reset_reason_t r = esp_reset_reason();
+  start_grund_ = grund_text(r);
+  std::string wdt;
+  if (r == ESP_RST_TASK_WDT && spur.wdt == WDT_MAGIC) {
+    spur.kern[0][15] = spur.kern[1][15] = 0;
+    wdt = std::string(" · Watchdog: K0 ") + spur.kern[0] + ", K1 " + spur.kern[1];
+    start_grund_ += wdt;
+  }
+  spur.wdt = 0;
+  if (r != ESP_RST_POWERON && spur.magic == SPUR_MAGIC && spur.plan >= 0 && spur.plan < PLAN_ANZAHL &&
+      spur.schritt >= 0 && spur.schritt < PLAENE[spur.plan].n) {
+    char b[200];
+    snprintf(b, sizeof(b), "NICHT BESTANDEN: Testplan „%s“ in Schritt %d „%s“ abgebrochen – Testgerät neu gestartet (Grund: %s)",
+             PLAENE[spur.plan].name, spur.schritt + 1, PLAENE[spur.plan].s[spur.schritt].name, start_grund_.c_str());
+    plan_ergebnis_ = b;
+    plan_bestanden_ = false;
+    ESP_LOGW(TAG, "%s", b);
+  }
+  spur.magic = 0;
+  ESP_LOGI(TAG, "Start-Grund: %s", start_grund_.c_str());
+#else
+  start_grund_ = "Start";
+#endif
+}
+
+void Testgeraet::spur_setzen_(bool aktiv) {
+#ifdef USE_ESP32
+  if (aktiv && plan_ >= 0) { spur.plan = (int16_t) plan_; spur.schritt = (int16_t) plan_schritt_nr_; spur.magic = SPUR_MAGIC; }
+  else spur.magic = 0;
+#endif
+}
+
+
 void Testgeraet::plan_start(int nr) {
   if (nr < 0 || nr >= PLAN_ANZAHL) return;
   plan_ = nr;
@@ -238,14 +313,16 @@ void Testgeraet::plan_stop(const char *grund) {
   p_.phase = 0;
   if (plan_ergebnis_.empty()) plan_ergebnis_ = grund;
   plan_ = -1;
+  spur_setzen_(false);
 }
 
 void Testgeraet::plan_schritt_(int i) {
   const Plan &pl = PLAENE[plan_];
-  if (i >= pl.n) { plan_auswerten_(); plan_ = -1; p_.phase = 0; p_.last_an = false; return; }
+  if (i >= pl.n) { plan_auswerten_(); plan_ = -1; p_.phase = 0; p_.last_an = false; spur_setzen_(false); return; }
   const Schritt &s = pl.s[i];
   plan_schritt_nr_ = i;
   p_.phase = i + 1;
+  spur_setzen_(true);
   const uint32_t t = p_.sekunden();
   if (s.rolle == 1) plan_ref_von_ = t + 20 / TG_PLAN_TEILER;           // die ersten 20 s nicht werten (Einschwingen)
   if (i > 0 && pl.s[i - 1].rolle == 1) plan_ref_bis_ = t;
@@ -365,8 +442,28 @@ std::string Testgeraet::status_json() {
            plan_ >= 0 ? (int) ((int32_t) (plan_schritt_ende_ - jetzt) / 1000) : 0, plan_bestanden_);
   o += b;
   js_esc(o, plan_ergebnis_);
+  snprintf(b, sizeof(b), "\"},\"tg\":{\"lz\":%u,\"grund\":\"", (unsigned) (millis() / 1000));
+  o += b;
+  js_esc(o, start_grund_);
   o += "\"}}";
   return o;
 }
 
 }  // namespace esphome::testgeraet
+
+#ifdef USE_ESP32
+// Vom ESP-IDF im Watchdog-Interrupt aufgerufen, kurz vor dem Neustart: Prozesse auf den Kernen merken
+extern "C" void esp_task_wdt_isr_user_handler(void) {
+  using esphome::testgeraet::spur;
+  for (int k = 0; k < 2; k++) {
+    spur.kern[k][0] = '-'; spur.kern[k][1] = 0;
+    if (k >= CONFIG_FREERTOS_NUMBER_OF_CORES) continue;
+    TaskHandle_t t = xTaskGetCurrentTaskHandleForCore(k);
+    const char *n = t ? pcTaskGetName(t) : nullptr;
+    int i = 0;
+    if (n) for (; n[i] && i < 15; i++) spur.kern[k][i] = n[i];
+    spur.kern[k][i] = 0;
+  }
+  spur.wdt = esphome::testgeraet::WDT_MAGIC;
+}
+#endif

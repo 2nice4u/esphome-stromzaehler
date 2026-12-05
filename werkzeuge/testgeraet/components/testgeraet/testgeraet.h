@@ -79,6 +79,9 @@ class Testgeraet : public Component, public uart::UARTDevice {
   uint32_t plan_gut_start_{0};
   std::string plan_ergebnis_;
   bool plan_bestanden_{false};
+  std::string start_grund_;      // warum das Testgerät zuletzt (neu) gestartet ist
+  void spur_setzen_(bool aktiv);  // laufenden Plan im RTC-Speicher vermerken (übersteht einen Neustart)
+  void spur_pruefen_();          // nach dem Start: Plan durch Neustart abgebrochen?
 
   GPIOPin *strom_pin_{nullptr};
   uint16_t dtu_port_{8080};

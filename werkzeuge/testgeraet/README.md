@@ -55,3 +55,10 @@ g++ -std=c++17 -I../components/testgeraet test_dtu.cpp -o /tmp/td -lpthread && /
 g++ -std=c++17 -I../components/testgeraet test_pruefling.cpp -o /tmp/tp -lpthread && /tmp/tp 192.168.1.50 admin geheim
 ```
 `test_sim.cpp` schickt jedes erzeugte Telegramm durch den echten Leser von esphome-stromzaehler.
+
+## Neustarts des Testgeräts
+
+Im Webinterface steht unter „Testgerät“, wie lange der S3 läuft und warum er zuletzt gestartet ist (z. B. Absturz,
+Watchdog mit den Prozessen auf beiden Kernen, Unterspannung). Bricht ein Testplan durch einen Neustart des S3 ab,
+steht danach „NICHT BESTANDEN: Testplan … abgebrochen – Testgerät neu gestartet (Grund: …)“. Bei „Unterspannung“
+die Stromversorgung prüfen (kräftigeres Netzteil, Prüfling nicht über den 5V-Pin des S3 versorgen).

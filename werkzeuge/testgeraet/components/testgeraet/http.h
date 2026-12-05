@@ -11,6 +11,7 @@
 #include <unistd.h>
 #include <cstdint>
 #include <cstdio>
+#include <cctype>
 #include <cstring>
 #include <string>
 
@@ -161,6 +162,27 @@ inline Antwort anfrage1_(const Ziel &z, const std::string &methode, const std::s
   char buf[512];
   std::string kopf;
   bool kopf_fertig = false;
+  // Ende der Antwort erkennen, statt zu warten, bis der Server die Verbindung schließt (der ESPHome-Webserver
+  // hält sie trotz "Connection: close" noch ~5 s offen): Content-Length oder Endstück bei chunked
+  long laenge = -1;              // -1 = unbekannt (bis zum Schließen lesen)
+  bool chunked = false;
+  size_t inhalt_n = 0;           // empfangene Bytes nach dem Kopf (auch über max_body hinaus gezählt)
+  std::string ende5;             // letzte 5 Bytes (für "0\r\n\r\n")
+  auto kopfwert = [&](const char *name) -> std::string {
+    std::string k = kopf.substr(0, kopf.find("\r\n\r\n") + 2), n = std::string("\r\n") + name + ":";
+    for (auto &c : k) c = (char) tolower((unsigned char) c);
+    size_t i = k.find(n);
+    if (i == std::string::npos) return "";
+    i += n.size();
+    size_t e = k.find("\r\n", i);
+    std::string v = k.substr(i, e - i);
+    while (!v.empty() && v[0] == ' ') v.erase(0, 1);
+    return v;
+  };
+  auto merk_ende = [&](const char *d, size_t n) {
+    ende5.append(d, n);
+    if (ende5.size() > 5) ende5.erase(0, ende5.size() - 5);
+  };
   for (;;) {
     if (o.abbruch_ms && jetzt_ms() - t0 > o.abbruch_ms) break;
     if (jetzt_ms() - t0 > o.timeout_ms + 2000) break;
@@ -179,9 +201,21 @@ inline Antwort anfrage1_(const Ziel &z, const std::string &methode, const std::s
         if (w == std::string::npos) w = kopf.find("www-authenticate:");
         if (w != std::string::npos) a.auth = kopf.substr(w, kopf.find("\r\n", w) - w);
         a.body = kopf.substr(e + 4, o.max_body);
+        inhalt_n = kopf.size() - (e + 4);
+        merk_ende(kopf.data() + e + 4, inhalt_n);
+        const std::string cl = kopfwert("content-length");
+        if (!cl.empty()) laenge = atol(cl.c_str());
+        chunked = kopfwert("transfer-encoding").find("chunked") != std::string::npos;
+        if (methode == "HEAD" || a.code == 204 || a.code == 304) laenge = 0;
       }
-    } else if (a.body.size() < o.max_body) {
-      a.body.append(buf, std::min((size_t) n, o.max_body - a.body.size()));
+    } else {
+      if (a.body.size() < o.max_body) a.body.append(buf, std::min((size_t) n, o.max_body - a.body.size()));
+      inhalt_n += n;
+      merk_ende(buf, n);
+    }
+    if (kopf_fertig) {
+      if (laenge >= 0 && (long) inhalt_n >= laenge) break;              // vollständig
+      if (chunked && ende5 == "0\r\n\r\n") break;                      // letztes Stück angekommen
     }
     if (o.bytes_pro_s) usleep(100000);
   }

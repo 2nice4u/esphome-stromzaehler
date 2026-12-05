@@ -64,6 +64,7 @@ input.t{width:190px;text-align:left}a{color:var(--bl)}`;
    <div class="row"><span class="lb">läuft</span><span id="pl_st">–</span></div>
    <div class="bar"><i id="pl_bar" style="width:0"></i></div>
    <div class="erg" id="pl_erg" hidden></div>
+   <div class="row"><span class="lb">Testgerät</span><span id="tg_info">–</span></div>
    <div class="hint">Ein Plan stellt Zähler-Sim, OpenDTU-Sim, Belastung und Stromzyklen selbst ein und bewertet am Ende: keine Neustarts, Speicher erholt, Hauptschleife nie über 3 s, Telegramme am Prüfling passend zu den gesendeten. Messwerte: <a id="pl_csv" href="#">Protokoll als CSV</a> (<span id="pl_n">0</span> Messungen) · <a href="#" data-press="protokoll_leeren">leeren</a></div>
   </div>
   <div class="card" style="--acc:var(--rd)">
@@ -172,6 +173,10 @@ input.t{width:190px;text-align:left}a{color:var(--bl)}`;
     $('pl_erg').hidden = !pl.erg; setText('pl_erg', pl.erg || '');
     $('pl_erg').className = 'erg ' + (pl.erg ? (pl.ok ? 'ok' : 'nok') : '');
     setText('pl_n', fmt(p.log));
+    const tg = st.tg || {};
+    setText('tg_info', tg.grund ? 'läuft seit ' + dauer(tg.lz) + ' · letzter Start: ' + tg.grund : '–');
+    const tgFehler = /Absturz|Watchdog|Unterspannung|Spannungseinbruch/.test(tg.grund || '');
+    $('tg_info').style.color = tgFehler ? 'var(--rd)' : '';
     const csv = 'http://' + location.hostname + ':' + (d.port || 8080) + '/protokoll.csv';
     if ($('pl_csv').getAttribute('href') !== csv) $('pl_csv').setAttribute('href', csv);
   }
