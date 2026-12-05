@@ -90,11 +90,22 @@ void Testgeraet::protokoll(int p) {
   naechste_ = 0;
 }
 
-void Testgeraet::senden_(const uint8_t *d, size_t n) {
+bool Testgeraet::senden_(const uint8_t *d, size_t n) {
+  // Nur senden, wenn das ganze Telegramm in den Sendepuffer passt – sonst würde uart_write_bytes warten, bis Platz
+  // frei ist, und die Hauptschleife bis in den Watchdog blockieren (9600 Baud schaffen nur ~900 Byte/s)
+  const size_t frei = this->parent_->available_for_write();
+  if (frei < n) {
+    ausgelassen_++;
+    ESP_LOGW(TAG, "Sendepuffer voll (%u von %u Byte frei) – Telegramm ausgelassen (bisher %u)", (unsigned) frei,
+             (unsigned) n, (unsigned) ausgelassen_);
+    sende_bis_ = millis() + 200;   // kurz warten, dann neuer Versuch
+    return false;
+  }
   write_array(d, n);
   bytes_ += n;
   // Sendedauer: 10 bzw. 11 Bit pro Zeichen (7E1/8N1 + Start/Stopp), dazu kurze Pause
   sende_bis_ = millis() + (uint32_t) ((uint64_t) n * 11000 / baud_) + 30;
+  return true;
 }
 
 int Testgeraet::waehle_modus_() {
@@ -119,13 +130,15 @@ void Testgeraet::loop() {
   if ((int32_t) (jetzt - naechste_) < 0 || (int32_t) (jetzt - sende_bis_) < 0) return;
   const int m = waehle_modus_();
   letzter_modus_ = m;
+  bool ok;
   if (prot_ == P_SML) {
     tsim::Bytes b = tsim::sml_telegramm(m, w_, rng_);
-    senden_(b.data(), b.size());
+    ok = senden_(b.data(), b.size());
   } else {
     std::string s = tsim::d0_push(m, w_, rng_);
-    senden_((const uint8_t *) s.data(), s.size());
+    ok = senden_((const uint8_t *) s.data(), s.size());
   }
+  if (!ok) return;                       // nicht gezählt, nächster Versuch nach kurzer Pause
   gesendet_[tsim::erwartung(m)]++;
   tele_++;
   naechste_ = jetzt + takt_ms_;
@@ -174,7 +187,7 @@ void Testgeraet::d0_abfrage_loop_(uint32_t jetzt) {
         const int m = waehle_modus_();
         letzter_modus_ = m;
         std::string s = tsim::d0_datenblock(m, w_, rng_);
-        senden_((const uint8_t *) s.data(), s.size());
+        if (!senden_((const uint8_t *) s.data(), s.size())) { a_zust_ = A_ZURUECK; break; }
         gesendet_[m == tsim::M_GUT ? 0 : (m == tsim::M_CRC || m == tsim::M_OHNE_ENDE) ? 1 : 2]++;
         tele_++;
         a_zust_ = A_ZURUECK;
@@ -409,11 +422,11 @@ std::string Testgeraet::status_json() {
   o.reserve(1400);
   snprintf(b, sizeof(b),
            "{\"z\":{\"an\":%d,\"prot\":\"%s\",\"modus\":%d,\"letzt\":\"%s\",\"takt\":%u,\"baud\":%u,\"p\":%.0f,"
-           "\"bez\":%.3f,\"ein\":%.3f,\"gut\":%u,\"feh\":%u,\"still\":%u,\"tele\":%u,\"bytes\":%u,\"abfr\":%u,\"az\":\"%s\"},"
+           "\"bez\":%.3f,\"ein\":%.3f,\"gut\":%u,\"feh\":%u,\"still\":%u,\"tele\":%u,\"bytes\":%u,\"ausgel\":%u,\"abfr\":%u,\"az\":\"%s\"},"
            "\"d\":{\"an\":%d,\"modus\":\"%s\",\"letzt\":\"%s\",\"anfr\":%u,\"w\":%d,\"port\":%u},"
            "\"s\":{\"an\":%d,\"soll\":%u,\"ist\":%u,\"rest\":%d,\"pin\":%d,\"ok\":%u,\"feh\":%u,\"boot\":%u,\"bootmax\":%u,\"msg\":\"",
            z_an_, PROT[prot_], modus_, letzter_modus_ >= 0 ? tsim::modus_name(letzter_modus_) : "", (unsigned) takt_ms_, (unsigned) baud_, w_.p,
-           w_.bezug_wh / 1000, w_.einsp_wh / 1000, (unsigned) gesendet_[0], (unsigned) gesendet_[1], (unsigned) gesendet_[2], (unsigned) tele_, (unsigned) bytes_, (unsigned) a_anfragen_,
+           w_.bezug_wh / 1000, w_.einsp_wh / 1000, (unsigned) gesendet_[0], (unsigned) gesendet_[1], (unsigned) gesendet_[2], (unsigned) tele_, (unsigned) bytes_, (unsigned) ausgelassen_, (unsigned) a_anfragen_,
            AZ[a_zust_], (bool) dtu_.an, tsim::dtu_name(dtu_.modus), dtu_.letzter >= 0 ? tsim::dtu_name(dtu_.letzter) : "",
            (unsigned) dtu_.anfragen, (int) dtu_.leistung_w, (unsigned) dtu_port_, strom_an_, (unsigned) zyk_soll_, (unsigned) zyk_ist_,
            zyk_soll_ ? (int) ((int32_t) (zyk_naechste_ - jetzt) / 1000) : 0, strom_pin_ != nullptr, (unsigned) p_.zyk_ok,

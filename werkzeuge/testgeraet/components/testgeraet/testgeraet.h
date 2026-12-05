@@ -34,7 +34,7 @@ class Testgeraet : public Component, public uart::UARTDevice {
   void takt(uint32_t ms) { takt_ms_ = ms < 20 ? 20 : ms; }
   void basis(float w) { basis_w_ = w; }
   void profil(int p) { profil_ = p; }
-  void zaehler_null() { for (auto &x : gesendet_) x = 0; tele_ = 0; bytes_ = 0; }
+  void zaehler_null() { for (auto &x : gesendet_) x = 0; tele_ = 0; bytes_ = 0; ausgelassen_ = 0; }
   uint32_t gesendet(int e) const { return gesendet_[e]; }   // 0 gültig, 1 Fehler, 2 still/kein Telegramm
   uint32_t telegramme() const { return tele_; }
 
@@ -65,7 +65,7 @@ class Testgeraet : public Component, public uart::UARTDevice {
 
  protected:
   void konfig_(uint32_t baud, uint8_t bits, bool gerade);
-  void senden_(const uint8_t *d, size_t n);
+  bool senden_(const uint8_t *d, size_t n);   // false: Sendepuffer voll, nichts gesendet (blockiert nie)
   void d0_abfrage_loop_(uint32_t jetzt);
   int waehle_modus_();
   void zyklus_loop_(uint32_t jetzt);
@@ -92,7 +92,7 @@ class Testgeraet : public Component, public uart::UARTDevice {
   uint32_t takt_ms_{1000};
   float basis_w_{800};
   uint32_t naechste_{0}, zuletzt_ms_{0}, sende_bis_{0};
-  uint32_t gesendet_[3]{0, 0, 0}, tele_{0}, bytes_{0};
+  uint32_t gesendet_[3]{0, 0, 0}, tele_{0}, bytes_{0}, ausgelassen_{0};
   int letzter_modus_{-1};
   tsim::Werte w_;
   std::mt19937 rng_{4711};

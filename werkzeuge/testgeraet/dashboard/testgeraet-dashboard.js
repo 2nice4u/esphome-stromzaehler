@@ -150,7 +150,7 @@ input.t{width:190px;text-align:left}a{color:var(--bl)}`;
     const z = st.z || {}, d = st.d || {}, s = st.s || {};
     setText('z_p', fmt(z.p)); setText('z_gut', fmt(z.gut)); setText('z_feh', fmt(z.feh));
     setText('z_st', z.bez != null ? fmt(z.bez, 3) + ' / ' + fmt(z.ein, 3) + ' kWh' : '–');
-    setText('z_l', z.letzt ? z.letzt + ' · ' + fmt(z.tele) + ' Telegramme · ' + fmt((z.bytes || 0) / 1024, 1) + ' kB' : '–');
+    setText('z_l', z.letzt ? z.letzt + ' · ' + fmt(z.tele) + ' Telegramme · ' + fmt((z.bytes || 0) / 1024, 1) + ' kB' + (z.ausgel ? ' · ' + fmt(z.ausgel) + ' ausgelassen (Sendepuffer voll)' : '') : '–');
     $('z_abfr_r').hidden = z.prot !== 'd0_abfrage';
     setText('z_abfr', fmt(z.abfr) + ' · ' + (z.az || ''));
     setText('z_info', z.baud ? z.baud + ' Baud' + (z.still ? ' · ' + z.still + ' ohne Wirkung (abgeschnitten/Zufall)' : '') : '');
