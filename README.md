@@ -559,7 +559,9 @@ Im Dashboard unter **Einstellungen → Diagnose** – hilft, wenn der ESP zickt,
   der Seite. Sinkt „Speicher frei“ über Stunden stetig, ist es ein Speicherleck; Loop-Spitzen zeigen Hänger.
 - **Ereignisse:** die letzten 20 mit Uhrzeit, bleiben über Neustarts erhalten – Neustart mit Grund, Netzwerk und
   Home Assistant/MQTT getrennt/verbunden, Zähler ohne Daten, PV-Quelle nicht erreichbar, Hänger ab 1,5 s,
-  Speicher knapp, Firmware-Update, geänderter Lesekopf-Typ, WLAN-Wechsel, Web-Zugang.
+  Speicher knapp, Firmware-Update, geänderter Lesekopf-Typ, WLAN-Wechsel, Web-Zugang. Nach einem Watchdog-Neustart
+  zusätzlich die **Watchdog-Spur**: welcher Prozess auf den Kernen lief (`loopTask` = Hauptschleife hing,
+  `IDLE0`/`IDLE1` = ein Kern war dauerhaft belegt, z. B. vom Netzwerk) und welcher Programmteil zuletzt dran war.
 - **Diagnosebericht ↓** speichert alle Werte und Ereignisse als Datei – ohne Passwörter, WLAN-Namen, IP-Adressen,
   Standort und Zählernummer. Bei einem Problem einfach an die Meldung auf GitHub hängen.
 
@@ -581,7 +583,7 @@ Die Auslesung selbst ist zusätzlich ohne ESP getestet: `cd tests && python3 sml
 
 - [ ] LAN-Kabel bzw. WLAN 10 s und 5 min trennen (Ereignisprotokoll: „Netzwerk getrennt/verbunden“, Netz-Abbrüche +1)
 - [ ] Router/DHCP neu starten, Home Assistant neu starten, MQTT-Broker neu starten
-- [ ] OpenDTU ausschalten bzw. `opendtu-sim.py` laufen lassen (PV-Kachel „nicht erreichbar“, Loop-Zeit ≤ ~1 s)
+- [ ] OpenDTU ausschalten bzw. `opendtu-sim.py` laufen lassen (PV-Kachel „nicht erreichbar“, Loop-Zeit bleibt normal)
 - [ ] Lesekopf abziehen und wieder aufsetzen (Leistung „–“ nach 10 s, Protokoll „seit 30 s keine Daten“ / „wieder da“)
 - [ ] Strom aus und wieder an (Einstellungen, Zählerstände, Tageswerte, PV-Gesamtertrag bleiben; „Neustart: Strom eingeschaltet“)
 - [ ] Mitternacht abwarten (Tageswerte springen auf 0, „gestern“ stimmt), bei Gelegenheit Zeitumstellung

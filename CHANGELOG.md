@@ -19,7 +19,11 @@
   Der gewählte Lesekopf steht als blaues Schildchen in der Kopfzeile neben der Version (bei „Standard“ ausgeblendet).
 - **Eingabe- und Auswahlfelder** unter Einstellungen deutlich besser erkennbar: hell mit kräftigem grauem Rahmen,
   dunkel mit Rahmen in der Farbe des jeweiligen Bereichs; Hervorhebung beim Überfahren und ein Ring beim Bearbeiten.
-- PV-Abfrage bei nicht erreichbarer Quelle entschärft: Verbindungsversuch höchstens 1 s, danach seltener
+- **PV-Abfrage im Hintergrund:** Die Abfrage der OpenDTU läuft in einem eigenen Prozess, die Hauptschleife wartet
+  nie mehr darauf (vorher hielt jede langsame oder ausbleibende Antwort sie bis zu 1 s an). Zeit für die Antwort jetzt 3 s.
+- **Watchdog-Spur:** Startet der Watchdog den ESP neu, steht danach im Ereignisprotokoll, welcher Prozess auf den
+  Kernen lief (z. B. Hauptschleife oder Netzwerk) und welcher Programmteil zuletzt dran war.
+- PV-Abfrage bei nicht erreichbarer Quelle entschärft: danach seltener
   (ab 3 Fehlern jede Minute, ab 5 alle 2 min, ab 7 alle 5 min); im Log nur noch eine Meldung beim Ausfall und eine bei
   der Rückkehr; Kachel zeigt „nicht erreichbar · Adresse prüfen“, Einstellungen die Adresse und den nächsten Versuch.
 - **Testwerkzeuge** in `werkzeuge/`: Belastungstest mit Referenz-, Last- und Erholungsphase, Profilen, CSV und

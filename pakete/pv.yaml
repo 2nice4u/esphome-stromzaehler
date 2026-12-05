@@ -25,6 +25,8 @@ esphome:
             esp_log_level_set("transport_base", ESP_LOG_NONE);
             esp_log_level_set("HTTP_CLIENT", ESP_LOG_NONE);
 
+# Die PV-Abfrage nutzt esp_http_client direkt in einem eigenen Prozess (pv.h); http_request bleibt eingebunden,
+# damit ESPHome die HTTP-Bibliothek mitbaut (und für das Firmware-Update in github-update.yaml).
 http_request:
   id: http_client
   buffer_size_rx: 6144           # wie in github-update.yaml (beide Pakete teilen sich den Client)
@@ -71,91 +73,87 @@ globals:
     initial_value: "false"
 
 script:
-  - id: pv_abfragen
-    mode: single
+  # Ergebnis der Hintergrund-Abfrage auswerten (läuft in der Hauptschleife, siehe pv::Hintergrund in pv.h)
+  - id: pv_auswerten
+    mode: queued
+    parameters:
+      status: int
+      body: string
+      fehler: string
     then:
       - lambda: |-
-          id(pv_laeuft) = true;
-          id(pv_frage_ms) = millis();
-      - http_request.get:
-          url: !lambda |-
-            return pv::basis_url(id(pv_adresse).state, id(pv_benutzer).state, id(pv_passwort).state) + "/api/livedata/status";
-          capture_response: true
-          max_response_buffer_size: 8kB
-          timeout: 1s                # kurz halten: solange verbindet, wartet die Hauptschleife (OpenDTU antwortet in < 0,3 s)
-          on_response:
-            then:
-              - lambda: |-
-                  id(pv_laeuft) = false;
-                  if (response->status_code == 401) {
-                    id(pv_st) = "fehler"; id(pv_msg) = "Anmeldung nötig – Benutzer/Passwort prüfen";
-                    if (id(pv_fehler_n) < 255) id(pv_fehler_n)++;
-                    return;
-                  }
-                  if (response->status_code != 200) {
-                    char b[32]; snprintf(b, sizeof(b), "Antwort HTTP %d", response->status_code);
-                    id(pv_st) = "fehler"; id(pv_msg) = b;
-                    if (id(pv_fehler_n) < 255) id(pv_fehler_n)++;
-                    return;
-                  }
-                  pv::Ergebnis e = pv::opendtu(body);
-                  if (!e.ok) {
-                    id(pv_st) = "fehler"; id(pv_msg) = e.fehler;
-                    if (id(pv_fehler_n) < 255) id(pv_fehler_n)++;
-                    return;
-                  }
-                  id(pv_fehler_n) = 0;
-                  id(pv_ok_ms) = millis();
-                  char b[128];
-                  if (e.erreichbar == 0) {
-                    id(pv_w) = 0;
-                    id(pv_st) = "schlaeft";
-                    snprintf(b, sizeof(b), "%d Wechselrichter · schläft", e.wr);
-                  } else {
-                    // fehlt der Leistungswert in der Antwort, ist er unbekannt – nicht 0 W
-                    // unplausible Werte (negativ, über 100 kW) verwerfen statt anzeigen und weiterrechnen
-                    const bool unplausibel = !std::isnan(e.leistung) && (e.leistung < -100 || e.leistung > 100000);
-                    id(pv_w) = unplausibel ? NAN : e.leistung;
-                    id(pv_st) = "ok";
-                    if (unplausibel)
-                      snprintf(b, sizeof(b), "%d von %d Wechselrichter erreichbar · unplausibler Wert %.0f W verworfen", e.erreichbar, e.wr, e.leistung);
-                    else if (std::isnan(e.leistung))
-                      snprintf(b, sizeof(b), "%d von %d Wechselrichter erreichbar · Leistung fehlt in der Antwort", e.erreichbar, e.wr);
-                    else
-                      snprintf(b, sizeof(b), "%d von %d Wechselrichter erreichbar", e.erreichbar, e.wr);
-                    // Gesamtertrag nur übernehmen, wenn plausibel (nie 0, nie rückwärts)
-                    if (!std::isnan(e.gesamt) && e.gesamt > 0 &&
-                        (std::isnan(id(pv_tot)) || e.gesamt >= id(pv_tot) - 0.001f))
-                      id(pv_tot) = e.gesamt;
-                  }
-                  id(pv_msg) = e.namen.empty() ? std::string(b) : e.namen + " · " + b;
-                  // Tageswechsel für "PV heute"
-                  auto jetzt = id(sntp_time).now();
-                  if (jetzt.is_valid() && !std::isnan(id(pv_tot))) {
-                    uint32_t tag = zs_tag(jetzt);
-                    if (tag != id(pv_tag) || std::isnan(id(pv_d0))) { id(pv_tag) = tag; id(pv_d0) = id(pv_tot); }
-                  }
-              - component.update: pv_leistung
-              - component.update: haus_leistung
-          on_error:
-            then:
-              - lambda: |-
-                  id(pv_laeuft) = false;
-                  if (id(pv_fehler_n) < 255) id(pv_fehler_n)++;
-                  const uint8_t n = id(pv_fehler_n);
-                  id(pv_st) = "fehler";
-                  // Klartext mit Adresse und dem Abstand bis zum nächsten Versuch (siehe pv::pause_ms)
-                  const uint32_t p = pv::pause_ms(n, 0);
-                  char b[128];
-                  if (p) snprintf(b, sizeof(b), "nicht erreichbar unter %s – Adresse prüfen · nächster Versuch in %u min",
-                                  id(pv_adresse).state.c_str(), (unsigned) (p / 60000));
-                  else snprintf(b, sizeof(b), "nicht erreichbar unter %s – Adresse prüfen", id(pv_adresse).state.c_str());
-                  id(pv_msg) = b;
-                  if (id(pv_ok_ms) == 0 || millis() - id(pv_ok_ms) > 60000) id(pv_w) = NAN;
+          id(pv_laeuft) = false;
+          if (status == 0) {
+            // keine Antwort
+            if (id(pv_fehler_n) < 255) id(pv_fehler_n)++;
+            const uint8_t n = id(pv_fehler_n);
+            id(pv_st) = "fehler";
+            // Klartext mit Adresse und dem Abstand bis zum nächsten Versuch (siehe pv::pause_ms)
+            const uint32_t p = pv::pause_ms(n, 0);
+            const bool weg = fehler == "keine Verbindung" || fehler == "keine Antwort";
+            char b[160];
+            if (!weg) snprintf(b, sizeof(b), "Fehler bei %s: %s", id(pv_adresse).state.c_str(), fehler.c_str());
+            else if (p) snprintf(b, sizeof(b), "nicht erreichbar unter %s – Adresse prüfen · nächster Versuch in %u min",
+                                 id(pv_adresse).state.c_str(), (unsigned) (p / 60000));
+            else snprintf(b, sizeof(b), "nicht erreichbar unter %s – Adresse prüfen", id(pv_adresse).state.c_str());
+            id(pv_msg) = b;
+            if (id(pv_ok_ms) == 0 || millis() - id(pv_ok_ms) > 60000) id(pv_w) = NAN;
+            return;
+          }
+          if (status == 401) {
+            id(pv_st) = "fehler"; id(pv_msg) = "Anmeldung nötig – Benutzer/Passwort prüfen";
+            if (id(pv_fehler_n) < 255) id(pv_fehler_n)++;
+            return;
+          }
+          if (status != 200) {
+            char b[32]; snprintf(b, sizeof(b), "Antwort HTTP %d", status);
+            id(pv_st) = "fehler"; id(pv_msg) = b;
+            if (id(pv_fehler_n) < 255) id(pv_fehler_n)++;
+            return;
+          }
+          pv::Ergebnis e = pv::opendtu(body);
+          if (!e.ok) {
+            id(pv_st) = "fehler"; id(pv_msg) = e.fehler;
+            if (id(pv_fehler_n) < 255) id(pv_fehler_n)++;
+            return;
+          }
+          id(pv_fehler_n) = 0;
+          id(pv_ok_ms) = millis();
+          char b[128];
+          if (e.erreichbar == 0) {
+            id(pv_w) = 0;
+            id(pv_st) = "schlaeft";
+            snprintf(b, sizeof(b), "%d Wechselrichter · schläft", e.wr);
+          } else {
+            // fehlt der Leistungswert in der Antwort, ist er unbekannt – nicht 0 W
+            // unplausible Werte (negativ, über 100 kW) verwerfen statt anzeigen und weiterrechnen
+            const bool unplausibel = !std::isnan(e.leistung) && (e.leistung < -100 || e.leistung > 100000);
+            id(pv_w) = unplausibel ? NAN : e.leistung;
+            id(pv_st) = "ok";
+            if (unplausibel)
+              snprintf(b, sizeof(b), "%d von %d Wechselrichter erreichbar · unplausibler Wert %.0f W verworfen", e.erreichbar, e.wr, e.leistung);
+            else if (std::isnan(e.leistung))
+              snprintf(b, sizeof(b), "%d von %d Wechselrichter erreichbar · Leistung fehlt in der Antwort", e.erreichbar, e.wr);
+            else
+              snprintf(b, sizeof(b), "%d von %d Wechselrichter erreichbar", e.erreichbar, e.wr);
+            // Gesamtertrag nur übernehmen, wenn plausibel (nie 0, nie rückwärts)
+            if (!std::isnan(e.gesamt) && e.gesamt > 0 &&
+                (std::isnan(id(pv_tot)) || e.gesamt >= id(pv_tot) - 0.001f))
+              id(pv_tot) = e.gesamt;
+          }
+          id(pv_msg) = e.namen.empty() ? std::string(b) : e.namen + " · " + b;
+          // Tageswechsel für "PV heute"
+          auto jetzt = id(sntp_time).now();
+          if (jetzt.is_valid() && !std::isnan(id(pv_tot))) {
+            uint32_t tag = zs_tag(jetzt);
+            if (tag != id(pv_tag) || std::isnan(id(pv_d0))) { id(pv_tag) = tag; id(pv_d0) = id(pv_tot); }
+          }
+      - component.update: pv_leistung
+      - component.update: haus_leistung
 
 interval:
   # Abfrage nach dem eingestellten Takt; bei dauerhaftem Ausfall seltener: ab 3 Fehlern jede Minute,
-  # ab 5 alle 2 Minuten, ab 7 alle 5 Minuten (jeder Fehlversuch hält die Hauptschleife bis zu 1 s an)
+  # ab 5 alle 2 Minuten, ab 7 alle 5 Minuten. Die Abfrage selbst läuft im Hintergrund (pv::Hintergrund).
   - interval: 1s
     then:
       - if:
@@ -171,7 +169,16 @@ interval:
               if (id(pv_jetzt)) { id(pv_jetzt) = false; return true; }
               return id(pv_frage_ms) == 0 || millis() - id(pv_frage_ms) >= takt;
           then:
-            - script.execute: pv_abfragen
+            - lambda: |-
+                const std::string url =
+                    pv::basis_url(id(pv_adresse).state, id(pv_benutzer).state, id(pv_passwort).state) + "/api/livedata/status";
+                id(pv_frage_ms) = millis();
+                // 3 s Zeit: die Abfrage läuft im Hintergrund, die Hauptschleife wartet nicht darauf
+                if (pv::abfrage().starten(url, 3000)) id(pv_laeuft) = true;
+      # fertige Abfrage abholen und auswerten
+      - lambda: |-
+          int status; std::string body, fehler;
+          if (pv::abfrage().abholen(status, body, fehler)) id(pv_auswerten).execute(status, body, fehler);
       # Werte veralten, wenn länger nichts kommt
       - lambda: |-
           if (id(pv_st) == "fehler" && id(pv_ok_ms) != 0 && millis() - id(pv_ok_ms) > 60000) id(pv_w) = NAN;

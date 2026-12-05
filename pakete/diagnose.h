@@ -10,7 +10,12 @@
 #include <ctime>
 #include <string>
 #ifdef USE_ESP32
+#include <esp_attr.h>
 #include <esp_system.h>
+#include <esp_task_wdt.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+#include "esphome/core/application.h"
 #endif
 #include "esphome/core/hal.h"
 
@@ -124,4 +129,68 @@ inline std::string json(const Log &l) {
   return s;
 }
 
+#ifdef USE_ESP32
+// Watchdog-Spur: Schlägt der Task-Watchdog zu, merkt sich der ESP im Moment davor, welche Prozesse auf den
+// Kernen liefen und welcher Programmteil der Hauptschleife zuletzt dran war. Der Speicherbereich (RTC, ohne
+// Initialisierung) übersteht den Neustart; diagnose.yaml schreibt die Spur danach ins Ereignisprotokoll.
+//   loopTask  = die Hauptschleife hing (zusammen mit "zuletzt: …" der Programmteil)
+//   IDLE0/1   = der Kern kam nicht mehr zur Ruhe, ein anderer Prozess (z. B. Netzwerk) hat ihn belegt
+struct WdtSpur {
+  uint32_t magic;
+  char kern[2][16];
+  char teil[24];
+};
+static const uint32_t WDT_MAGIC = 0x57445431;   // "WDT1"
+
+inline WdtSpur &wdt_spur() {
+  static RTC_NOINIT_ATTR WdtSpur s;
+  return s;
+}
+
+inline void kopiere(char *ziel, size_t n, const char *q) {
+  size_t i = 0;
+  if (q) for (; q[i] && i < n - 1; i++) ziel[i] = q[i];
+  ziel[i] = 0;
+}
+
+// Für das Ereignisprotokoll nach dem Start; danach ist die Spur verbraucht
+inline bool wdt_spur_lesen(char *a, size_t na, char *b, size_t nb) {
+  WdtSpur &s = wdt_spur();
+  const bool gueltig = s.magic == WDT_MAGIC;
+  s.magic = 0;
+  if (!gueltig) return false;
+  s.kern[0][15] = s.kern[1][15] = s.teil[23] = 0;
+#if CONFIG_FREERTOS_NUMBER_OF_CORES > 1
+  snprintf(a, na, "Watchdog: Kern 0 %s · Kern 1 %s", s.kern[0], s.kern[1]);
+#else
+  snprintf(a, na, "Watchdog: lief gerade %s", s.kern[0]);
+#endif
+  if (s.teil[0]) snprintf(b, nb, "Watchdog: zuletzt %s", s.teil);
+  else b[0] = 0;
+  return true;
+}
+#endif
+
 }  // namespace diag
+
+#ifdef USE_ESP32
+// Wird vom ESP-IDF im Watchdog-Interrupt aufgerufen, kurz bevor er neu startet (schwaches Symbol im IDF).
+// Nur Speicher lesen und kopieren – keine Ausgaben, keine Speicheranforderung.
+extern "C" void esp_task_wdt_isr_user_handler(void) {
+  diag::WdtSpur &s = diag::wdt_spur();
+  for (int k = 0; k < 2; k++) {
+    s.kern[k][0] = '-'; s.kern[k][1] = 0;
+#if CONFIG_FREERTOS_NUMBER_OF_CORES > 1
+    if (k >= CONFIG_FREERTOS_NUMBER_OF_CORES) continue;
+#else
+    if (k > 0) continue;
+#endif
+    TaskHandle_t t = xTaskGetCurrentTaskHandleForCore(k);
+    if (t) diag::kopiere(s.kern[k], sizeof(s.kern[k]), pcTaskGetName(t));
+  }
+  s.teil[0] = 0;
+  esphome::Component *c = esphome::App.get_current_component();
+  if (c) diag::kopiere(s.teil, sizeof(s.teil), reinterpret_cast<const char *>(c->get_component_log_str()));
+  s.magic = diag::WDT_MAGIC;
+}
+#endif

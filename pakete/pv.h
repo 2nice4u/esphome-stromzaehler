@@ -7,6 +7,13 @@
 #include <string>
 #include "esphome/components/json/json_util.h"
 #include <esp_log.h>        // esp_log_level_set (Fehlerzeilen der IDF-Netzwerkbibliotheken abschalten)
+#include <atomic>
+#include <esp_http_client.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+#if CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
+#include <esp_crt_bundle.h>
+#endif
 
 namespace pv {
 
@@ -93,6 +100,104 @@ inline std::string js(const std::string &s) {
     else if ((unsigned char) c >= 0x20) o += c;
   }
   return o;
+}
+
+// Abfrage in einem eigenen Hintergrundprozess (wie das Ortsnetz-Senden): Die Hauptschleife wartet nie auf die
+// PV-Quelle. Sie startet eine Abfrage und holt das Ergebnis in einem späteren Durchlauf ab.
+// Übergabe über "zustand": 0 frei, 1 läuft (nur der Hintergrundprozess fasst die Daten an), 2 fertig.
+class Hintergrund {
+ public:
+  bool laeuft() const { return zustand_.load() == 1; }
+
+  // aus der Hauptschleife
+  bool starten(const std::string &url, uint32_t timeout_ms) {
+    if (zustand_.load() != 0) return false;
+    if (task_ == nullptr &&
+        xTaskCreate(&Hintergrund::lauf_, "pv", 8192, this, 1, &task_) != pdPASS) {   // TLS (https) braucht Stack
+      task_ = nullptr;
+      return false;
+    }
+    url_ = url;
+    timeout_ = timeout_ms;
+    status_ = 0;
+    body_.clear();
+    fehler_.clear();
+    zustand_.store(1);
+    xTaskNotifyGive(task_);
+    return true;
+  }
+
+  // aus der Hauptschleife: true, wenn ein Ergebnis da war (status 0 = keine Antwort, Grund in fehler)
+  bool abholen(int &status, std::string &body, std::string &fehler) {
+    if (zustand_.load() != 2) return false;
+    status = status_;
+    body.swap(body_);
+    fehler.swap(fehler_);
+    std::string().swap(body_);
+    url_.clear();
+    zustand_.store(0);
+    return true;
+  }
+
+ private:
+  static void lauf_(void *arg) {
+    auto *self = static_cast<Hintergrund *>(arg);
+    for (;;) {
+      ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+      if (self->zustand_.load() != 1) continue;
+      self->abfrage_();
+      self->zustand_.store(2);
+    }
+  }
+
+  void abfrage_() {
+    esp_http_client_config_t c = {};
+    c.url = url_.c_str();
+    c.method = HTTP_METHOD_GET;
+    c.timeout_ms = (int) timeout_;
+    c.auth_type = HTTP_AUTH_TYPE_BASIC;    // Benutzer/Passwort stehen in der URL
+    c.buffer_size = 2048;
+    c.buffer_size_tx = 1024;
+#if CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
+    if (url_.rfind("https://", 0) == 0) c.crt_bundle_attach = esp_crt_bundle_attach;
+#endif
+    esp_http_client_handle_t h = esp_http_client_init(&c);
+    if (h == nullptr) { fehler_ = "zu wenig Speicher"; return; }
+    if (esp_http_client_open(h, 0) != ESP_OK) {
+      fehler_ = "keine Verbindung";
+      esp_http_client_cleanup(h);
+      return;
+    }
+    if (esp_http_client_fetch_headers(h) < 0) {
+      fehler_ = "keine Antwort";
+    } else {
+      status_ = esp_http_client_get_status_code(h);
+      body_.reserve(2048);
+      char b[512];
+      for (;;) {
+        int n = esp_http_client_read(h, b, sizeof(b));
+        if (n < 0) { fehler_ = "Antwort abgebrochen"; status_ = 0; break; }
+        if (n == 0) break;
+        if (body_.size() + n > 8192) { fehler_ = "Antwort zu groß"; status_ = 0; break; }
+        body_.append(b, n);
+      }
+    }
+    esp_http_client_close(h);
+    esp_http_client_cleanup(h);
+  }
+
+  std::atomic<uint8_t> zustand_{0};
+  TaskHandle_t task_{nullptr};
+  std::string url_;
+  uint32_t timeout_{3000};
+  int status_{0};
+  std::string body_;
+  std::string fehler_;
+};
+
+inline Hintergrund &abfrage() {
+  static Hintergrund h;
+  return h;
 }
 
 }  // namespace pv
