@@ -17,6 +17,7 @@
 - **Lesekopf-Typ** (ESP32-C3, Einstellungen → Zähler): Hichi WiFi v2, bitShake Air, stromleser WiFi und SMI SMA V32
   mit festen Pin-Belegungen wählbar, eine C3-Firmware für alle (ungetestet).
   Der gewählte Lesekopf steht als blaues Schildchen in der Kopfzeile neben der Version (bei „Standard“ ausgeblendet).
+- Kachel „Leistung jetzt“: Die Symbole springen nicht mehr hin und her, wenn die Leistung zwischen drei- und vierstellig wechselt.
 - **Dashboard sparsamer:** Die laufenden Punkte im Leistungsfluss bewegen sich nur noch 5× pro Sekunde statt als
   Animation mit 60 Bildern pro Sekunde, und die Geschwindigkeit wechselt in 5 festen Stufen. Das spart auf schwachen Rechnern
   deutlich Rechenzeit. Bei „Bewegung reduzieren“ im System und im Hintergrund-Tab stehen die Punkte still.
