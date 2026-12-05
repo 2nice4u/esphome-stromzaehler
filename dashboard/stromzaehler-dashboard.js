@@ -157,7 +157,7 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .kv{font-size:32px;white-space:nowrap;font-weight:650;line-height:1.25;font-variant-numeric:tabular-nums;transition:color .4s}
 .kv small{font-size:14px;font-weight:400;color:var(--t2)}
 .ks:empty{display:none}
-@keyframes fluss{to{stroke-dashoffset:-11}}
+
 .kpi.pk{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px}.kpi.pk .pkt{grid-column:2;grid-row:1/3;color:var(--acc);transition:color .4s}.pins{display:inline-grid;grid-template-columns:auto auto;gap:2px 8px;text-align:left;font-size:13px}.pins b{white-space:nowrap}
 .pkt svg,.pkt span{display:block}#k_ps3 svg{max-width:236px;width:100%;height:auto}
 @media(max-width:700px){.kv{font-size:clamp(19px,6vw,25px)}.kv small{font-size:12px}.kpi.pk{grid-template-columns:1fr}.kpi.pk .pkt{grid-column:1;grid-row:auto;margin-top:4px}.kpi.pk .pkt svg{width:100%;height:auto;max-width:150px}.kpi.pk #k_ps3 svg{max-width:none}}
@@ -496,7 +496,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
       const x = pfmt(w), n = x.v.length, fs = n > 5 ? 15 : n > 4 ? 17 : 19, c = col(w);
       return `<svg width="100" height="84" viewBox="0 4 90 76" style="max-width:100%;display:block;margin:2px auto 0">
 <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--ring)" stroke-width="${SW}" stroke-linecap="round" stroke-dasharray="${A} ${C}" transform="rotate(135 ${cx} ${cy})"/>
-<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${c}" stroke-width="${SW}" stroke-linecap="round" stroke-dasharray="${A * f} ${C}" transform="rotate(135 ${cx} ${cy})" style="transition:stroke-dasharray .6s"/>
+<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${c}" stroke-width="${SW}" stroke-linecap="round" stroke-dasharray="${A * f} ${C}" transform="rotate(135 ${cx} ${cy})"/>
 <text x="${cx}" y="${cy + 5}" text-anchor="middle" style="font-weight:600;fill:${c};font-size:${fs}px">${x.v}</text>
 <text x="${cx}" y="${cy + 31}" text-anchor="middle" style="fill:var(--t2);font-size:11px">${x.u}</text></svg>`;
     }
@@ -530,12 +530,31 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
 
     // ---------- Kennzahlen ----------
     const setDisplay = (id, v) => { const el = $(id); if (el && el.style.display !== v) el.style.display = v; };
-    // Punkte auf einer Leitung: je mehr Leistung, desto schneller (0,35 s … 3 s pro Schritt); nur bei Änderung neu setzen
+    // Punkte auf einer Leitung: je mehr Leistung, desto schneller (5 feste Stufen). Bewegt per Zeitgeber 5× pro Sekunde
+    // statt als CSS-Animation – die würde 60× pro Sekunde neu berechnet und gezeichnet (kostet auf schwachen Rechnern
+    // spürbar Rechenzeit). Bei "Bewegung reduzieren" im System und im Hintergrund-Tab stehen die Punkte still.
+    const FLUSS_STUFEN = [[100, 3], [400, 1.8], [1000, 1.1], [2500, 0.75], [Infinity, 0.5]];
+    const FLUSS_TAKT = 200, LAUF = {};
+    const flussRuhig = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let flussTimer = 0;
+    const flussTick = () => {
+      if (document.hidden) return;
+      for (const id in LAUF) {
+        const f = LAUF[id];
+        f.o = (f.o + (f.r ? f.s : -f.s)) % 11;          // Muster 11 Einheiten lang (Punkt + Lücke)
+        f.el.style.strokeDashoffset = f.o.toFixed(2);
+      }
+    };
     const animiere = (id, w, rueck) => {
-      const dauer = !w ? 0 : Math.max(0.35, Math.min(3, 600 / Math.abs(w)));
-      const anim = dauer ? `fluss ${dauer.toFixed(2)}s linear infinite${rueck ? ' reverse' : ''}` : 'none';
+      const dauer = !w ? 0 : FLUSS_STUFEN.find(x => Math.abs(w) < x[0])[1];
+      const sig = dauer ? dauer + (rueck ? 'r' : 'v') : '0';
       const d = $(id);
-      if (d.dataset.a !== anim) { d.dataset.a = anim; d.style.animation = anim; d.style.opacity = dauer ? '' : '.3'; }   // ohne Fluss: Punkte blass
+      if (d.dataset.a === sig) return;                  // nur bei Änderung
+      d.dataset.a = sig;
+      d.style.opacity = dauer ? '' : '.3';              // ohne Fluss: Punkte blass
+      if (!dauer) { delete LAUF[id]; return; }
+      LAUF[id] = { el: d, s: 11 * FLUSS_TAKT / 1000 / dauer, r: rueck, o: LAUF[id] ? LAUF[id].o : 0 };
+      if (!flussTimer && !flussRuhig) flussTimer = setInterval(flussTick, FLUSS_TAKT);
     };
     // Kacheln, die schon einmal einen Wert hatten, bleiben bei Datenausfall stehen ("–" statt verschwinden);
     // Werte, die der Zähler nie liefert, bleiben ausgeblendet
