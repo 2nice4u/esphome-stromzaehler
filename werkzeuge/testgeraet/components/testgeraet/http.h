@@ -56,7 +56,7 @@ struct Md5 {
     for (size_t i = 0; i < p.size(); i += 64) h.block((const uint8_t *) p.data() + i);
     char o[33];
     uint32_t v[4] = {h.a, h.b, h.c, h.d};
-    for (int i = 0; i < 16; i++) snprintf(o + i * 2, 3, "%02x", (v[i / 4] >> (8 * (i % 4))) & 0xff);
+    for (int i = 0; i < 16; i++) snprintf(o + i * 2, 3, "%02x", (unsigned) ((v[i / 4] >> (8 * (i % 4))) & 0xff));
     return o;
   }
 };
@@ -125,8 +125,8 @@ inline std::string digest_(const Ziel &z, const std::string &methode, const std:
   const std::string realm = feld("realm"), nonce = feld("nonce"), opaque = feld("opaque");
   const bool qop = hdr.find("qop") != std::string::npos;
   char ncs[9], cn[17];
-  snprintf(ncs, sizeof(ncs), "%08x", nc);
-  snprintf(cn, sizeof(cn), "%08x%08x", jetzt_ms(), nc * 2654435761u);
+  snprintf(ncs, sizeof(ncs), "%08x", (unsigned) nc);
+  snprintf(cn, sizeof(cn), "%08x%08x", (unsigned) jetzt_ms(), (unsigned) (nc * 2654435761u));
   const std::string ha1 = Md5::hex(z.user + ":" + realm + ":" + z.pw), ha2 = Md5::hex(methode + ":" + pfad);
   const std::string resp = qop ? Md5::hex(ha1 + ":" + nonce + ":" + ncs + ":" + cn + ":auth:" + ha2) : Md5::hex(ha1 + ":" + nonce + ":" + ha2);
   std::string h = "Authorization: Digest username=\"" + z.user + "\", realm=\"" + realm + "\", nonce=\"" + nonce + "\", uri=\"" + pfad +

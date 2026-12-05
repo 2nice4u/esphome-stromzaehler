@@ -168,7 +168,7 @@ void Testgeraet::zyklus_start(uint32_t n, uint32_t aus_s, uint32_t an_s) {
   zyk_an_ms_ = an_s * 1000;
   strom(false);
   zyk_naechste_ = millis() + zyk_aus_ms_;
-  ESP_LOGI(TAG, "Stromzyklen: %u × (%u s aus, %u s an)", n, aus_s, an_s);
+  ESP_LOGI(TAG, "Stromzyklen: %u × (%u s aus, %u s an)", (unsigned) n, (unsigned) aus_s, (unsigned) an_s);
 }
 
 void Testgeraet::zyklus_loop_(uint32_t jetzt) {
@@ -182,7 +182,7 @@ void Testgeraet::zyklus_loop_(uint32_t jetzt) {
     zyk_naechste_ = jetzt + zyk_aus_ms_;
   } else {
     zyk_soll_ = 0;   // fertig, Strom bleibt an
-    ESP_LOGI(TAG, "Stromzyklen fertig: %u", zyk_ist_);
+    ESP_LOGI(TAG, "Stromzyklen fertig: %u", (unsigned) zyk_ist_);
   }
 }
 
@@ -266,7 +266,7 @@ void Testgeraet::plan_schritt_(int i) {
     dauer = zyk_soll_cfg_ * (zyk_aus_cfg_ + zyk_an_cfg_) + 30;
   }
   plan_schritt_ende_ = millis() + std::max<uint32_t>(dauer / TG_PLAN_TEILER, 3) * 1000;
-  ESP_LOGI(TAG, "Testplan: Schritt %d „%s“ (%u s)", i + 1, s.name, dauer);
+  ESP_LOGI(TAG, "Testplan: Schritt %d „%s“ (%u s)", i + 1, s.name, (unsigned) dauer);
 }
 
 void Testgeraet::plan_loop_(uint32_t jetzt) {
@@ -285,7 +285,7 @@ void Testgeraet::plan_auswerten_() {
   bool ok = true;
   char b[160];
   // 1) keine ungeplanten Neustarts
-  if (!strom_plan && ges.neustarts) { ok = false; snprintf(b, sizeof(b), "✗ %u Neustart(s), Grund: %s · ", ges.neustarts, p_.grund().c_str()); r += b; }
+  if (!strom_plan && ges.neustarts) { ok = false; snprintf(b, sizeof(b), "✗ %u Neustart(s), Grund: %s · ", (unsigned) ges.neustarts, p_.grund().c_str()); r += b; }
   else if (!strom_plan) r += "✓ kein Neustart · ";
   // 2) Speicher erholt (Mittel Erholung gegen Mittel Referenz, Toleranz 10 % bzw. 15 kB)
   if (ref.n && erh.n) {
@@ -295,15 +295,15 @@ void Testgeraet::plan_auswerten_() {
     r += b;
   }
   // 3) Hauptschleife nie länger als 3 s blockiert
-  if (ges.loop_max >= 3000) { ok = false; snprintf(b, sizeof(b), "✗ Loop bis %u ms · ", ges.loop_max); }
-  else snprintf(b, sizeof(b), "✓ Loop max %u ms · ", ges.loop_max);
+  if (ges.loop_max >= 3000) { ok = false; snprintf(b, sizeof(b), "✗ Loop bis %u ms · ", (unsigned) ges.loop_max); }
+  else snprintf(b, sizeof(b), "✓ Loop max %u ms · ", (unsigned) ges.loop_max);
   r += b;
   // 4) Zählerauslesung: Telegramme am Prüfling passen zu den gesendeten (nur wenn der Prüfling sie meldet)
   if (!strom_plan && ges.tele_bis > ges.tele_von) {
     const int32_t soll = (int32_t) (gesendet_[0] - plan_gut_start_), ist = (int32_t) (ges.tele_bis - ges.tele_von);
     const int32_t tol = 3 + soll / 100 + (int32_t) (p_.beob_takt_s * 1000 / std::max<uint32_t>(takt_ms_, 50)) * 2;
-    if (std::abs(ist - soll) > tol) { ok = false; snprintf(b, sizeof(b), "✗ Telegramme %d statt %d · ", ist, soll); }
-    else snprintf(b, sizeof(b), "✓ Telegramme %d (gesendet %d) · ", ist, soll);
+    if (std::abs(ist - soll) > tol) { ok = false; snprintf(b, sizeof(b), "✗ Telegramme %d statt %d · ", (int) ist, (int) soll); }
+    else snprintf(b, sizeof(b), "✓ Telegramme %d (gesendet %d) · ", (int) ist, (int) soll);
     r += b;
   }
   // 5) Stromzyklen: jedes Mal wieder hochgekommen, Zählerstand nicht rückwärts
@@ -313,7 +313,7 @@ void Testgeraet::plan_auswerten_() {
              (unsigned) p_.zyk_fehler, p_.boot_ms_max / 1000.0);
     r += b;
   }
-  if (ges.weg > 2 && !strom_plan) { snprintf(b, sizeof(b), "· %u× keine Antwort", ges.weg); r += b; }
+  if (ges.weg > 2 && !strom_plan) { snprintf(b, sizeof(b), "· %u× keine Antwort", (unsigned) ges.weg); r += b; }
   plan_bestanden_ = ok;
   plan_ergebnis_ = std::string(ok ? "BESTANDEN: " : "NICHT BESTANDEN: ") + r;
   ESP_LOGI(TAG, "Testplan „%s“: %s", pl.name, plan_ergebnis_.c_str());
@@ -335,10 +335,10 @@ std::string Testgeraet::status_json() {
            "\"bez\":%.3f,\"ein\":%.3f,\"gut\":%u,\"feh\":%u,\"still\":%u,\"tele\":%u,\"bytes\":%u,\"abfr\":%u,\"az\":\"%s\"},"
            "\"d\":{\"an\":%d,\"modus\":\"%s\",\"letzt\":\"%s\",\"anfr\":%u,\"w\":%d,\"port\":%u},"
            "\"s\":{\"an\":%d,\"soll\":%u,\"ist\":%u,\"rest\":%d,\"pin\":%d,\"ok\":%u,\"feh\":%u,\"boot\":%u,\"bootmax\":%u,\"msg\":\"",
-           z_an_, PROT[prot_], modus_, letzter_modus_ >= 0 ? tsim::modus_name(letzter_modus_) : "", takt_ms_, baud_, w_.p,
-           w_.bezug_wh / 1000, w_.einsp_wh / 1000, gesendet_[0], gesendet_[1], gesendet_[2], tele_, bytes_, a_anfragen_,
+           z_an_, PROT[prot_], modus_, letzter_modus_ >= 0 ? tsim::modus_name(letzter_modus_) : "", (unsigned) takt_ms_, (unsigned) baud_, w_.p,
+           w_.bezug_wh / 1000, w_.einsp_wh / 1000, (unsigned) gesendet_[0], (unsigned) gesendet_[1], (unsigned) gesendet_[2], (unsigned) tele_, (unsigned) bytes_, (unsigned) a_anfragen_,
            AZ[a_zust_], (bool) dtu_.an, tsim::dtu_name(dtu_.modus), dtu_.letzter >= 0 ? tsim::dtu_name(dtu_.letzter) : "",
-           (unsigned) dtu_.anfragen, (int) dtu_.leistung_w, dtu_port_, strom_an_, zyk_soll_, zyk_ist_,
+           (unsigned) dtu_.anfragen, (int) dtu_.leistung_w, (unsigned) dtu_port_, strom_an_, (unsigned) zyk_soll_, (unsigned) zyk_ist_,
            zyk_soll_ ? (int) ((int32_t) (zyk_naechste_ - jetzt) / 1000) : 0, strom_pin_ != nullptr, (unsigned) p_.zyk_ok,
            (unsigned) p_.zyk_fehler, (unsigned) p_.boot_ms_letzt, (unsigned) p_.boot_ms_max);
   o += b;
@@ -358,7 +358,7 @@ std::string Testgeraet::status_json() {
   snprintf(b, sizeof(b),
            "\"},\"l\":{\"an\":%d,\"t\":%u,\"dauer\":%u,\"par\":%d,\"art\":%d,\"profil\":%d,\"norm\":%u,\"ok\":%u,\"weg\":%u,\"f5\":%u,\"fies\":%u},"
            "\"plan\":{\"nr\":%d,\"name\":\"%s\",\"schritt\":%d,\"von\":%d,\"sname\":\"%s\",\"rest\":%d,\"ok\":%d,\"erg\":\"",
-           (bool) p_.last_an, lt, (unsigned) p_.last_dauer_s, (int) p_.parallel, (int) p_.art, (int) p_.profil, (unsigned) p_.n_norm,
+           (bool) p_.last_an, (unsigned) lt, (unsigned) p_.last_dauer_s, (int) p_.parallel, (int) p_.art, (int) p_.profil, (unsigned) p_.n_norm,
            (unsigned) p_.n_ok, (unsigned) p_.n_weg, (unsigned) p_.n_5xx, (unsigned) p_.n_fies, plan_,
            plan_ >= 0 ? PLAENE[plan_].name : "", plan_ >= 0 ? plan_schritt_nr_ + 1 : 0, plan_ >= 0 ? PLAENE[plan_].n : 0,
            plan_ >= 0 ? PLAENE[plan_].s[plan_schritt_nr_].name : "",

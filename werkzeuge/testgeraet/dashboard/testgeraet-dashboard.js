@@ -137,7 +137,7 @@ input.t{width:190px;text-align:left}a{color:var(--bl)}`;
   function render() {
     // Bedienelemente nur ändern, wenn sie nicht gerade bedient werden
     document.querySelectorAll('[data-k]').forEach(el => {
-      const k = el.dataset.k, e = E[k]; if (!e || el === document.activeElement) return;
+      const k = el.dataset.k, e = E[k]; if (!e || (el === document.activeElement && !el.classList.contains('sw'))) return;   // Schalter immer, Eingaben nicht beim Tippen
       if (el.classList.contains('sw')) { const v = String(!!T[k]); if (el.getAttribute('aria-checked') !== v) el.setAttribute('aria-checked', v); }
       else if (el.tagName === 'SELECT') {
         const o = (e.options || []).join('|');

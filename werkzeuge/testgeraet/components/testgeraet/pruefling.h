@@ -103,8 +103,9 @@ class Pruefling {
       { std::lock_guard<std::mutex> l(m_); m = log_[(kopf + log_max_ - n + i) % log_max_]; }
       char chip[12] = "";
       if (m.chip_x10 != -32768) snprintf(chip, sizeof(chip), "%.1f", m.chip_x10 / 10.0);
-      snprintf(b, sizeof(b), "%u;%u;%u;%u;%u;%u;%u;%u;%s;%u;%u;%d;%d;%d\r\n", m.zeit, m.phase, m.laufzeit, m.antwort_ms, m.frei_kb,
-               m.min_kb, m.block_kb, m.loop_ms, chip, m.telegramme, m.fehler, (m.flags & 1) != 0, (m.flags & 2) != 0, (m.flags & 4) != 0);
+      snprintf(b, sizeof(b), "%u;%u;%u;%u;%u;%u;%u;%u;%s;%u;%u;%d;%d;%d\r\n", (unsigned) m.zeit, (unsigned) m.phase,
+               (unsigned) m.laufzeit, (unsigned) m.antwort_ms, (unsigned) m.frei_kb, (unsigned) m.min_kb, (unsigned) m.block_kb,
+               (unsigned) m.loop_ms, chip, (unsigned) m.telegramme, (unsigned) m.fehler, (m.flags & 1) != 0, (m.flags & 2) != 0, (m.flags & 4) != 0);
       fn(b);
     }
   }
@@ -220,7 +221,7 @@ class Pruefling {
     boot_ms_letzt = t;
     if (t > boot_ms_max) boot_ms_max = t;
     char b[120];
-    if (!zaehler_da) { zyk_fehler++; snprintf(b, sizeof(b), "nach %u s noch keine Zählerdaten", t / 1000); }
+    if (!zaehler_da) { zyk_fehler++; snprintf(b, sizeof(b), "nach %u s noch keine Zählerdaten", (unsigned) (t / 1000)); }
     else if (!std::isnan(bezug_vorher_) && bezug.load() + 0.001 < bezug_vorher_) {
       zyk_fehler++; snprintf(b, sizeof(b), "Zählerstand rückwärts: %.3f → %.3f kWh", bezug_vorher_, bezug.load());
     } else { zyk_ok++; snprintf(b, sizeof(b), "ok – erster Wert nach %.1f s", t / 1000.0); }
