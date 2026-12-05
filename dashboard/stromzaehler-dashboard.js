@@ -431,7 +431,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
      <div class="dgev" id="dg_ev"></div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
-     <span class="fb" id="dg_fb"></span><button class="btn btn2" id="b_dg" title="Alle Werte und Ereignisse als Datei – ohne Passwörter, WLAN-Namen und Adressen. Zum Anhängen an eine Meldung auf GitHub.">Diagnosebericht ↓</button></div>
+     <span class="fb" id="dg_fb"></span><span style="display:flex;gap:6px"><button class="btn btn2" id="b_dgr" hidden title="Neustarts, Netz-Abbrüche, Zähler-Lücke und Ereignisse auf null setzen – z. B. vor einem neuen Testlauf">Zurücksetzen</button><button class="btn btn2" id="b_dg" title="Alle Werte und Ereignisse als Datei – ohne Passwörter, WLAN-Namen und Adressen. Zum Anhängen an eine Meldung auf GitHub.">Diagnosebericht ↓</button></span></div>
    </div>
    <div class="sub" id="sub_fw" style="--sacc:var(--zs)" hidden>
     <div class="subh"><span style="color:var(--zs)">${ic(P.cloud, 16)}</span>Firmware</div>
@@ -1128,7 +1128,15 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       const has = !!E.speicher_frei || !!E.diagnose_ereignisse;
       show('sub_dg', has);
       if (!has) return;
-      if (!DG.gebaut) { DG.gebaut = true; $('b_dg').onclick = dgBericht; }
+      if (!DG.gebaut) {
+        DG.gebaut = true;
+        $('b_dg').onclick = dgBericht;
+        $('b_dgr').onclick = async () => {
+          if (!confirm('Diagnose zurücksetzen?\n\nNeustarts, Netz-Abbrüche, Zähler-Lücke und alle Ereignisse werden gelöscht. Tipp: vorher den Diagnosebericht speichern.')) return;
+          if (await act('diagnose_zuruecksetzen', 'press', null, 'dg_fb')) $('dg_fb').textContent = '✓ zurückgesetzt';
+        };
+      }
+      setHidden('b_dgr', !E.diagnose_zuruecksetzen);
       const l = isNum(S.laufzeit) ? S.laufzeit : null;
       setText('dg_lz', l == null ? '–' : dauerTxt(l));
       setText('dg_ns', isNum(S.neustarts) ? String(Math.round(S.neustarts)) : '–');

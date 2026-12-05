@@ -562,6 +562,8 @@ Im Dashboard unter **Einstellungen → Diagnose** – hilft, wenn der ESP zickt,
   Speicher knapp, Firmware-Update, geänderter Lesekopf-Typ, WLAN-Wechsel, Web-Zugang. Nach einem Watchdog-Neustart
   zusätzlich die **Watchdog-Spur**: welcher Prozess auf den Kernen lief (`loopTask` = Hauptschleife hing,
   `IDLE0`/`IDLE1` = ein Kern war dauerhaft belegt, z. B. vom Netzwerk) und welcher Programmteil zuletzt dran war.
+- **Zurücksetzen** setzt Neustarts, Netz-Abbrüche, Zähler-Lücke und Ereignisse auf null (z. B. vor einem Testlauf;
+  vorher am besten den Diagnosebericht speichern).
 - **Diagnosebericht ↓** speichert alle Werte und Ereignisse als Datei – ohne Passwörter, WLAN-Namen, IP-Adressen,
   Standort und Zählernummer. Bei einem Problem einfach an die Meldung auf GitHub hängen.
 

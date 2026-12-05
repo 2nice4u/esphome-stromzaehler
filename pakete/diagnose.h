@@ -68,6 +68,14 @@ inline void neu(Log &l, uint8_t typ, const char *txt) {
   sichern() = true;
 }
 
+// Protokoll leeren (Knopf "Diagnose zurücksetzen"); boot = Startnummer, zu der neue Einträge gehören
+inline void leeren(Log &l, uint8_t boot) {
+  memset(&l, 0, sizeof(l));
+  l.boot = boot;
+  geaendert() = true;
+  sichern() = true;
+}
+
 // Ereignisse dieses Starts ohne Uhrzeit nachtragen, sobald die Uhr stimmt
 inline void zeit_nachtragen(Log &l) {
   const uint32_t t = jetzt();
@@ -161,11 +169,11 @@ inline bool wdt_spur_lesen(char *a, size_t na, char *b, size_t nb) {
   if (!gueltig) return false;
   s.kern[0][15] = s.kern[1][15] = s.teil[23] = 0;
 #if CONFIG_FREERTOS_NUMBER_OF_CORES > 1
-  snprintf(a, na, "Watchdog: Kern 0 %s · Kern 1 %s", s.kern[0], s.kern[1]);
+  snprintf(a, na, "Watchdog K0 %.12s · K1 %.12s", s.kern[0], s.kern[1]);
 #else
-  snprintf(a, na, "Watchdog: lief gerade %s", s.kern[0]);
+  snprintf(a, na, "Watchdog: lief gerade %.15s", s.kern[0]);
 #endif
-  if (s.teil[0]) snprintf(b, nb, "Watchdog: zuletzt %s", s.teil);
+  if (s.teil[0]) snprintf(b, nb, "Watchdog: zuletzt %.23s", s.teil);
   else b[0] = 0;
   return true;
 }

@@ -23,6 +23,8 @@
   nie mehr darauf (vorher hielt jede langsame oder ausbleibende Antwort sie bis zu 1 s an). Zeit für die Antwort jetzt 3 s.
 - **Watchdog-Spur:** Startet der Watchdog den ESP neu, steht danach im Ereignisprotokoll, welcher Prozess auf den
   Kernen lief (z. B. Hauptschleife oder Netzwerk) und welcher Programmteil zuletzt dran war.
+- **Diagnose zurücksetzen** (Einstellungen → Diagnose): setzt Neustarts, Netz-Abbrüche, Zähler-Lücke und das
+  Ereignisprotokoll auf null, z. B. vor einem neuen Testlauf.
 - PV-Abfrage bei nicht erreichbarer Quelle entschärft: danach seltener
   (ab 3 Fehlern jede Minute, ab 5 alle 2 min, ab 7 alle 5 min); im Log nur noch eine Meldung beim Ausfall und eine bei
   der Rückkehr; Kachel zeigt „nicht erreichbar · Adresse prüfen“, Einstellungen die Adresse und den nächsten Versuch.

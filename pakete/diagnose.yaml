@@ -103,6 +103,7 @@ sensor:
     update_interval: 60s
 
   - platform: template
+    id: dg_s_neustarts
     name: "Neustarts"
     icon: mdi:restart
     entity_category: diagnostic
@@ -112,6 +113,7 @@ sensor:
     lambda: return id(dg_neustarts);
 
   - platform: template
+    id: dg_s_abbrueche
     name: "Netz-Abbrüche"
     icon: mdi:lan-disconnect
     entity_category: diagnostic
@@ -121,6 +123,7 @@ sensor:
     lambda: return id(dg_abbrueche);
 
   - platform: template
+    id: dg_s_luecke
     name: "Zähler Lücke max"     # längste Zeit ohne gültige Zählerdaten seit dem Start
     icon: mdi:timer-alert-outline
     entity_category: diagnostic
@@ -207,6 +210,26 @@ interval:
             id(dg_sync_ms) = jetzt;
             id(diag_log_sichern).execute();
           }
+
+button:
+  # Dashboard (Einstellungen → Diagnose): Neustarts, Netz-Abbrüche, Zähler-Lücke und Ereignisprotokoll auf null,
+  # z. B. vor einem neuen Testlauf. In Home Assistant beginnen die Zähler dann neu (state_class total_increasing).
+  - platform: template
+    id: diag_zuruecksetzen
+    name: "Diagnose zurücksetzen"
+    internal: true
+    on_press:
+      - lambda: |-
+          id(dg_neustarts) = 0;
+          id(dg_abbrueche) = 0;
+          id(dg_luecke_max) = 0;
+          diag::leeren(diag::L(id(diag_log)), 0);
+          diag::neu(diag::L(id(diag_log)), 0, "Diagnose zurückgesetzt");
+          ESP_LOGI("diagnose", "Diagnose zurückgesetzt");
+          id(dg_s_neustarts).update();
+          id(dg_s_abbrueche).update();
+          id(dg_s_luecke).update();
+      - script.execute: diag_log_sichern
 
 script:
   # Das Global speichert seinen Wert jede Sekunde in den Zwischenspeicher; 2 s später in den Flash schreiben,
