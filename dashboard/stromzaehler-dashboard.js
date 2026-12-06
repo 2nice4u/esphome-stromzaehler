@@ -324,7 +324,8 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
     <div class="subh"><span style="color:var(--me)">${ic(P.meter, 16)}</span>Zähler</div>
     <select class="in full" id="me_sel" aria-label="Zähler auswählen"></select>
     <div class="sm mut" id="me_stat" style="margin-top:8px">–</div>
-    <div class="row" id="me_typ_r" hidden><span class="lb">Lesekopf-Typ</span><select class="in" id="me_typ" aria-label="Lesekopf-Typ" title="Fertige WLAN-Leseköpfe mit ESP32-C3 haben den Lesekopf an anderen Pins – nach der Auswahl startet der ESP neu"></select></div>
+    <div class="row" id="me_typ_r" hidden><span class="lb">Lesekopf-Typ</span><select class="in" id="me_typ" aria-label="Lesekopf-Typ" title="Selbst verkabelter Lesekopf oder fertiger WLAN-Lesekopf mit eingebautem ESP32-C3 – nach der Auswahl startet der ESP neu"></select></div>
+    <div class="hint" id="me_typ_h" hidden style="margin:-2px 0 6px"></div>
     <div class="row" id="me_pins_r" hidden><span class="lb">Lesekopf</span><span id="me_pins" title="RX des ESP gehört an den TX-Ausgang des Lesekopfs, TX des ESP an dessen RX-Eingang">–</span></div>
     <div class="row" id="me_gl_r" hidden><span class="lb">Glättung</span><span><input class="in" type="number" min="0" max="300" id="me_gl" style="max-width:80px" aria-label="Glättung in Sekunden" title="Fenster für „Leistung geglättet“ (0 = aus)"> <span class="mut">s</span> <span class="mut" id="me_glv"></span></span></div>
     <div class="fb" id="me_fb"></div>
@@ -699,11 +700,12 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       setHidden('fw_pins_r', !(!has && pins)); setHTML('fw_pins', pinsHtml);
       // Lesekopf-Chip in der Kopfzeile: nur bei gewähltem fertigem Lesekopf (nicht "Standard")
       const lkt = E.lesekopf_typ && T.lesekopf_typ ? String(T.lesekopf_typ) : '';
-      const lkAn = !!lkt && !/^Standard/.test(lkt);
+      const lkAn = !!lkt && !/^(Standard|Eigener)/.test(lkt);
       setHidden('lkchip', !lkAn);
       if (lkAn) {
-        if ($('lkchip_t').textContent !== lkt) $('lkchip_t').textContent = lkt;
-        const tt = 'Lesekopf: ' + lkt + (m ? ' · RX ' + m[1] + ' · TX ' + m[2] : '');
+        const lkn = lkt.replace(/^Komplett:\s*/, '');
+        if ($('lkchip_t').textContent !== lkn) $('lkchip_t').textContent = lkn;
+        const tt = 'Lesekopf: ' + lkn + (m ? ' · RX ' + m[1] + ' · TX ' + m[2] : '');
         if ($('lkchip').title !== tt) $('lkchip').title = tt;
       }
       show('sub_me', has);
@@ -715,14 +717,26 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
         const ts = $('me_typ'), o = (E.lesekopf_typ.options || []).join('|');
         if (ts.dataset.o !== o) {
           ts.dataset.o = o;
-          setHTML(ts, (E.lesekopf_typ.options || []).map(x => `<option>${esc(x)}</option>`).join(''));
+          // gruppiert: eigener Lesekopf / Komplettlösung (Lesekopf mit eingebautem ESP32-C3), ohne Vorsatz „Komplett:“
+          const opts = E.lesekopf_typ.options || [];
+          const opt = x => `<option value="${esc(x)}">${esc(x.replace(/^Komplett:\s*/, ''))}</option>`;
+          const eig = opts.filter(x => !/^Komplett:/.test(x)), kom = opts.filter(x => /^Komplett:/.test(x));
+          setHTML(ts, (eig.length ? `<optgroup label="Eigener Lesekopf">${eig.map(opt).join('')}</optgroup>` : '') +
+                      (kom.length ? `<optgroup label="Komplettlösung (Lesekopf mit ESP32-C3)">${kom.map(opt).join('')}</optgroup>` : ''));
           ts.onchange = async () => {
             const neu = ts.value;
-            if (!confirm('Lesekopf-Typ „' + neu + '“ einstellen?\n\nDer ESP startet dafür neu. Danach mit dem Lesekopf-Test prüfen, ob es passt.')) { ts.value = T.lesekopf_typ || ''; return; }
+            if (!confirm('Lesekopf „' + neu.replace(/^Komplett:\s*/, '') + '“ einstellen?\n\nDer ESP startet dafür neu. Danach mit dem Lesekopf-Test prüfen, ob es passt.')) { ts.value = T.lesekopf_typ || ''; return; }
             if (await act('lesekopf_typ', 'set', { option: neu }, 'me_fb')) { T.lesekopf_typ = neu; $('me_fb').textContent = '✓ gespeichert – ESP startet neu …'; }
           };
         }
         if (ts !== document.activeElement && T.lesekopf_typ && ts.value !== T.lesekopf_typ) ts.value = T.lesekopf_typ;
+        // Erklärung passend zur Auswahl
+        const lt = String(T.lesekopf_typ || '');
+        const hTxt = !lt ? '' : /^Komplett:/.test(lt)
+          ? 'Lesekopf und ESP32-C3 in einem Gehäuse – nichts zu verkabeln. Diese Firmware einmal per USB auf den Lesekopf flashen (siehe README), dann hier das Modell wählen; der ESP startet neu und nutzt die Pins des Lesekopfs.'
+          : 'IR-Lesekopf mit TTL-Ausgang anschließen: VCC → 3V3, GND → GND, TX des Lesekopfs → GPIO20, RX des Lesekopfs → GPIO21 (RX nur für Zähler mit Anfrage und den LK13BE nötig).';
+        setHidden('me_typ_h', !hTxt);
+        if ($('me_typ_h').textContent !== hTxt) $('me_typ_h').textContent = hTxt;
       }
       // Glättung für "Leistung geglättet"
       setHidden('me_gl_r', !E.glaettung);

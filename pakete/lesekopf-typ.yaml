@@ -3,11 +3,13 @@
 # richtet die serielle Schnittstelle auf die passenden Pins ein. Nur feste, geprüfte Belegungen – keine freie Eingabe,
 # damit niemand aus Versehen einen Flash- oder USB-Pin erwischt.
 #
-#   Standard (Board)     RX/TX aus den Substitutionen (C3: GPIO20/GPIO21)
-#   Hichi WiFi v2        GPIO3 / GPIO1     (Nutzerberichte)
-#   bitShake Air         GPIO5 / GPIO4     (RX laut Community-Anleitungen, TX nicht belegt)
-#   stromleser WiFi      GPIO3 / GPIO1     (Hersteller-Doku stromleser.tasmota 2)
-#   SMI SMA V32          GPIO3 / GPIO1     (Hersteller-Firmware Christians Technikshop)
+#   Eigener Lesekopf (GPIO20/21)   RX/TX aus den Substitutionen (C3: GPIO20/GPIO21), selbst verkabelt
+#   Komplett: Hichi WiFi v2        GPIO3 / GPIO1     (Nutzerberichte)
+#   Komplett: bitShake Air         GPIO5 / GPIO4     (RX laut Community-Anleitungen, TX nicht belegt)
+#   Komplett: stromleser WiFi      GPIO3 / GPIO1     (Hersteller-Doku stromleser.tasmota 2)
+#   Komplett: SMI SMA V32          GPIO3 / GPIO1     (Hersteller-Firmware Christians Technikshop)
+# „Komplett“ = Lesekopf mit eingebautem ESP32-C3 in einem Gehäuse. Das Dashboard zeigt die Einträge gruppiert
+# und ohne den Vorsatz „Komplett:“. Gespeichert wird die Nummer der Auswahl – neue Einträge nur hinten anfügen.
 # Auf Hardware getestet ist bisher keiner davon – Rückmeldungen gern als Issue.
 
 esphome:
@@ -18,9 +20,10 @@ esphome:
         - lambda: |-
             const std::string t = id(lesekopf_typ).current_option();
             int rx = -1, tx = -1;
-            if (t == "Hichi WiFi v2" || t == "stromleser WiFi" || t == "SMI SMA V32") { rx = 3; tx = 1; }
-            else if (t == "bitShake Air") { rx = 5; tx = 4; }
-            if (rx < 0) return;        // Standard: Pins aus der Firmware
+            auto hat = [&](const char *x) { return t.find(x) != std::string::npos; };
+            if (hat("Hichi WiFi v2") || hat("stromleser WiFi") || hat("SMI SMA V32")) { rx = 3; tx = 1; }
+            else if (hat("bitShake Air")) { rx = 5; tx = 4; }
+            if (rx < 0) return;        // eigener Lesekopf: Pins aus der Firmware
             auto *u = id(uart_zaehler);
             // alte Pins freigeben, sonst hängen sie weiter am UART
             auto nr = [](const char *s) { while (*s && !isdigit((unsigned char) *s)) s++; return atoi(s); };
@@ -50,12 +53,12 @@ select:
     optimistic: true
     restore_value: true
     options:
-      - "Standard (Board)"
-      - "Hichi WiFi v2"
-      - "bitShake Air"
-      - "stromleser WiFi"
-      - "SMI SMA V32"
-    initial_option: "Standard (Board)"
+      - "Eigener Lesekopf (GPIO20/21)"
+      - "Komplett: Hichi WiFi v2"
+      - "Komplett: bitShake Air"
+      - "Komplett: stromleser WiFi"
+      - "Komplett: SMI SMA V32"
+    initial_option: "Eigener Lesekopf (GPIO20/21)"
     set_action:                  # nur bei einer Änderung durch den Nutzer, nicht beim Start
       - logger.log: "Lesekopf-Typ geändert – Neustart in 2 s"
       - lambda: |-

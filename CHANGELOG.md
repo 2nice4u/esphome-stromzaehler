@@ -14,7 +14,8 @@
   Rettung über den Knopf „Web-Zugang zurücksetzen“ in Home Assistant. Für eigene Builds `pakete/zugang.yaml`.
 - **Lesekopf-Test** (Universal): Testmuster über Spiegel oder Papier, Ergebnis mit Anleitung.
 - **Lesekopf-Typ** (ESP32-C3): Hichi WiFi v2, bitShake Air, stromleser WiFi und SMI SMA V32 mit festen Pins wählbar,
-  eine C3-Firmware für alle (noch ungetestet). Der gewählte Typ steht als Schildchen in der Kopfzeile.
+  eine C3-Firmware für alle (noch ungetestet). Auswahl gruppiert in „Eigener Lesekopf“ und „Komplettlösung“
+  (Lesekopf mit eingebautem ESP32-C3), mit Anschluss-Hinweis. Der gewählte Typ steht als Schildchen in der Kopfzeile.
 - **Diagnose** (Einstellungen → Diagnose):
   - Kennzahlen (Laufzeit, Neustarts, Netz-Abbrüche, längste Zählerlücke), letzter Neustart mit Grund,
     Speicher und Loop-Zeit mit Verlauf, Chip-Temperatur.

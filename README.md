@@ -484,11 +484,11 @@ passenden Pins, anschließend mit dem Lesekopf-Test prüfen.
 
 | Lesekopf-Typ | RX / TX | Woher die Pins stammen | Auf Hardware getestet |
 |---|---|---|---|
-| Standard (Board) | GPIO20 / GPIO21 (bzw. `rx_pin`/`tx_pin`) | Projekt | ja |
-| Hichi WiFi v2 | GPIO3 / GPIO1 | Nutzerberichte: GPIO1/3 fest am eingebauten Kopf, 4/5 und 20/21 frei | nein |
-| bitShake Air (ESP32-C3-MINI-1) | GPIO5 / GPIO4 | RX GPIO5 aus ESPHome-Anleitungen der Community; TX GPIO4 nicht belegt | nein |
-| stromleser.tasmota 2 („stromleser WiFi“) | GPIO3 / GPIO1 | Hersteller-Doku (TTL-Übersicht: eingebauter Kopf IO3/IO1, TTL1 IO5/IO4, TTL2 IO7/IO6) | nein |
-| Christians Technikshop SMI 32 („SMI SMA V32“) | GPIO3 / GPIO1 | Hersteller-Firmware (vorkonfiguriertes SML-Skript `+1,3,s,0,9600,SMI,1`) | nein |
+| Eigener Lesekopf (GPIO20/21) | GPIO20 / GPIO21 (bzw. `rx_pin`/`tx_pin`) | Projekt | ja |
+| Komplett: Hichi WiFi v2 | GPIO3 / GPIO1 | Nutzerberichte: GPIO1/3 fest am eingebauten Kopf, 4/5 und 20/21 frei | nein |
+| Komplett: bitShake Air (ESP32-C3-MINI-1) | GPIO5 / GPIO4 | RX GPIO5 aus ESPHome-Anleitungen der Community; TX GPIO4 nicht belegt | nein |
+| Komplett: stromleser.tasmota 2 („stromleser WiFi“) | GPIO3 / GPIO1 | Hersteller-Doku (TTL-Übersicht: eingebauter Kopf IO3/IO1, TTL1 IO5/IO4, TTL2 IO7/IO6) | nein |
+| Komplett: Christians Technikshop SMI 32 („SMI SMA V32“) | GPIO3 / GPIO1 | Hersteller-Firmware (vorkonfiguriertes SML-Skript `+1,3,s,0,9600,SMI,1`) | nein |
 
 Beim bitShake Air ist nur der Empfang (GPIO5) belegt – für SML-Zähler reicht das. Ob GPIO4 wirklich die Sende-LED ist,
 zeigt der Lesekopf-Test (Echo am Spiegel).
