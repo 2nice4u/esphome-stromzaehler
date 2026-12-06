@@ -2,72 +2,68 @@
 
 ## Unveröffentlicht (1.5.0)
 
-- **PV-Erzeugung (optional):** Leistung und Ertrag von einer OpenDTU holen, einstellbar im Dashboard
-  (Einstellungen → PV-Erzeugung). Neue Kennzahlen PV jetzt, Hausverbrauch und PV gesamt, Leistungsfluss
-  Sonne → Haus ↔ Netz, Punkt „PV“ in der Statusgruppe. Einträge PV Leistung, PV heute, PV gesamt, Hausverbrauch
-  und Eigenverbrauch heute in Home Assistant. Nachtzustand und Gesamtertrag 0 nach DTU-Neustart werden abgefangen.
-- **Geglättete Leistung:** neuer Eintrag „Leistung geglättet“ (gleitender Mittelwert), Fenster „Glättung“ im
-  Dashboard und in Home Assistant einstellbar.
-- **WLAN wechseln** im Dashboard (Einstellungen → WLAN, nur WLAN-Boards): Netzliste, Passwort, Verbinden – bei
-  Fehlschlag automatisch zurück ins bisherige Netz.
-- **Zugangsschutz** (Einstellungen → Zugang): Benutzer und Passwort fürs Dashboard, Digest-Anmeldung, ab Werk aus.
-  In der fertigen Firmware enthalten, für eigene Builds `pakete/zugang.yaml`. Rettung über den Knopf
-  „Web-Zugang zurücksetzen“ in Home Assistant.
-- **Lesekopf-Test** (Einstellungen → Zähler, Universal): Testmuster über Spiegel/Papier, Ergebnis mit Anleitung.
-- **Lesekopf-Typ** (ESP32-C3, Einstellungen → Zähler): Hichi WiFi v2, bitShake Air, stromleser WiFi und SMI SMA V32
-  mit festen Pin-Belegungen wählbar, eine C3-Firmware für alle (ungetestet).
-  Der gewählte Lesekopf steht als blaues Schildchen in der Kopfzeile neben der Version (bei „Standard“ ausgeblendet).
-- **Hausverbrauch** wird bei jedem neuen Zählerwert neu berechnet (so oft wie „Leistung jetzt“), nicht mehr nur alle 5–10 s.
-- **WLAN-Boards ohne Stromsparmodus** (`power_save_mode: none`): Dashboard und Home Assistant bekommen ihre Antworten
-  sofort statt erst beim nächsten Aufwachen des Funkmoduls (bis zu ~1 s pro Anfrage). Kostet ~20–30 mA mehr.
-- Kachel „Leistung jetzt“: Die Symbole springen nicht mehr hin und her, wenn die Leistung zwischen drei- und vierstellig wechselt.
-- **Dashboard sparsamer:** Die laufenden Punkte im Leistungsfluss bewegen sich nur noch 5× pro Sekunde statt als
-  Animation mit 60 Bildern pro Sekunde, und die Geschwindigkeit wechselt in 5 festen Stufen. Das spart auf schwachen Rechnern
-  deutlich Rechenzeit. Bei „Bewegung reduzieren“ im System und im Hintergrund-Tab stehen die Punkte still.
-- **Eingabe- und Auswahlfelder** unter Einstellungen deutlich besser erkennbar: hell mit kräftigem grauem Rahmen,
-  dunkel mit Rahmen in der Farbe des jeweiligen Bereichs; Hervorhebung beim Überfahren und ein Ring beim Bearbeiten.
-- **PV-Abfrage im Hintergrund:** Die Abfrage der OpenDTU läuft in einem eigenen Prozess, die Hauptschleife wartet
-  nie mehr darauf (vorher hielt jede langsame oder ausbleibende Antwort sie bis zu 1 s an). Zeit für die Antwort jetzt 3 s.
-- **Watchdog-Spur:** Startet der Watchdog den ESP neu, steht danach im Ereignisprotokoll, welcher Prozess auf den
-  Kernen lief (z. B. Hauptschleife oder Netzwerk) und welcher Programmteil zuletzt dran war.
-- **Diagnose zurücksetzen** (Einstellungen → Diagnose): setzt Neustarts, Netz-Abbrüche, Zähler-Lücke und das
-  Ereignisprotokoll auf null, z. B. vor einem neuen Testlauf.
-- PV-Abfrage bei nicht erreichbarer Quelle entschärft: danach seltener
-  (ab 3 Fehlern jede Minute, ab 5 alle 2 min, ab 7 alle 5 min); im Log nur noch eine Meldung beim Ausfall und eine bei
-  der Rückkehr; Kachel zeigt „nicht erreichbar · Adresse prüfen“, Einstellungen die Adresse und den nächsten Versuch.
-- **Testwerkzeuge** in `werkzeuge/`: Belastungstest mit Referenz-, Last- und Erholungsphase, Profilen, CSV und
-  Rückgabewert; OpenDTU-Simulator mit Fehlerarten; Zähler-Simulator über USB-TTL. Abschnitt „Testen“ mit
-  Checkliste und Release-Kriterien in der README. Neuer Test: Überlauf von millis() nach 49,7 Tagen.
-- **Testgerät** (`werkzeuge/testgeraet/`, ESP32-S3): Zähler-Simulator (SML, D0, D0-Abfrage) über UART, OpenDTU-Simulator,
-  Beobachter und Belastung des Prüflings über sein Webinterface, Stromzyklen über MOSFET-Modul, Testpläne mit Bewertung,
-  eigenes Webinterface, Protokoll als CSV.
-- Neue Diagnose-Sensoren: Chip-Temperatur; Zähler Telegramme / Fehler / Werte verworfen (standardmäßig aus).
-- PV: unplausible Leistung (unter −100 W oder über 100 kW) wird verworfen.
-- Dashboard: Kacheln für Leistung, Netzfrequenz und Phasen bleiben bei Datenausfall (z. B. Lesekopf ab) stehen und
-  zeigen „–“ statt zu verschwinden; Kachel „Hausverbrauch“ wird ausgeblendet, solange der Wechselrichter schläft.
-- **Startreihenfolge korrigiert:** Die Startaktionen der Pakete (Zugangsschutz, Lesekopf-Typ, PV, Diagnose) wurden
-  von ESPHome zu einer zusammengelegt und liefen zu früh – vor dem Laden der gespeicherten Einstellungen. Folgen:
-  Zugangsschutz nach einem Neustart nicht aktiv, Lesekopf-Typ nach Neustart wirkungslos, Neustart-Eintrag und
-  -Zähler der Diagnose gingen verloren. Jetzt hat jede Startaktion wieder ihre eigene Reihenfolge.
-- PV im Ereignisprotokoll erst ab 3 Fehlschlägen in Folge („nicht erreichbar“), „wieder erreichbar“ nur danach;
-  Hänger werden ab 1,5 s eingetragen.
+### Neu
+
+- **PV-Erzeugung (optional):** Leistung und Ertrag von einer OpenDTU, einstellbar unter Einstellungen → PV-Erzeugung.
+  Kacheln PV jetzt, Hausverbrauch und PV gesamt, Leistungsfluss Sonne → Haus ↔ Netz, Punkt „PV“ in der Statusgruppe.
+  In Home Assistant: PV Leistung, PV heute, PV gesamt, Hausverbrauch, Eigenverbrauch heute. Nachtzustand und
+  Gesamtertrag 0 nach einem DTU-Neustart werden abgefangen; fehlt der Leistungswert, gilt er als unbekannt statt 0 W.
+- **Geglättete Leistung:** gleitender Mittelwert als eigener Eintrag, Fenster im Dashboard und in Home Assistant einstellbar.
+- **WLAN wechseln** im Dashboard (nur WLAN-Boards): Netzliste, Passwort, Verbinden; bei Fehlschlag zurück ins alte Netz.
+- **Zugangsschutz** fürs Dashboard (Einstellungen → Zugang): Benutzer und Passwort, Digest-Anmeldung, ab Werk aus.
+  Rettung über den Knopf „Web-Zugang zurücksetzen“ in Home Assistant. Für eigene Builds `pakete/zugang.yaml`.
+- **Lesekopf-Test** (Universal): Testmuster über Spiegel oder Papier, Ergebnis mit Anleitung.
+- **Lesekopf-Typ** (ESP32-C3): Hichi WiFi v2, bitShake Air, stromleser WiFi und SMI SMA V32 mit festen Pins wählbar,
+  eine C3-Firmware für alle (noch ungetestet). Der gewählte Typ steht als Schildchen in der Kopfzeile.
+- **Diagnose** (Einstellungen → Diagnose):
+  - Kennzahlen (Laufzeit, Neustarts, Netz-Abbrüche, längste Zählerlücke), letzter Neustart mit Grund,
+    Speicher und Loop-Zeit mit Verlauf, Chip-Temperatur.
+  - **Ereignisprotokoll** der letzten 20 Ereignisse, bleibt über Neustarts erhalten. Nach einem Watchdog-Neustart
+    zusätzlich die **Watchdog-Spur**: welcher Prozess festhing und welcher Programmteil zuletzt lief.
+  - **Diagnosebericht** zum Herunterladen (ohne Passwörter, WLAN-Namen und Adressen) und Knopf **Zurücksetzen**.
+  - In Home Assistant: Neustart Grund, Neustarts, Netz-Abbrüche, Zähler Lücke max, Speicher frei / Minimum /
+    größter Block, Loop Zeit max, Chip-Temperatur; Zähler Telegramme / Fehler / Werte verworfen (standardmäßig aus).
+
+### Stabilität
+
+- **PV-Abfrage im Hintergrund:** läuft in einem eigenen Prozess, die Hauptschleife wartet nie mehr auf die OpenDTU.
+  Vorher hielt jede langsame oder ausbleibende Antwort sie bis zu 1 s an – die Ursache für Hänger und einen
+  Watchdog-Neustart unter Last. Bei Ausfall wird seltener gefragt (ab 3 Fehlern jede Minute, ab 5 alle 2 min,
+  ab 7 alle 5 min), Meldung nur beim Ausfall und bei der Rückkehr, unplausible Werte werden verworfen.
+- **Startreihenfolge korrigiert:** ESPHome hatte die Startaktionen der Pakete zusammengelegt und zu früh ausgeführt.
+  Dadurch waren nach einem Neustart Zugangsschutz und Lesekopf-Typ wirkungslos, und der Neustart fehlte in der Diagnose.
 - **Auslesung abgesichert** (nach einer Durchsicht von außen):
-  - D0-Zähler, die ihr Telegramm ohne abschließendes „!“ senden, liefern jetzt Werte (wurden bisher erkannt,
-    aber nie an die Sensoren gegeben).
-  - D0-Abfragebetrieb: Prüfsumme (BCC) wird geprüft; falsch oder fehlend = Telegramm verworfen.
-  - SML: Wert nur mit passender Einheit und im plausiblen Bereich; Telegramme nur mit unbekannten Codes
-    zählen nicht mehr als Erfolg; Escape-Folgen und mehrbytige Längenfelder; Verschachtelungstiefe begrenzt.
+  - D0-Zähler ohne abschließendes „!“ liefern jetzt Werte.
+  - D0-Abfragebetrieb: Prüfsumme (BCC) wird geprüft.
+  - SML: Werte nur mit passender Einheit und im plausiblen Bereich, Escape-Folgen und mehrbytige Längenfelder,
+    begrenzte Verschachtelungstiefe; Telegramme nur mit unbekannten Codes zählen nicht als Erfolg.
   - Leistung, Phasenleistung, Spannung und Frequenz werden nach 10 s ohne neuen Wert ungültig.
-  - PV: fehlt der Leistungswert in der Antwort, ist er „unbekannt“ statt 0 W; Fehlerzähler läuft nicht mehr über.
-- **Diagnose** (Einstellungen → Diagnose): Kennzahlen (Laufzeit, Neustarts, Netz-Abbrüche, längste Zählerlücke),
-  letzter Neustart mit Grund, Speicher und Loop-Zeit mit Verlauf, **Ereignisprotokoll** der letzten 20 Ereignisse
-  (bleibt über Neustarts erhalten) und **Diagnosebericht** zum Herunterladen (ohne Passwörter, WLAN-Namen, Adressen).
-  Neu in Home Assistant: „Neustart Grund“, „Neustarts“, „Netz-Abbrüche“, „Zähler Lücke max“, „Speicher frei“,
-  „Speicher Minimum“, „Speicher größter Block“, „Loop Zeit max“.
-- Testversionen kommen künftig als Pre-Release vom Branch `dev` (Tags wie `v1.5.0-test1`); das Dashboard zeigt das
-  reguläre Release auch bei installierter Testversion als neuer an.
-- Statusboxen am Handy untereinander statt nebeneinander; Lesekopf-Pins zweizeilig (RX blau „empfängt vom Zähler“, TX orange „sendet zum Zähler“).
-- UART-Empfangspuffer auf 2 KB vergrößert, damit kurze Wartezeiten der Hauptschleife keine Telegramme kosten.
+  - UART-Empfangspuffer auf 2 KB vergrößert; Überlauf von millis() nach 49,7 Tagen getestet.
+- **WLAN-Boards ohne Stromsparmodus:** Dashboard und Home Assistant bekommen ihre Antworten sofort statt erst beim
+  nächsten Aufwachen des Funkmoduls (bis zu ~1 s pro Anfrage). Kostet ~20–30 mA mehr.
+
+### Dashboard
+
+- **Eingabe- und Auswahlfelder** unter Einstellungen deutlich besser erkennbar: hell mit kräftigem Rahmen, dunkel mit
+  Rahmen in der Farbe des Bereichs.
+- **Hausverbrauch** wird bei jedem neuen Zählerwert neu berechnet, so oft wie „Leistung jetzt“.
+- **Sparsamer:** Die Punkte im Leistungsfluss bewegen sich 5× pro Sekunde statt als Animation mit 60 Bildern pro
+  Sekunde. Bei „Bewegung reduzieren“ und im Hintergrund-Tab stehen sie still.
+- Kachel „Leistung jetzt“: Symbole springen nicht mehr, wenn die Leistung zwischen drei- und vierstellig wechselt.
+- Kacheln für Leistung, Netzfrequenz und Phasen bleiben bei Datenausfall mit „–“ stehen; „Hausverbrauch“ wird
+  ausgeblendet, solange der Wechselrichter schläft.
+- Am Handy: Statusboxen untereinander, Lesekopf-Pins zweizeilig (RX blau, TX orange).
+
+### Testen und Ablauf
+
+- **Testwerkzeuge** in `werkzeuge/`: Belastungstest mit Referenz-, Last- und Erholungsphase, Profilen, CSV und
+  Rückgabewert; OpenDTU-Simulator; Zähler-Simulator über USB-TTL. Abschnitt „Testen“ mit Checkliste und
+  Release-Kriterien in der README.
+- **Testgerät** (`werkzeuge/testgeraet/`, ESP32-S3): simuliert Zähler (SML, D0, D0-Abfrage) und OpenDTU, beobachtet
+  und belastet den Prüfling, schaltet ihn über ein MOSFET-Modul aus und ein, Testpläne mit Bewertung, eigenes
+  Webinterface mit Protokoll als CSV und Absturzbericht.
+- Testversionen kommen als Pre-Release vom Branch `dev` (Tags wie `v1.5.0-test1`); das Dashboard zeigt das reguläre
+  Release auch bei installierter Testversion als neuer an.
 - README: Hinweis „neue Version sofort holen“ (`refresh: 0s`).
 
 ## 1.4.0
