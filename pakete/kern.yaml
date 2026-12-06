@@ -4,7 +4,7 @@
 #   p_l1..p_l3 (W), u_l1..u_l3 (V), netz_f (Hz)  – fehlende Werte bleiben einfach leer
 
 substitutions:
-  projekt_version: "1.5.0-dev"
+  projekt_version: "1.5.0"
 
 # Diagnose (Neustart-Grund, Speicher, Loop-Zeit, Ereignisprotokoll) – eigenes Paket neben dieser Datei
 packages:

@@ -451,7 +451,9 @@ fließen die Punkte dann Sonne → Haus und Haus ↔ Netz.
 - Ein Gesamtertrag von 0 oder kleiner als zuvor (z. B. direkt nach einem Neustart der DTU) wird ignoriert, damit
   Home Assistant keinen Zählersprung sieht. „PV heute“ rechnet der ESP selbst ab Mitternacht.
 - Ist die Quelle nicht erreichbar, zeigt das Dashboard „–“ und den Grund; nach 3 Fehlern fragt der ESP nur noch
-  jede Minute.
+  jede Minute, ab 5 alle 2 und ab 7 alle 5 Minuten.
+- Die Abfrage läuft im Hintergrund – eine langsame oder ausgefallene Quelle bremst die Zählerauslesung nicht.
+- „Hausverbrauch“ wird bei jedem neuen Zählerwert neu berechnet (mit dem letzten PV-Wert).
 
 ## WLAN wechseln
 
@@ -479,8 +481,10 @@ Enthalten in der fertigen Firmware; für eigene Builds `pakete/zugang.yaml` in d
 ## Fertige WLAN-Leseköpfe mit ESP32-C3
 
 Einige fertige Leseköpfe haben einen ESP32-C3 eingebaut. Sie laufen mit der **esp32-c3-Firmware**; den Lesekopf
-stellt man danach im Dashboard ein: **Einstellungen → Zähler → Lesekopf-Typ**. Der ESP startet neu und nutzt die
-passenden Pins, anschließend mit dem Lesekopf-Test prüfen.
+stellt man danach im Dashboard ein: **Einstellungen → Zähler → Lesekopf-Typ**. Die Auswahl ist gruppiert in
+**Eigener Lesekopf** (selbst an einen C3 angeschlossen: VCC → 3V3, GND → GND, TX des Kopfs → GPIO20, RX → GPIO21)
+und **Komplettlösung** (Lesekopf mit eingebautem ESP32-C3); aufgeklappt stehen die Pins dabei. Der ESP startet neu
+und nutzt die passenden Pins, anschließend mit dem Lesekopf-Test prüfen.
 
 | Lesekopf-Typ | RX / TX | Woher die Pins stammen | Auf Hardware getestet |
 |---|---|---|---|
@@ -559,11 +563,16 @@ Im Dashboard unter **Einstellungen → Diagnose** – hilft, wenn der ESP zickt,
   der Seite. Sinkt „Speicher frei“ über Stunden stetig, ist es ein Speicherleck; Loop-Spitzen zeigen Hänger.
 - **Ereignisse:** die letzten 20 mit Uhrzeit, bleiben über Neustarts erhalten – Neustart mit Grund, Netzwerk und
   Home Assistant/MQTT getrennt/verbunden, Zähler ohne Daten, PV-Quelle nicht erreichbar, Hänger ab 1,5 s,
-  Speicher knapp, Firmware-Update, geänderter Lesekopf-Typ, WLAN-Wechsel, Web-Zugang. Nach einem Watchdog-Neustart
+  Speicher knapp, Firmware-Update, geänderter Lesekopf-Typ, WLAN-Wechsel, Web-Zugang, gesunkener Zählerstand.
+  Wiederholte Ausfälle derselben Sache innerhalb von 10 min werden zu einem Sammeleintrag zusammengefasst
+  (z. B. „Zähler: 14× weg, max 95 s“), damit sie Neustarts nicht aus der Liste drängen. Nach einem Watchdog-Neustart
   zusätzlich die **Watchdog-Spur**: welcher Prozess auf den Kernen lief (`loopTask` = Hauptschleife hing,
   `IDLE0`/`IDLE1` = ein Kern war dauerhaft belegt, z. B. vom Netzwerk) und welcher Programmteil zuletzt dran war.
-- **Zurücksetzen** setzt Neustarts, Netz-Abbrüche, Zähler-Lücke und Ereignisse auf null (z. B. vor einem Testlauf;
-  vorher am besten den Diagnosebericht speichern).
+- **Letzter Absturzbericht** (nur nach einem Absturz): Grund, Kern, PC und Backtrace-Adressen, im Flash gespeichert
+  bis zum nächsten Absturz. Mit „kopieren“ an eine Meldung hängen – zusammen mit der passenden `firmware.elf`
+  lässt sich daraus die Stelle im Programm bestimmen.
+- **Zurücksetzen** setzt Neustarts, Netz-Abbrüche, Zähler-Lücke, Ereignisse und den Absturzbericht auf null
+  (z. B. vor einem Testlauf; vorher am besten den Diagnosebericht speichern).
 - **Diagnosebericht ↓** speichert alle Werte und Ereignisse als Datei – ohne Passwörter, WLAN-Namen, IP-Adressen,
   Standort und Zählernummer. Bei einem Problem einfach an die Meldung auf GitHub hängen.
 

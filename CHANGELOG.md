@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht (1.5.0)
+## 1.5.0 – 7. Dezember 2026
 
 ### Neu
 
