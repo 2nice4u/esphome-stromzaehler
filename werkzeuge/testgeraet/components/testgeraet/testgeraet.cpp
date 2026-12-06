@@ -381,7 +381,7 @@ void Testgeraet::plan_schritt_(int i) {
   if (s.rolle == 1) plan_ref_von_ = t + 20 / TG_PLAN_TEILER;           // die ersten 20 s nicht werten (Einschwingen)
   if (i > 0 && pl.s[i - 1].rolle == 1) plan_ref_bis_ = t;
   if (s.rolle == 2) plan_erh_von_ = t + s.dauer / 2 / TG_PLAN_TEILER;  // Erholung: zweite Hälfte werten
-  if (i == 0 || pl.s[i - 1].rolle == 1) plan_gut_start_ = gesendet_[0];
+  if (i == 0 || pl.s[i - 1].rolle == 1) { plan_gut_start_ = gesendet_[0]; plan_gut_von_s_ = t; }
   z_an_ = true;
   dtu_.an = true;
   if (s.zmodus >= 0) modus_ = s.zmodus;
@@ -431,7 +431,9 @@ void Testgeraet::plan_auswerten_() {
   r += b;
   // 4) Zählerauslesung: Telegramme am Prüfling passen zu den gesendeten (nur wenn der Prüfling sie meldet)
   if (!strom_plan && ges.tele_bis > ges.tele_von) {
-    const int32_t soll = (int32_t) (gesendet_[0] - plan_gut_start_), ist = (int32_t) (ges.tele_bis - ges.tele_von);
+    // empfangene Telegramme im selben Zeitfenster wie die gesendeten zählen (ohne Referenzphase)
+    const auto tb = p_.bilanz(plan_gut_von_s_, ende);
+    const int32_t soll = (int32_t) (gesendet_[0] - plan_gut_start_), ist = (int32_t) (tb.tele_bis - tb.tele_von);
     const int32_t tol = 3 + soll / 100 + (int32_t) (p_.beob_takt_s * 1000 / std::max<uint32_t>(takt_ms_, 50)) * 2;
     if (std::abs(ist - soll) > tol) { ok = false; snprintf(b, sizeof(b), "✗ Telegramme %d statt %d · ", (int) ist, (int) soll); }
     else snprintf(b, sizeof(b), "✓ Telegramme %d (gesendet %d) · ", (int) ist, (int) soll);

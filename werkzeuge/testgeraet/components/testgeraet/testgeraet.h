@@ -77,6 +77,7 @@ class Testgeraet : public Component, public uart::UARTDevice {
   int plan_{-1}, plan_schritt_nr_{0};
   uint32_t plan_schritt_ende_{0}, plan_start_s_{0}, plan_ref_von_{0}, plan_ref_bis_{0}, plan_erh_von_{0};
   uint32_t plan_gut_start_{0};
+  uint32_t plan_gut_von_s_{0};   // ab hier werden gesendete und empfangene Telegramme verglichen
   std::string plan_ergebnis_;
   bool plan_bestanden_{false};
   std::string start_grund_;      // warum das Testgerät zuletzt (neu) gestartet ist
