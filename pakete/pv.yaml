@@ -193,15 +193,17 @@ interval:
           if (id(pv_st) == "fehler" && id(pv_ok_ms) != 0 && millis() - id(pv_ok_ms) > 60000) id(pv_w) = NAN;
       # Ausfall erst ab 3 Fehlern in Folge melden (einzelne langsame Antworten sind normal), Rückkehr nur danach
       - lambda: |-
+          static uint32_t weg_ms = 0;
           if (id(pv_fehler_n) >= 3 && !id(pv_gemeldet)) {
             id(pv_gemeldet) = true;
+            weg_ms = millis();
             ESP_LOGW("pv", "PV-Quelle unter %s nicht erreichbar (%s) – weitere Versuche werden seltener und nicht mehr gemeldet",
                      id(pv_adresse).state.c_str(), id(pv_msg).c_str());
-            diag::neu(diag::L(id(diag_log)), 2, "PV-Quelle nicht erreichbar");
+            diag::serie_weg(diag::L(id(diag_log)), 4, "PV-Quelle", "PV-Quelle nicht erreichbar");
           } else if (id(pv_fehler_n) == 0 && id(pv_gemeldet)) {
             id(pv_gemeldet) = false;
             ESP_LOGI("pv", "PV-Quelle wieder erreichbar");
-            diag::neu(diag::L(id(diag_log)), 1, "PV-Quelle wieder erreichbar");
+            diag::serie_da(diag::L(id(diag_log)), 4, "PV-Quelle", (millis() - weg_ms) / 1000, "PV-Quelle wieder erreichbar");
           }
 
 sensor:

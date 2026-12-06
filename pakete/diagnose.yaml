@@ -188,23 +188,35 @@ interval:
           uint8_t &z = id(dg_zustand);
 
           // Netz / Home Assistant / MQTT: Wechsel erst melden, wenn er 5 s anhält (kurze Aussetzer ignorieren)
-          auto pruefe = [&](int i, uint8_t bit, bool an, const char *da, const char *weg, bool zaehlen) {
+          // Wiederholte Ausfälle innerhalb von 10 min werden zu einem Sammeleintrag (diag::serie_*)
+          static uint32_t weg_seit[3] = {0, 0, 0};
+          auto pruefe = [&](int i, uint8_t bit, bool an, const char *name, const char *da, const char *weg, bool zaehlen) {
             const bool war = z & bit;
             if (an == war) { id(dg_seit)[i] = 0; return; }
             if (id(dg_seit)[i] == 0) { id(dg_seit)[i] = jetzt ? jetzt : 1; return; }
             if (jetzt - id(dg_seit)[i] < 5000) return;
             id(dg_seit)[i] = 0;
-            if (an) { z |= bit; diag::neu(diag::L(id(diag_log)), 1, da); }
-            else { z &= ~bit; diag::neu(diag::L(id(diag_log)), 2, weg); if (zaehlen) id(dg_abbrueche)++; }
+            if (an) {
+              z |= bit;
+              // nach dem Start (war noch nie verbunden) kein Ausfall
+              if (weg_seit[i]) diag::serie_da(diag::L(id(diag_log)), i, name, (jetzt - 5000 - weg_seit[i]) / 1000, da);
+              else diag::neu(diag::L(id(diag_log)), 1, da);
+              weg_seit[i] = 0;
+            } else {
+              z &= ~bit;
+              weg_seit[i] = jetzt > 5001 ? jetzt - 5000 : 1;
+              diag::serie_weg(diag::L(id(diag_log)), i, name, weg);
+              if (zaehlen) id(dg_abbrueche)++;
+            }
           };
-          pruefe(0, 1, network::is_connected(), "Netzwerk verbunden", "Netzwerk getrennt", true);
+          pruefe(0, 1, network::is_connected(), "Netzwerk", "Netzwerk verbunden", "Netzwerk getrennt", true);
           #ifdef USE_API
           pruefe(1, 2, api::global_api_server != nullptr && api::global_api_server->is_connected(),
-                 "Home Assistant verbunden", "Home Assistant getrennt", false);
+                 "Home Assistant", "Home Assistant verbunden", "Home Assistant getrennt", false);
           #endif
           #ifdef USE_MQTT
           pruefe(2, 4, mqtt::global_mqtt_client != nullptr && mqtt::global_mqtt_client->is_connected(),
-                 "MQTT verbunden", "MQTT getrennt", false);
+                 "MQTT", "MQTT verbunden", "MQTT getrennt", false);
           #endif
 
           // Zähler: Lücken ohne gültige Daten (normal kommt etwa jede Sekunde ein Telegramm)
@@ -220,13 +232,13 @@ interval:
               if (z & 8) {
                 z &= ~8;
                 char b[46]; snprintf(b, sizeof(b), "Zähler: Daten wieder da (%u s Lücke)", (unsigned) (luecke / 1000));
-                diag::neu(diag::L(id(diag_log)), 1, b);
+                diag::serie_da(diag::L(id(diag_log)), 3, "Zähler", luecke / 1000, b);
               }
             }
             letzte = zl;
           } else if (jetzt - zl > 30000 && !(z & 8)) {
             z |= 8;
-            diag::neu(diag::L(id(diag_log)), 2, "Zähler: seit 30 s keine Daten");
+            diag::serie_weg(diag::L(id(diag_log)), 3, "Zähler", "Zähler: seit 30 s keine Daten");
           }
 
           // Uhrzeit nachtragen, Anzeige aktualisieren, neue Ereignisse sofort im Flash sichern

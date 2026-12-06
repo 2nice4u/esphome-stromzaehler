@@ -56,11 +56,16 @@ inline uint32_t jetzt() {
   return t > 1600000000 ? (uint32_t) t : 0;   // vor dem ersten Zeitabgleich steht die Uhr auf 1970
 }
 
-inline void neu(Log &l, uint8_t typ, const char *txt) {
+// neues Ereignis; liefert seine Kennung (millis, eindeutig gemacht) für serie_*()
+inline uint32_t neu(Log &l, uint8_t typ, const char *txt) {
+  static uint32_t zuletzt = 0;
   if (l.kopf >= N) l.kopf = 0;
   Ereignis &e = l.e[l.kopf];
   e.t = jetzt();
-  e.ms = esphome::millis();
+  uint32_t ms = esphome::millis();
+  if (ms == 0 || ms == zuletzt) ms = zuletzt + 1;
+  zuletzt = ms;
+  e.ms = ms;
   e.typ = typ;
   e.boot = l.boot;
   strncpy(e.txt, txt, sizeof(e.txt) - 1);
@@ -69,6 +74,76 @@ inline void neu(Log &l, uint8_t typ, const char *txt) {
   if (l.anzahl < N) l.anzahl++;
   geaendert() = true;
   sichern() = true;
+  return ms;
+}
+
+// Wiederkehrende Aus/An-Paare zusammenfassen, damit sie das Protokoll nicht volllaufen lassen (und Neustarts
+// verdrängen): fällt dieselbe Sache innerhalb von 10 min nach der letzten Rückkehr wieder aus, wird kein neues
+// Paar geschrieben, sondern ein Sammeleintrag oben gehalten, z. B. "Zähler: 14× weg, max 95 s".
+// Gruppen: 0 Netzwerk, 1 Home Assistant, 2 MQTT, 3 Zähler, 4 PV. Nur im RAM – nach einem Neustart beginnt es neu.
+struct Serie {
+  uint32_t ms;       // Kennung des Eintrags, der fortgeschrieben wird
+  uint32_t ende;     // millis der letzten Rückkehr
+  uint16_t n;        // Ausfälle in der Serie
+  uint32_t max_s;    // längster Ausfall
+};
+static const uint32_t SERIE_FENSTER = 600000;
+inline Serie &serie(int g) { static Serie s[5] = {}; return s[g]; }
+
+inline int finde(Log &l, uint32_t ms) {
+  if (ms == 0) return -1;
+  for (int k = 0; k < l.anzahl && k < N; k++) {
+    const int i = (l.kopf - 1 - k + 2 * N) % N;
+    if (l.e[i].ms == ms && l.e[i].boot == l.boot) return i;
+  }
+  return -1;
+}
+
+// Eintrag i herausnehmen (die anderen behalten ihre Reihenfolge)
+inline void entfernen(Log &l, int i) {
+  Ereignis tmp[N];
+  int n = 0;
+  const int start = (l.kopf - l.anzahl + 2 * N) % N;
+  for (int k = 0; k < l.anzahl && k < N; k++) {
+    const int j = (start + k) % N;
+    if (j != i) tmp[n++] = l.e[j];
+  }
+  memset(l.e, 0, sizeof(l.e));
+  for (int k = 0; k < n; k++) l.e[k] = tmp[k];
+  l.anzahl = n;
+  l.kopf = n % N;
+}
+
+inline void serie_weg(Log &l, int g, const char *name, const char *txt) {
+  Serie &s = serie(g);
+  const int i = finde(l, s.ms);
+  if (s.n >= 1 && s.ende != 0 && esphome::millis() - s.ende < SERIE_FENSTER && i >= 0) {
+    if (s.n < 9999) s.n++;
+    entfernen(l, i);
+    char b[46];
+    snprintf(b, sizeof(b), "%s: %u× weg, max %u s · jetzt weg", name, (unsigned) s.n, (unsigned) s.max_s);
+    s.ms = neu(l, 2, b);
+  } else {
+    s = Serie{};
+    s.n = 1;
+    s.ms = neu(l, 2, txt);
+  }
+}
+
+inline void serie_da(Log &l, int g, const char *name, uint32_t dauer_s, const char *txt) {
+  Serie &s = serie(g);
+  if (dauer_s > s.max_s) s.max_s = dauer_s;
+  s.ende = esphome::millis();
+  if (s.ende == 0) s.ende = 1;
+  const int i = finde(l, s.ms);
+  if (s.n >= 2 && i >= 0) {
+    entfernen(l, i);
+    char b[46];
+    snprintf(b, sizeof(b), "%s: %u× weg, max %u s", name, (unsigned) s.n, (unsigned) s.max_s);
+    s.ms = neu(l, 2, b);
+  } else {
+    s.ms = neu(l, 1, txt);
+  }
 }
 
 // Absturzbericht: ESPHome hebt ihn nur bis zum nächsten Neustart auf und gibt ihn einmal an einen Log-Client.

@@ -20,6 +20,8 @@
     Speicher und Loop-Zeit mit Verlauf, Chip-Temperatur.
   - **Ereignisprotokoll** der letzten 20 Ereignisse, bleibt über Neustarts erhalten. Nach einem Watchdog-Neustart
     zusätzlich die **Watchdog-Spur**: welcher Prozess festhing und welcher Programmteil zuletzt lief.
+  - Wiederholte Ausfälle (Zähler, PV-Quelle, Netzwerk, Home Assistant, MQTT) innerhalb von 10 min werden zu einem
+    Sammeleintrag wie „Zähler: 14× weg, max 95 s“, damit sie Neustarts und Watchdog-Einträge nicht verdrängen.
   - **Diagnosebericht** zum Herunterladen (ohne Passwörter, WLAN-Namen und Adressen) und Knopf **Zurücksetzen**.
   - **Absturzbericht:** Nach einem Absturz bleiben Grund, PC und Backtrace im Flash gespeichert, stehen unter
     Diagnose (mit Kopieren-Knopf) und im Diagnosebericht – bis zum nächsten Absturz oder „Zurücksetzen“.
