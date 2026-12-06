@@ -207,7 +207,7 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .in{height:30px;border-radius:7px;border:1.5px solid var(--inbd,color-mix(in srgb,var(--sacc,var(--bl)) 45%,var(--bd)));background-color:var(--inp);color:var(--t1);padding:0 8px;font:inherit;font-size:13px;flex:0 1 190px;width:190px;min-width:110px;box-shadow:var(--insh,0 1px 2px rgba(0,0,0,.05));transition:border-color .12s,box-shadow .12s}
 .in:hover{border-color:var(--inbdh,var(--sacc,var(--bl)))}
 .in:focus{outline:none;border-color:var(--infc,var(--sacc,var(--bl)));box-shadow:0 0 0 3px color-mix(in srgb,var(--infc,var(--sacc,var(--bl))) 25%,transparent)}
-select.in{padding-right:var(--inpr,26px);appearance:var(--inapp,none);-webkit-appearance:var(--inapp,none);background-image:var(--inchev,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa1af' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"));background-repeat:no-repeat;background-position:right 8px center}
+#me_typ optgroup{color:var(--bl);font-weight:700}#me_typ option{color:var(--t1);font-weight:400}select.in{padding-right:var(--inpr,26px);appearance:var(--inapp,none);-webkit-appearance:var(--inapp,none);background-image:var(--inchev,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa1af' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"));background-repeat:no-repeat;background-position:right 8px center}
 .btn{display:inline-flex;align-items:center;gap:6px;border-radius:999px;border:none;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;background:rgba(249,115,22,.15);color:var(--st);white-space:nowrap;flex:none}
 .fb{font-size:12px;color:var(--t2);min-height:18px}
 .full{width:100%;flex:none;max-width:none}
@@ -538,6 +538,10 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
     // Punkte auf einer Leitung: je mehr Leistung, desto schneller (5 feste Stufen). Bewegt per Zeitgeber 5× pro Sekunde
     // statt als CSS-Animation – die würde 60× pro Sekunde neu berechnet und gezeichnet (kostet auf schwachen Rechnern
     // spürbar Rechenzeit). Bei "Bewegung reduzieren" im System und im Hintergrund-Tab stehen die Punkte still.
+    // Lesekopf-Auswahl: Anzeigename und Pins (siehe pakete/lesekopf-typ.yaml)
+    const lkKurz = x => String(x).replace(/^Komplett:\s*/, '').replace(/\s*\(GPIO20\/21\)$/, '');
+    const lkPins = x => /bitShake/.test(x) ? 'RX 5 / TX 4' : /^Komplett:/.test(x) ? 'RX 3 / TX 1' : 'RX 20 / TX 21';
+    const lkLang = x => '\u00a0\u00a0\u00a0\u00a0' + lkKurz(x) + ' · ' + lkPins(x);
     const FLUSS_STUFEN = [[100, 3], [400, 1.8], [1000, 1.1], [2500, 0.75], [Infinity, 0.5]];
     const FLUSS_TAKT = 200, LAUF = {};
     const flussRuhig = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -719,12 +723,17 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
           ts.dataset.o = o;
           // gruppiert: eigener Lesekopf / Komplettlösung (Lesekopf mit eingebautem ESP32-C3), ohne Vorsatz „Komplett:“
           const opts = E.lesekopf_typ.options || [];
-          const opt = x => `<option value="${esc(x)}">${esc(x.replace(/^Komplett:\s*/, ''))}</option>`;
+          const opt = x => `<option value="${esc(x)}">${esc(lkKurz(x))}</option>`;
           const eig = opts.filter(x => !/^Komplett:/.test(x)), kom = opts.filter(x => /^Komplett:/.test(x));
           setHTML(ts, (eig.length ? `<optgroup label="Eigener Lesekopf">${eig.map(opt).join('')}</optgroup>` : '') +
                       (kom.length ? `<optgroup label="Komplettlösung (Lesekopf mit ESP32-C3)">${kom.map(opt).join('')}</optgroup>` : ''));
+          // aufgeklappt: eingerückt und mit Pins, zugeklappt nur der Name (sonst wird das Feld zu breit)
+          const lang = an => { for (const o of ts.options) { const t = an ? lkLang(o.value) : lkKurz(o.value); if (o.textContent !== t) o.textContent = t; } };
+          ts.onfocus = ts.onmousedown = ts.ontouchstart = () => lang(true);
+          ts.onblur = () => lang(false);
           ts.onchange = async () => {
             const neu = ts.value;
+            ts.blur();
             if (!confirm('Lesekopf „' + neu.replace(/^Komplett:\s*/, '') + '“ einstellen?\n\nDer ESP startet dafür neu. Danach mit dem Lesekopf-Test prüfen, ob es passt.')) { ts.value = T.lesekopf_typ || ''; return; }
             if (await act('lesekopf_typ', 'set', { option: neu }, 'me_fb')) { T.lesekopf_typ = neu; $('me_fb').textContent = '✓ gespeichert – ESP startet neu …'; }
           };
