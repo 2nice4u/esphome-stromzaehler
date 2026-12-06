@@ -40,6 +40,8 @@
   - SML: Werte nur mit passender Einheit und im plausiblen Bereich, Escape-Folgen und mehrbytige Längenfelder,
     begrenzte Verschachtelungstiefe; Telegramme nur mit unbekannten Codes zählen nicht als Erfolg.
   - Leistung, Phasenleistung, Spannung und Frequenz werden nach 10 s ohne neuen Wert ungültig.
+  - „Bezug heute“ und „Einspeisung heute“ werden nie negativ: Sinkt der Zählerstand unter den Stand von 0:00 Uhr
+    (Zählertausch, Simulator), beginnt der Tageswert neu, mit Eintrag im Ereignisprotokoll.
   - UART-Empfangspuffer auf 2 KB vergrößert; Überlauf von millis() nach 49,7 Tagen getestet.
 - **WLAN-Boards ohne Stromsparmodus:** Dashboard und Home Assistant bekommen ihre Antworten sofort statt erst beim
   nächsten Aufwachen des Funkmoduls (bis zu ~1 s pro Anfrage). Kostet ~20–30 mA mehr.

@@ -112,6 +112,11 @@ sensor:
       if (!id(bezug_gesamt).has_state() || std::isnan(id(bezug_gesamt).state)) return {};
       if (!id(sntp_time).now().is_valid()) return {};   // erst nach Zeitabgleich (Tageswechsel prüfen)
       if (std::isnan(id(d0_imp))) { id(d0_imp) = id(bezug_gesamt).state; if (id(d0_tag) == 0) id(d0_tag) = zs_tag(id(sntp_time).now()); }
+      // Zählerstand unter dem Stand von 0:00 Uhr (Zählertausch, Simulator neu gestartet): heute neu beginnen
+      if (id(bezug_gesamt).state < id(d0_imp) - 0.001f) {
+        id(d0_imp) = id(bezug_gesamt).state;
+        diag::neu(diag::L(id(diag_log)), 2, "Bezug: Zählerstand gesunken, heute neu");
+      }
       return id(bezug_gesamt).state - id(d0_imp);
 
   - platform: template
@@ -126,6 +131,11 @@ sensor:
       if (!id(einsp_gesamt).has_state() || std::isnan(id(einsp_gesamt).state)) return {};
       if (!id(sntp_time).now().is_valid()) return {};   // erst nach Zeitabgleich (Tageswechsel prüfen)
       if (std::isnan(id(d0_exp))) { id(d0_exp) = id(einsp_gesamt).state; if (id(d0_tag) == 0) id(d0_tag) = zs_tag(id(sntp_time).now()); }
+      // Zählerstand unter dem Stand von 0:00 Uhr (Zählertausch, Simulator neu gestartet): heute neu beginnen
+      if (id(einsp_gesamt).state < id(d0_exp) - 0.001f) {
+        id(d0_exp) = id(einsp_gesamt).state;
+        diag::neu(diag::L(id(diag_log)), 2, "Einspeisung: Stand gesunken, heute neu");
+      }
       return id(einsp_gesamt).state - id(d0_exp);
 
   # ---- Geglättete Leistung: gleitender Mittelwert über "Glättung" Sekunden (0/1 = aus) ----
