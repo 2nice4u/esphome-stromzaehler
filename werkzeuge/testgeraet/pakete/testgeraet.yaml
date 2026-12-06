@@ -140,7 +140,7 @@ select:
     id: plan_wahl
     name: "Testplan"
     icon: mdi:clipboard-list-outline
-    options: ["Schnelltest (15 min)", "Zähler-Fehler (10 min)", "OpenDTU-Fehler (15 min)", "Belastung (20 min)", "Stromausfall (Zyklen)", "Dauertest (12 h)"]
+    options: ["Schnelltest (15 min)", "Zähler-Fehler (10 min)", "OpenDTU-Fehler (15 min)", "Belastung (20 min)", "Stromausfall (Zyklen)", "Dauertest (12 h)", "Dauertest (3 h)", "Dauertest (6 h)"]
     initial_option: "Schnelltest (15 min)"
     optimistic: true
     restore_value: true

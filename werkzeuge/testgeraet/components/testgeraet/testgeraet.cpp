@@ -269,9 +269,17 @@ static const Schritt P_STROM[] = {{"Referenz", 60, tsim::M_GUT, -1, 0, -1, 1, 0}
 static const Schritt P_NACHT[] = {{"Referenz", 300, tsim::M_GUT, -1, 0, tsim::D_OK, 1, 0},
                                   {"Dauerlast", 43200, MODUS_MIX, 0, 0, tsim::D_ZUFALL, 0, 2},
                                   {"Erholung", 300, tsim::M_GUT, -1, 0, tsim::D_OK, 2, 0}};
+// kürzere Dauertests: gleicher Ablauf, Dauerlast 3 h bzw. 6 h
+static const Schritt P_DAUER3[] = {{"Referenz", 300, tsim::M_GUT, -1, 0, tsim::D_OK, 1, 0},
+                                   {"Dauerlast", 10800, MODUS_MIX, 0, 0, tsim::D_ZUFALL, 0, 2},
+                                   {"Erholung", 300, tsim::M_GUT, -1, 0, tsim::D_OK, 2, 0}};
+static const Schritt P_DAUER6[] = {{"Referenz", 300, tsim::M_GUT, -1, 0, tsim::D_OK, 1, 0},
+                                   {"Dauerlast", 21600, MODUS_MIX, 0, 0, tsim::D_ZUFALL, 0, 2},
+                                   {"Erholung", 300, tsim::M_GUT, -1, 0, tsim::D_OK, 2, 0}};
 static const Plan PLAENE[] = {{"Schnelltest (15 min)", P_SCHNELL, 4}, {"Zähler-Fehler (10 min)", P_ZAEHLER, 3},
                               {"OpenDTU-Fehler (15 min)", P_DTU, 3}, {"Belastung (20 min)", P_LAST, 4},
-                              {"Stromausfall (Zyklen)", P_STROM, 3}, {"Dauertest (12 h)", P_NACHT, 3}};
+                              {"Stromausfall (Zyklen)", P_STROM, 3}, {"Dauertest (12 h)", P_NACHT, 3},
+                              {"Dauertest (3 h)", P_DAUER3, 3}, {"Dauertest (6 h)", P_DAUER6, 3}};   // neue Pläne hinten anfügen (Auswahl merkt sich die Nummer)
 static const int PLAN_ANZAHL = sizeof(PLAENE) / sizeof(PLAENE[0]);
 #ifndef TG_PLAN_TEILER
 #define TG_PLAN_TEILER 1   // nur für Tests: Pläne im Zeitraffer (z. B. -DTG_PLAN_TEILER=60)

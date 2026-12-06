@@ -35,6 +35,7 @@ logger:
   hardware_uart: USB_SERIAL_JTAG   # Log über die USB-Buchse, die UARTs bleiben frei
 
 api:
+  reboot_timeout: 0s     # nicht alle 15 min neu starten, wenn kein Home Assistant verbunden ist
   encryption:
     key: !secret api_key
 
