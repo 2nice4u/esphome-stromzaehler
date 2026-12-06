@@ -7,6 +7,9 @@ packages:
   wlan_laufzeit: !include wlan-laufzeit.yaml   # WLAN im Dashboard wechseln
 
 wifi:
+  # Kein WLAN-Stromsparen: sonst schläft der ESP zwischen den Funk-Beacons und jede Anfrage ans Dashboard dauert
+  # ~1 s länger (kostet ~20–30 mA mehr – bei einem Gerät am Netzteil egal)
+  power_save_mode: none
   ap: {}
 
 captive_portal:

@@ -10,6 +10,9 @@ packages:
   hw: !include hw/d1-mini-esp32.yaml   # Pins, Chip, Logger
 
 wifi:
+  # Kein WLAN-Stromsparen: sonst schläft der ESP zwischen den Funk-Beacons und jede Anfrage ans Dashboard dauert
+  # ~1 s länger (kostet ~20–30 mA mehr – bei einem Gerät am Netzteil egal)
+  power_save_mode: none
   ssid: !secret wifi_ssid
   password: !secret wifi_password
   ap:              # Notfall-Hotspot "<name> Fallback Hotspot", falls das WLAN nicht erreichbar ist
