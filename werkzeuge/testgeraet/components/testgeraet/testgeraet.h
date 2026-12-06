@@ -80,6 +80,9 @@ class Testgeraet : public Component, public uart::UARTDevice {
   std::string plan_ergebnis_;
   bool plan_bestanden_{false};
   std::string start_grund_;      // warum das Testgerät zuletzt (neu) gestartet ist
+  std::string absturz_;          // Absturzbericht des letzten Starts (Zeilen von esp32.crash), sonst leer
+  bool absturz_sammeln_{false};
+  void absturz_lesen_();
   void spur_setzen_(bool aktiv);  // laufenden Plan im RTC-Speicher vermerken (übersteht einen Neustart)
   void spur_pruefen_();          // nach dem Start: Plan durch Neustart abgebrochen?
 

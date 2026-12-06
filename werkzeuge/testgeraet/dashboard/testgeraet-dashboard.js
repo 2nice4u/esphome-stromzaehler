@@ -65,6 +65,7 @@ input.t{width:190px;text-align:left}a{color:var(--bl)}`;
    <div class="bar"><i id="pl_bar" style="width:0"></i></div>
    <div class="erg" id="pl_erg" hidden></div>
    <div class="row"><span class="lb">Testgerät</span><span id="tg_info">–</span></div>
+   <div id="tg_absw" hidden><div class="row"><span class="lb">Absturzbericht des letzten Starts</span><button class="btn" id="tg_abk">kopieren</button></div><pre id="tg_abs" style="white-space:pre-wrap;font-size:11px;margin:4px 0 0;padding:8px;border-radius:8px;background:var(--bg);overflow:auto;max-height:220px"></pre></div>
    <div class="hint">Ein Plan stellt Zähler-Sim, OpenDTU-Sim, Belastung und Stromzyklen selbst ein und bewertet am Ende: keine Neustarts, Speicher erholt, Hauptschleife nie über 3 s, Telegramme am Prüfling passend zu den gesendeten. Messwerte: <a id="pl_csv" href="#">Protokoll als CSV</a> (<span id="pl_n">0</span> Messungen) · <a href="#" data-press="protokoll_leeren">leeren</a></div>
   </div>
   <div class="card" style="--acc:var(--rd)">
@@ -177,6 +178,14 @@ input.t{width:190px;text-align:left}a{color:var(--bl)}`;
     setText('tg_info', tg.grund ? 'läuft seit ' + dauer(tg.lz) + ' · letzter Start: ' + tg.grund : '–');
     const tgFehler = /Absturz|Watchdog|Unterspannung|Spannungseinbruch/.test(tg.grund || '');
     $('tg_info').style.color = tgFehler ? 'var(--rd)' : '';
+    $('tg_absw').hidden = !tg.abs;
+    if (tg.abs && $('tg_abs').textContent !== tg.abs) $('tg_abs').textContent = tg.abs;
+    if (!$('tg_abk').onclick) $('tg_abk').onclick = () => {
+      const t = $('tg_abs').textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(
+        () => { $('tg_abk').textContent = '✓ kopiert'; },
+        () => { const r = document.createRange(); r.selectNodeContents($('tg_abs')); getSelection().removeAllRanges(); getSelection().addRange(r); });
+    };
     const csv = 'http://' + location.hostname + ':' + (d.port || 8080) + '/protokoll.csv';
     if ($('pl_csv').getAttribute('href') !== csv) $('pl_csv').setAttribute('href', csv);
   }

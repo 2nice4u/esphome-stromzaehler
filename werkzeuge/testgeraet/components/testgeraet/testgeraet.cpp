@@ -1,4 +1,8 @@
 #include "testgeraet.h"
+#include "esphome/components/logger/logger.h"
+#ifdef USE_ESP32_CRASH_HANDLER
+#include "esphome/components/esp32/crash_handler.h"
+#endif
 #ifdef USE_ESP32
 #include <esp_attr.h>
 #include <esp_system.h>
@@ -45,6 +49,7 @@ static const char *grund_text(esp_reset_reason_t r) {
 
 void Testgeraet::setup() {
   spur_pruefen_();
+  absturz_lesen_();
   if (strom_pin_ != nullptr) {
     strom_pin_->setup();
     strom(true);                     // Prüfling nach dem Start immer mit Strom versorgen
@@ -299,6 +304,34 @@ void Testgeraet::spur_pruefen_() {
 #endif
 }
 
+// ESPHome hebt den Absturzbericht über den Neustart auf, gibt ihn aber nur einmal an einen Log-Client weiter.
+// Hier wird er beim Start einmal ins Log geschrieben und dabei mitgelesen, damit er im Webinterface steht –
+// der Bericht selbst bleibt für den ESPHome-Log-Client erhalten.
+void Testgeraet::absturz_lesen_() {
+#if defined(USE_ESP32_CRASH_HANDLER) && defined(USE_LOG_LISTENERS)
+  if (!esp32::crash_handler_has_data() || logger::global_logger == nullptr) return;
+  logger::global_logger->add_log_callback(this, [](void *self, uint8_t, const char *tag, const char *msg, size_t n) {
+    auto *t = static_cast<Testgeraet *>(self);
+    if (!t->absturz_sammeln_ || tag == nullptr || strcmp(tag, esp32::CRASH_LOG_TAG) != 0) return;
+    std::string z(msg, n);
+    // Farbcodes und Kopf "[E][esp32.crash:123]: " entfernen
+    std::string r;
+    for (size_t i = 0; i < z.size(); i++) {
+      if (z[i] == '\033') { while (i < z.size() && z[i] != 'm') i++; continue; }
+      r += z[i];
+    }
+    size_t k = r.find("]: ");
+    if (k != std::string::npos) r.erase(0, k + 3);
+    while (!r.empty() && (r.back() == '\n' || r.back() == '\r')) r.pop_back();
+    if (t->absturz_.size() < 3000) t->absturz_ += r + "\n";
+  });
+  absturz_sammeln_ = true;
+  esp32::crash_handler_log();
+  absturz_sammeln_ = false;
+  if (!absturz_.empty()) ESP_LOGW(TAG, "Absturzbericht des letzten Starts im Webinterface verfügbar");
+#endif
+}
+
 void Testgeraet::spur_setzen_(bool aktiv) {
 #ifdef USE_ESP32
   if (aktiv && plan_ >= 0) { spur.plan = (int16_t) plan_; spur.schritt = (int16_t) plan_schritt_nr_; spur.magic = SPUR_MAGIC; }
@@ -410,7 +443,11 @@ void Testgeraet::plan_auswerten_() {
 }
 
 static void js_esc(std::string &o, const std::string &t) {
-  for (char c : t) { if (c == '"' || c == '\\') { o += '\\'; o += c; } else if ((unsigned char) c >= 0x20) o += c; }
+  for (char c : t) {
+    if (c == '"' || c == '\\') { o += '\\'; o += c; }
+    else if (c == '\n') o += "\\n";
+    else if ((unsigned char) c >= 0x20) o += c;
+  }
 }
 
 std::string Testgeraet::status_json() {
@@ -458,6 +495,8 @@ std::string Testgeraet::status_json() {
   snprintf(b, sizeof(b), "\"},\"tg\":{\"lz\":%u,\"grund\":\"", (unsigned) (millis() / 1000));
   o += b;
   js_esc(o, start_grund_);
+  o += "\",\"abs\":\"";
+  js_esc(o, absturz_);
   o += "\"}}";
   return o;
 }

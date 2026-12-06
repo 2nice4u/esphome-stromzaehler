@@ -2,7 +2,7 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome import pins
-from esphome.components import uart
+from esphome.components import logger, uart
 from esphome.const import CONF_ID
 
 DEPENDENCIES = ["uart"]
@@ -32,6 +32,8 @@ async def to_code(config):
     await cg.register_component(var, config)
     await uart.register_uart_device(var, config)
     cg.add(var.set_dtu_port(config[CONF_OPENDTU_PORT]))
+    # Absturzbericht des letzten Starts mitlesen und im Webinterface zeigen
+    logger.request_log_listener()
     if CONF_STROM_PIN in config:
         pin = await cg.gpio_pin_expression(config[CONF_STROM_PIN])
         cg.add(var.set_strom_pin(pin))
