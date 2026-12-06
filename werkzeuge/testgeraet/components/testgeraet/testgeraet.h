@@ -9,6 +9,7 @@
 #include "opendtu.h"
 #include "pruefling.h"
 #include <string>
+#include <vector>
 
 namespace esphome::testgeraet {
 
@@ -65,7 +66,10 @@ class Testgeraet : public Component, public uart::UARTDevice {
 
  protected:
   void konfig_(uint32_t baud, uint8_t bits, bool gerade);
-  bool senden_(const uint8_t *d, size_t n);   // false: Sendepuffer voll, nichts gesendet (blockiert nie)
+  bool senden_(const uint8_t *d, size_t n);   // false: vorheriges Telegramm noch nicht raus, nichts übernommen
+  void ausgeben_();                           // Zwischenspeicher stückweise an den UART (blockiert nie)
+  std::vector<uint8_t> warte_;                // Telegramm, das gerade gesendet wird
+  size_t warte_pos_{0};
   void d0_abfrage_loop_(uint32_t jetzt);
   int waehle_modus_();
   void zyklus_loop_(uint32_t jetzt);

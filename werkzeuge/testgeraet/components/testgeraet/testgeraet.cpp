@@ -74,6 +74,8 @@ void Testgeraet::dump_config() {
 }
 
 void Testgeraet::konfig_(uint32_t baud, uint8_t bits, bool gerade) {
+  warte_.clear();   // halb gesendetes Telegramm verwerfen, sonst ginge der Rest mit der neuen Einstellung raus
+  warte_pos_ = 0;
   auto *u = this->parent_;
   u->set_baud_rate(baud);
   u->set_data_bits(bits);
@@ -95,22 +97,37 @@ void Testgeraet::protokoll(int p) {
   naechste_ = 0;
 }
 
+// Telegramme gehen nicht in einem Stück an uart_write_bytes: Passt ein großes Telegramm nicht sofort in den
+// Ringpuffer des Treibers, wartet der in einer Dauerschleife auf Platz und blockiert die Hauptschleife bis in den
+// Watchdog (bei 9600 Baud ~1 ms pro Byte). Deshalb ein eigener Zwischenspeicher, aus dem ausgeben_() pro Durchlauf
+// höchstens STUECK Byte weitergibt – und nur, wenn dafür reichlich Platz frei ist.
+static const size_t STUECK = 256, RESERVE = 256;
+
 bool Testgeraet::senden_(const uint8_t *d, size_t n) {
-  // Nur senden, wenn das ganze Telegramm in den Sendepuffer passt – sonst würde uart_write_bytes warten, bis Platz
-  // frei ist, und die Hauptschleife bis in den Watchdog blockieren (9600 Baud schaffen nur ~900 Byte/s)
-  const size_t frei = this->parent_->available_for_write();
-  if (frei < n) {
+  if (warte_pos_ < warte_.size()) {
     ausgelassen_++;
-    ESP_LOGW(TAG, "Sendepuffer voll (%u von %u Byte frei) – Telegramm ausgelassen (bisher %u)", (unsigned) frei,
-             (unsigned) n, (unsigned) ausgelassen_);
+    ESP_LOGW(TAG, "Vorheriges Telegramm noch nicht gesendet (%u Byte offen) – Telegramm ausgelassen (bisher %u)",
+             (unsigned) (warte_.size() - warte_pos_), (unsigned) ausgelassen_);
     sende_bis_ = millis() + 200;   // kurz warten, dann neuer Versuch
     return false;
   }
-  write_array(d, n);
+  warte_.assign(d, d + n);
+  warte_pos_ = 0;
   bytes_ += n;
+  ausgeben_();
   // Sendedauer: 10 bzw. 11 Bit pro Zeichen (7E1/8N1 + Start/Stopp), dazu kurze Pause
   sende_bis_ = millis() + (uint32_t) ((uint64_t) n * 11000 / baud_) + 30;
   return true;
+}
+
+void Testgeraet::ausgeben_() {
+  for (int runde = 0; runde < 2 && warte_pos_ < warte_.size(); runde++) {
+    const size_t n = std::min(STUECK, warte_.size() - warte_pos_);
+    if (this->parent_->available_for_write() < n + RESERVE) break;   // später weiter, nie warten
+    write_array(warte_.data() + warte_pos_, n);
+    warte_pos_ += n;
+  }
+  if (warte_pos_ >= warte_.size() && !warte_.empty()) { warte_.clear(); warte_pos_ = 0; }
 }
 
 int Testgeraet::waehle_modus_() {
@@ -129,6 +146,7 @@ void Testgeraet::loop() {
     tsim::fortschreiben(w_, tsim::leistung(profil_, basis_w_, jetzt, rng_), dt, rng_);
     zuletzt_ms_ = jetzt;
   }
+  ausgeben_();
   if (prot_ == P_D0_ABFRAGE) { d0_abfrage_loop_(jetzt); return; }
   while (available()) { uint8_t c; read_byte(&c); }   // nichts erwartet
   if (!z_an_ || modus_ == MODUS_PAUSE) return;
