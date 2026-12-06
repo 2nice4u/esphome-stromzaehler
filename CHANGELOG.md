@@ -17,6 +17,7 @@
 - **Lesekopf-Typ** (ESP32-C3, Einstellungen → Zähler): Hichi WiFi v2, bitShake Air, stromleser WiFi und SMI SMA V32
   mit festen Pin-Belegungen wählbar, eine C3-Firmware für alle (ungetestet).
   Der gewählte Lesekopf steht als blaues Schildchen in der Kopfzeile neben der Version (bei „Standard“ ausgeblendet).
+- **Hausverbrauch** wird bei jedem neuen Zählerwert neu berechnet (so oft wie „Leistung jetzt“), nicht mehr nur alle 5–10 s.
 - **WLAN-Boards ohne Stromsparmodus** (`power_save_mode: none`): Dashboard und Home Assistant bekommen ihre Antworten
   sofort statt erst beim nächsten Aufwachen des Funkmoduls (bis zu ~1 s pro Anfrage). Kostet ~20–30 mA mehr.
 - Kachel „Leistung jetzt“: Die Symbole springen nicht mehr hin und her, wenn die Leistung zwischen drei- und vierstellig wechselt.

@@ -152,6 +152,15 @@ script:
       - component.update: haus_leistung
 
 interval:
+  # Hausverbrauch bei jedem neuen Zählerwert neu berechnen – so oft wie „Leistung jetzt“ (mit dem letzten PV-Wert)
+  - interval: 250ms
+    then:
+      - lambda: |-
+          static uint32_t zuletzt = 0;
+          const uint32_t z = id(zaehler_last_ms);
+          if (z == zuletzt || id(pv_st) == "aus") return;
+          zuletzt = z;
+          id(haus_leistung).update();
   # Abfrage nach dem eingestellten Takt; bei dauerhaftem Ausfall seltener: ab 3 Fehlern jede Minute,
   # ab 5 alle 2 Minuten, ab 7 alle 5 Minuten. Die Abfrage selbst läuft im Hintergrund (pv::Hintergrund).
   - interval: 1s
@@ -247,7 +256,7 @@ sensor:
     device_class: power
     state_class: measurement
     icon: mdi:home-lightning-bolt
-    update_interval: 10s
+    update_interval: 10s           # zusätzlich bei jedem neuen Zählerwert (siehe interval oben), 10 s als Rückfall
     lambda: |-
       if (id(pv_st) == "aus" || std::isnan(id(pv_w))) return {};
       const uint32_t z = id(zaehler_last_ms);
