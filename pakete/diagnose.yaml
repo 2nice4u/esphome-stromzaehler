@@ -32,11 +32,36 @@ esphome:
               if (w2[0]) { ESP_LOGW("diagnose", "%s", w2); diag::neu(diag::L(id(diag_log)), 3, w2); }
             }
             #endif
+            // Absturzbericht des letzten Starts übernehmen (siehe diagnose.h) und anzeigen
+            #ifdef USE_ESP32_CRASH_HANDLER
+            if (esphome::esp32::crash_handler_has_data()) {
+              diag::absturz_text().clear();
+              diag::absturz_sammeln() = true;
+              esphome::esp32::crash_handler_log();
+              diag::absturz_sammeln() = false;
+              if (!diag::absturz_text().empty()) {
+                const std::string t = "Firmware ${projekt_version}\n" + diag::absturz_text();
+                char *m = reinterpret_cast<char *>(id(dg_absturz));
+                const size_t n = std::min(t.size(), sizeof(id(dg_absturz)) - 1);
+                memcpy(m, t.data(), n);
+                m[n] = 0;
+                diag::sichern() = true;
+              }
+            }
+            #endif
+            {
+              char *m = reinterpret_cast<char *>(id(dg_absturz));
+              m[sizeof(id(dg_absturz)) - 1] = 0;
+              id(diag_absturz).publish_state(m);
+            }
 
 debug:
   update_interval: 60s
 
 globals:
+  - id: dg_absturz               # letzter Absturzbericht als Text (siehe diagnose.h), 600 Byte im Flash
+    type: uint32_t[150]
+    restore_value: true
   - id: diag_log                 # Ereignisprotokoll (siehe diagnose.h, Zugriff über diag::L), ca. 1,1 kB im Flash
     type: uint32_t[290]
     restore_value: true
@@ -149,6 +174,11 @@ text_sensor:
     name: "Diagnose Ereignisse"
     internal: true
     update_interval: never
+  - platform: template
+    id: diag_absturz
+    name: "Diagnose Absturz"
+    internal: true
+    update_interval: never
 
 interval:
   - interval: 1s
@@ -211,6 +241,14 @@ interval:
             id(diag_log_sichern).execute();
           }
 
+# Absturzbericht beim Start mitlesen (nur während diag::absturz_sammeln(), siehe on_boot)
+logger:
+  on_message:
+    - level: ERROR
+      then:
+        - lambda: |-
+            if (diag::absturz_sammeln() && tag != nullptr && strcmp(tag, "esp32.crash") == 0) diag::absturz_zeile(message);
+
 button:
   # Dashboard (Einstellungen → Diagnose): Neustarts, Netz-Abbrüche, Zähler-Lücke und Ereignisprotokoll auf null,
   # z. B. vor einem neuen Testlauf. In Home Assistant beginnen die Zähler dann neu (state_class total_increasing).
@@ -224,6 +262,8 @@ button:
           id(dg_abbrueche) = 0;
           id(dg_luecke_max) = 0;
           diag::leeren(diag::L(id(diag_log)), 0);
+          memset(id(dg_absturz), 0, sizeof(id(dg_absturz)));
+          id(diag_absturz).publish_state("");
           diag::neu(diag::L(id(diag_log)), 0, "Diagnose zurückgesetzt");
           ESP_LOGI("diagnose", "Diagnose zurückgesetzt");
           id(dg_s_neustarts).update();

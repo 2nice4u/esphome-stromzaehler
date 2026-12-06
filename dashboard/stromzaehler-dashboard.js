@@ -430,6 +430,10 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">Ereignisse</b><span class="sm mut" title="Die letzten 20 Ereignisse bleiben über Neustarts erhalten; blasse Einträge stammen aus der Zeit vor dem letzten Neustart.">neueste oben</span></div>
      <div class="dgev" id="dg_ev"></div>
     </div>
+    <div id="dg_ab_r" hidden style="margin-top:8px">
+     <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px;color:var(--rd)">Letzter Absturzbericht</b><button class="btn btn2" id="b_dgab" title="Absturzbericht kopieren – zusammen mit der passenden firmware.elf lässt sich die Stelle im Programm finden">kopieren</button></div>
+     <pre id="dg_ab" style="white-space:pre-wrap;font-size:11px;margin:4px 0 0;padding:8px;border-radius:8px;background:var(--tile);overflow:auto;max-height:200px"></pre>
+    </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
      <span class="fb" id="dg_fb"></span><span style="display:flex;gap:6px"><button class="btn btn2" id="b_dgr" hidden title="Neustarts, Netz-Abbrüche, Zähler-Lücke und Ereignisse auf null setzen – z. B. vor einem neuen Testlauf">Zurücksetzen</button><button class="btn btn2" id="b_dg" title="Alle Werte und Ereignisse als Datei – ohne Passwörter, WLAN-Namen und Adressen. Zum Anhängen an eine Meldung auf GitHub.">Diagnosebericht ↓</button></span></div>
    </div>
@@ -1151,7 +1155,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
         DG.gebaut = true;
         $('b_dg').onclick = dgBericht;
         $('b_dgr').onclick = async () => {
-          if (!confirm('Diagnose zurücksetzen?\n\nNeustarts, Netz-Abbrüche, Zähler-Lücke und alle Ereignisse werden gelöscht. Tipp: vorher den Diagnosebericht speichern.')) return;
+          if (!confirm('Diagnose zurücksetzen?\n\nNeustarts, Netz-Abbrüche, Zähler-Lücke, alle Ereignisse und der Absturzbericht werden gelöscht. Tipp: vorher den Diagnosebericht speichern.')) return;
           if (await act('diagnose_zuruecksetzen', 'press', null, 'dg_fb')) $('dg_fb').textContent = '✓ zurückgesetzt';
         };
       }
@@ -1184,6 +1188,14 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
         setHTML('dg_lp', !isNum(lz) ? '–' : `${spark(DG.lp, Math.max(1000, ...DG.lp))}<span${lz >= 500 ? ' style="color:var(--or);font-weight:600"' : ''}>${Math.round(lz)} ms</span>${lz >= 500 ? ' <span class="mut">· hängt kurz</span>' : ''}`);
       }
       // Ereignisse
+      const ab = T.diagnose_absturz || '';
+      setHidden('dg_ab_r', !ab);
+      if ($('dg_ab').textContent !== ab) $('dg_ab').textContent = ab;
+      if (!$('b_dgab').onclick) $('b_dgab').onclick = () => {
+        const fertig = () => { $('b_dgab').textContent = '✓ kopiert'; };
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ab).then(fertig, () => {});
+        else { const r = document.createRange(); r.selectNodeContents($('dg_ab')); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand('copy'); fertig(); }
+      };
       setHidden('dg_ev_r', !E.diagnose_ereignisse);
       if (E.diagnose_ereignisse && T.diagnose_ereignisse !== DG.evRoh) {
         DG.evRoh = T.diagnose_ereignisse;

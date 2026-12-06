@@ -21,6 +21,8 @@
   - **Ereignisprotokoll** der letzten 20 Ereignisse, bleibt über Neustarts erhalten. Nach einem Watchdog-Neustart
     zusätzlich die **Watchdog-Spur**: welcher Prozess festhing und welcher Programmteil zuletzt lief.
   - **Diagnosebericht** zum Herunterladen (ohne Passwörter, WLAN-Namen und Adressen) und Knopf **Zurücksetzen**.
+  - **Absturzbericht:** Nach einem Absturz bleiben Grund, PC und Backtrace im Flash gespeichert, stehen unter
+    Diagnose (mit Kopieren-Knopf) und im Diagnosebericht – bis zum nächsten Absturz oder „Zurücksetzen“.
   - In Home Assistant: Neustart Grund, Neustarts, Netz-Abbrüche, Zähler Lücke max, Speicher frei / Minimum /
     größter Block, Loop Zeit max, Chip-Temperatur; Zähler Telegramme / Fehler / Werte verworfen (standardmäßig aus).
 

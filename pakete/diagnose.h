@@ -18,6 +18,9 @@
 #include "esphome/core/application.h"
 #endif
 #include "esphome/core/hal.h"
+#ifdef USE_ESP32_CRASH_HANDLER
+#include "esphome/components/esp32/crash_handler.h"
+#endif
 
 namespace diag {
 
@@ -66,6 +69,27 @@ inline void neu(Log &l, uint8_t typ, const char *txt) {
   if (l.anzahl < N) l.anzahl++;
   geaendert() = true;
   sichern() = true;
+}
+
+// Absturzbericht: ESPHome hebt ihn nur bis zum nächsten Neustart auf und gibt ihn einmal an einen Log-Client.
+// Beim Start wird er einmal ausgegeben und dabei mitgelesen (logger on_message in diagnose.yaml), gekürzt auf
+// Grund, Kern, PC und Backtrace, und im Flash gespeichert – bis zum nächsten Absturz oder "Diagnose zurücksetzen".
+inline bool &absturz_sammeln() { static bool b = false; return b; }
+inline std::string &absturz_text() { static std::string s; return s; }
+inline void absturz_zeile(const char *m) {
+  std::string r;
+  for (const char *p = m; *p; p++) {
+    if (*p == '\033') { while (*p && *p != 'm') p++; if (!*p) break; continue; }   // Farbcodes
+    r += *p;
+  }
+  size_t k = r.find("]: ");
+  if (k != std::string::npos) r.erase(0, k + 3);
+  while (!r.empty() && (r.back() == '\n' || r.back() == '\r' || r.back() == ' ')) r.pop_back();
+  while (!r.empty() && r[0] == ' ') r.erase(0, 1);
+  if (r.empty() || r.rfind("Use:", 0) == 0 || r.find("addr2line") != std::string::npos || r[0] == '*') return;
+  size_t q = r.find("  (");                       // "(backtrace)", "(fault location)" weglassen
+  if (q != std::string::npos) r.erase(q);
+  if (absturz_text().size() + r.size() < 560) absturz_text() += r + "\n";
 }
 
 // Protokoll leeren (Knopf "Diagnose zurücksetzen"); boot = Startnummer, zu der neue Einträge gehören
