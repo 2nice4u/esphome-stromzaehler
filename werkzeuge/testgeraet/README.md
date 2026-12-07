@@ -57,6 +57,10 @@ Die CSV hat am Ende die Spalten **`grund`** und **`absturz`**: In der Zeile, in 
 stehen dort der „Neustart Grund“ des Prüflings und sein Absturzbericht (ESP8266-Light: „Letzter Absturz“, ESP32:
 „Diagnose Absturz“, volle Fassung). Zeilenumbrüche sind durch „ | “, Semikolons durch Kommas ersetzt.
 
+Der Schalter **„Prüfling Strom“** schaltet den Strom des Prüflings über das MOSFET-Modul (an = versorgt), nicht die
+Funktion. Steht er auf aus und der Prüfling antwortet trotzdem länger als 15 s, zeigt das Webinterface einen Hinweis;
+Aussetzer zählen dann wieder als „keine Antwort“ und die Spalte `strom_aus` bleibt 0.
+
 Davor stehen die Einstellungen des Prüflings: **`glaettung_s`** und **`live_s`** („Glättung“ und „Sendeintervall
 Live-Werte“) in jeder Zeile mit dem zuletzt bekannten Wert, **`einstellung`** nur dort, wo sich etwas geändert hat –
 z. B. `Live 5→1 s` oder `Zähler: Automatisch erkennen → Logarex LK13BE · SML`; die erste Zeile beginnt mit

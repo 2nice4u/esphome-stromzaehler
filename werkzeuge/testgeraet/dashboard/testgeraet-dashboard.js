@@ -42,6 +42,7 @@ input.t{width:190px;text-align:left}a{color:var(--bl)}`;
   const $ = id => document.getElementById(id);
   const snake = s => String(s).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
     .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  const S_HINT = 'Schaltet den Prüfling über das MOSFET-/Optokoppler-Modul aus und ein. „an“ lang genug wählen, dass er hochfährt und speichert (≥ 60 s).';
   const setText = (id, t) => { const el = $(id); if (el && el.textContent !== String(t)) el.textContent = t; };
   const fmt = (v, d = 0) => v == null || isNaN(v) ? '–' : Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -103,13 +104,13 @@ input.t{width:190px;text-align:left}a{color:var(--bl)}`;
    <div class="hint">Am Prüfling als PV-Adresse eintragen: <b id="d_adr">–</b></div>
   </div>
   <div class="card" style="--acc:var(--vi)">
-   <h2>Prüfling Strom ${sw('pruefling_strom')}</h2>
+   <h2>Prüfling Strom <small style="font-weight:400;opacity:.7">an = versorgt</small> ${sw('pruefling_strom')}</h2>
    <div class="kz"><div><b id="s_ist">–</b><span>Zyklen erledigt</span></div><div><b id="s_soll">–</b><span>von</span></div><div><b id="s_rest">–</b><span>nächster Wechsel s</span></div></div>
    ${num('stromzyklen_anzahl', 'Zyklen')}${num('stromzyklen_aus', 'aus', 's')}${num('stromzyklen_an', 'an', 's')}
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
     <button class="btn go" data-press="stromzyklen_starten">Start</button><button class="btn stop" data-press="stromzyklen_stoppen">Stopp</button></div>
    <div class="row"><span class="lb">Prüfung</span><span id="s_pr">–</span></div>
-   <div class="hint" id="s_hint">Schaltet den Prüfling über das MOSFET-/Optokoppler-Modul aus und ein. „an“ lang genug wählen, dass er hochfährt und speichert (≥ 60 s).</div>
+   <div class="hint" id="s_hint">${S_HINT}</div>
   </div>
  </div>
  <div class="fb" id="fb"></div>
@@ -159,6 +160,9 @@ input.t{width:190px;text-align:left}a{color:var(--bl)}`;
     setText('d_adr', location.hostname + ':' + (d.port || 8080));
     setText('s_ist', fmt(s.ist)); setText('s_soll', s.soll ? fmt(s.soll) : '–'); setText('s_rest', s.soll ? fmt(s.rest) : '–');
     if (s.pin === 0) setText('s_hint', 'Kein Strom-Pin konfiguriert (strom_pin).');
+    else if (!s.an && s.trotz) setText('s_hint', '⚠ Der Prüfling antwortet, obwohl der Strom aus ist – hängt er nicht am MOSFET? Schalter wieder auf „an“ stellen. Aussetzer zählen solange als „keine Antwort“.');
+    else if (!s.an) setText('s_hint', 'Strom aus: Der Prüfling ist abgeschaltet, Aussetzer zählen nicht als „keine Antwort“.');
+    else setText('s_hint', S_HINT);
     setText('s_pr', (s.ok || s.feh) ? `${s.ok} ok · ${s.feh} Fehler · Hochlauf max ${fmt((s.bootmax || 0) / 1000, 1)} s` + (s.msg ? ' · ' + s.msg : '') : '–');
     const p = st.p || {}, l = st.l || {}, pl = st.plan || {};
     const dauer = x => x == null ? '–' : x < 3600 ? Math.floor(x / 60) + ' min' : Math.floor(x / 3600) + ' h ' + Math.floor(x % 3600 / 60) + ' min';

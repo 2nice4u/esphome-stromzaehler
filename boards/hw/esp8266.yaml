@@ -20,6 +20,13 @@ esphome:
     - ../../pakete/esp8266-ausgabe.h
   build_flags:
     - -Wl,--wrap=ets_uart_putc1
+    # Netzwerk mit kleinen Paketen (MSS 536 statt 1460): jede Verbindung (Weboberfläche, Live-Werte, HA, OTA)
+    # braucht deutlich weniger Puffer. Eine offene Weboberfläche kostete sonst 8–10 kB, der ESP8266 lief leer.
+    # Nachteil: Webseite und OTA etwas langsamer.
+    - -DPIO_FRAMEWORK_ARDUINO_LWIP2_LOW_MEMORY_LOW_FLASH
+    # Höchstens 4 statt 8 wartende Live-Meldungen je offener Webseite (bei einer langsamen Seite fällt ein
+    # Zwischenwert weg, der nächste kommt trotzdem)
+    - -DSSE_MAX_QUEUED_MESSAGES=4
 
 substitutions:
   rx_pin: GPIO3      # Start auf RX/TX; D7/D8 schaltet lesekopf-anschluss-esp8266.yaml im Betrieb um

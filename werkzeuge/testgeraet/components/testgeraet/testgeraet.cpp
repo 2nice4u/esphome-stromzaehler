@@ -230,6 +230,7 @@ void Testgeraet::d0_abfrage_loop_(uint32_t jetzt) {
 
 void Testgeraet::strom(bool an) {
   if (an && !strom_an_) p_.strom_wieder_an();
+  if (!an && strom_an_) p_.strom_aus_gesetzt();
   p_.strom_aus = !an;
   strom_an_ = an;
   if (strom_pin_ != nullptr) strom_pin_->digital_write(an);
@@ -491,11 +492,11 @@ std::string Testgeraet::status_json() {
            "{\"z\":{\"an\":%d,\"prot\":\"%s\",\"modus\":%d,\"letzt\":\"%s\",\"takt\":%u,\"baud\":%u,\"p\":%.0f,"
            "\"bez\":%.3f,\"ein\":%.3f,\"gut\":%u,\"feh\":%u,\"still\":%u,\"tele\":%u,\"bytes\":%u,\"ausgel\":%u,\"abfr\":%u,\"az\":\"%s\"},"
            "\"d\":{\"an\":%d,\"modus\":\"%s\",\"letzt\":\"%s\",\"anfr\":%u,\"w\":%d,\"port\":%u},"
-           "\"s\":{\"an\":%d,\"soll\":%u,\"ist\":%u,\"rest\":%d,\"pin\":%d,\"ok\":%u,\"feh\":%u,\"boot\":%u,\"bootmax\":%u,\"msg\":\"",
+           "\"s\":{\"an\":%d,\"trotz\":%d,\"soll\":%u,\"ist\":%u,\"rest\":%d,\"pin\":%d,\"ok\":%u,\"feh\":%u,\"boot\":%u,\"bootmax\":%u,\"msg\":\"",
            z_an_, PROT[prot_], modus_, letzter_modus_ >= 0 ? tsim::modus_name(letzter_modus_) : "", (unsigned) takt_ms_, (unsigned) baud_, w_.p,
            w_.bezug_wh / 1000, w_.einsp_wh / 1000, (unsigned) gesendet_[0], (unsigned) gesendet_[1], (unsigned) gesendet_[2], (unsigned) tele_, (unsigned) bytes_, (unsigned) ausgelassen_, (unsigned) a_anfragen_,
            AZ[a_zust_], (bool) dtu_.an, tsim::dtu_name(dtu_.modus), dtu_.letzter >= 0 ? tsim::dtu_name(dtu_.letzter) : "",
-           (unsigned) dtu_.anfragen, (int) dtu_.leistung_w, (unsigned) dtu_port_, strom_an_, (unsigned) zyk_soll_, (unsigned) zyk_ist_,
+           (unsigned) dtu_.anfragen, (int) dtu_.leistung_w, (unsigned) dtu_port_, strom_an_, (bool) p_.trotz_aus, (unsigned) zyk_soll_, (unsigned) zyk_ist_,
            zyk_soll_ ? (int) ((int32_t) (zyk_naechste_ - jetzt) / 1000) : 0, strom_pin_ != nullptr, (unsigned) p_.zyk_ok,
            (unsigned) p_.zyk_fehler, (unsigned) p_.boot_ms_letzt, (unsigned) p_.boot_ms_max);
   o += b;

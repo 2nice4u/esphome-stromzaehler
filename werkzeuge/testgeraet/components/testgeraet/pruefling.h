@@ -49,6 +49,10 @@ class Pruefling {
   std::atomic<int> beob_takt_s{10};
   std::atomic<uint8_t> phase{0};
   std::atomic<bool> strom_aus{false};
+  // Prüfling antwortet, obwohl der Strom-Schalter aus ist (≥ 15 s danach): hängt nicht am MOSFET. Dann zählen
+  // Aussetzer wieder als "keine Antwort" und die CSV-Spalte strom_aus bleibt 0.
+  std::atomic<bool> trotz_aus{false};
+  void strom_aus_gesetzt() { aus_seit_ = jetzt_ms(); trotz_aus = false; }
 
   // ---- Belastung
   std::atomic<bool> last_an{false};
@@ -195,11 +199,11 @@ class Pruefling {
       m.zeit = sekunden();
       m.phase = phase;
       m.chip_x10 = -32768;
-      if (strom_aus) m.flags |= 4;
       double v;
       uint32_t ms = 0;
       if (wert_(z, "/sensor/Laufzeit", v, &ms)) {
         erreichbar = true;
+        if (strom_aus && !trotz_aus && jetzt_ms() - aus_seit_ > 15000) trotz_aus = true;
         m.laufzeit = (uint32_t) v;
         m.antwort_ms = (uint16_t) std::min<uint32_t>(ms, 65535);
         antwort_ms = ms;
@@ -243,8 +247,9 @@ class Pruefling {
       } else {
         erreichbar = false;
         m.flags |= 2;
-        if (!strom_aus) ohne_antwort++;
+        if (!strom_wirkt_()) ohne_antwort++;
       }
+      if (strom_wirkt_()) m.flags |= 4;
       m.glaett_s = (uint16_t) par_glaett_.load();
       m.live_s = (uint8_t) par_live_.load();
       {
@@ -390,6 +395,8 @@ class Pruefling {
   std::atomic<bool> warte_boot_{false};
   bool gestartet_ = false;
   std::atomic<double> alter_{NAN};
+  std::atomic<uint32_t> aus_seit_{0};
+  bool strom_wirkt_() const { return strom_aus && !trotz_aus; }
   Arg arg_[8];
 };
 

@@ -41,6 +41,8 @@
 - ESP8266: **ohne MQTT** – ESPHome legt für jeden Eintrag ein MQTT-Gegenstück fest im RAM an (rund 4 kB, auch bei
   ausgeschaltetem MQTT). Fest belegter Speicher 42,5 statt 48 kB, Firmware 50 kB kleiner. **Nach diesem Update das
   WLAN einmal neu einrichten** (die gespeicherten MQTT-Einstellungen fallen weg, die Reihenfolge verschiebt sich).
+- ESP8266: Netzwerk mit kleinen Paketen (536 statt 1460 Byte) und höchstens 4 wartende Live-Meldungen je offener
+  Webseite – eine offene Weboberfläche kostete 8–10 kB und brachte den ESP8266 zum Absturz.
 - SML-Auswertung ohne Speicheranforderungen pro Telegramm (fester Knoten-Vorrat statt Baum aus Einzelblöcken) –
   für alle Firmwares, Ergebnis unverändert. Neue Dateien
   `stromzaehler-esp8266.factory.bin` / `.ota.bin` / `.ota.bin.gz` in jedem Release.
