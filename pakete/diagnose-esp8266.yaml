@@ -16,6 +16,8 @@ esphome:
             // Absturz-Datensatz, den ESPHome bei jedem Absturz über das Framework im RTC-Speicher ablegt
             // (Backtrace-Adressen und PC) – auch bei Abort/Panic, z. B. wenn new keinen Speicher bekommt.
             // Aufbau wie in esphome/components/esp8266/crash_handler.cpp: magic, 16 Adressen, epc1.
+            // sofort einen Stand senden (das Testgerät fragt schon ~10 s nach dem Start), unten ggf. überschrieben
+            id(diag_absturz_8266).publish_state("keiner seit dem letzten Neustart");
             struct { uint32_t magic; uint32_t bt[16]; uint32_t epc1; } d;
             const uint32_t RTC_ABSTURZ = 64 + 128 - 18;   // RTC_CRASH_BASE (rtc_layout.h)
             const bool rtc_da = system_rtc_mem_read(RTC_ABSTURZ, &d, sizeof(d)) && (d.magic & 0xFFFFFF00u) == 0xDEAD0100u;
@@ -63,6 +65,7 @@ esphome:
             z = "${projekt_version} · " + z;
             if (z.size() > 250) z.resize(250);
             id(diag_absturz_kurz) = z;
+            id(diag_absturz_8266).publish_state(z);
             const size_t pc = z.find("PC 0x");
             char b[46];
             snprintf(b, sizeof(b), "Absturz %s", pc != std::string::npos ? z.substr(pc, 13).c_str()
@@ -88,12 +91,7 @@ text_sensor:
     name: "Letzter Absturz"
     icon: mdi:bug-outline
     entity_category: diagnostic
-    update_interval: 60s
-    lambda: |-
-      static bool gesendet = false;
-      if (gesendet) return {};
-      gesendet = true;
-      return id(diag_absturz_kurz).empty() ? std::string("keiner seit dem letzten Neustart") : id(diag_absturz_kurz);
+    update_interval: never       # wird beim Start gesendet (on_boot oben)
 
 # Absturzbericht beim Start mitlesen (nur während diag::absturz_sammeln(), siehe on_boot)
 logger:

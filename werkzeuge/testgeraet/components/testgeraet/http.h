@@ -254,6 +254,27 @@ inline std::string json_text(const std::string &b) {
   return b.substr(i + 1, e - i - 1);
 }
 
+// Wie json_text, aber mit Escapes (\n, \", \\, \uXXXX → '?') – für längere Texte wie Absturzberichte
+inline std::string json_text_voll(const std::string &b) {
+  size_t i = b.find("\"state\":");
+  if (i == std::string::npos) return "";
+  i = b.find('"', i + 8);
+  if (i == std::string::npos) return "";
+  std::string o;
+  for (size_t k = i + 1; k < b.size(); k++) {
+    char c = b[k];
+    if (c == '"') break;
+    if (c == '\\' && k + 1 < b.size()) {
+      char n = b[++k];
+      if (n == 'n') o += '\n';
+      else if (n == 'r' || n == 't') o += ' ';
+      else if (n == 'u') { o += '?'; k += 4; }
+      else o += n;
+    } else o += c;
+  }
+  return o;
+}
+
 // URL-Kodierung für Entitätsnamen ("Speicher frei" → "Speicher%20frei")
 inline std::string url(const std::string &s) {
   std::string o;

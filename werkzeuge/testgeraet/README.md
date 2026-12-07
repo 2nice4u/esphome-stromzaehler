@@ -53,6 +53,10 @@ Das Webinterface zählt, wie viele gültige und kaputte Telegramme gesendet wurd
 „Seit Start: … Telegramme“ um *gültig* und „… Fehler“ um *kaputt* steigen (±1–2), „Werte verworfen“ um die
 Anzahl „einheit“. Abgeschnittene Telegramme und Zufallsbytes verwirft der Prüfling still.
 
+Die CSV hat am Ende die Spalten **`grund`** und **`absturz`**: In der Zeile, in der ein Neustart erkannt wurde,
+stehen dort der „Neustart Grund“ des Prüflings und sein Absturzbericht (ESP8266-Light: „Letzter Absturz“, ESP32:
+„Diagnose Absturz“, volle Fassung). Zeilenumbrüche sind durch „ | “, Semikolons durch Kommas ersetzt.
+
 ## Tests am PC
 
 ```bash

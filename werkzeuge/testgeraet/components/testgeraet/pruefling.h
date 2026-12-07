@@ -9,6 +9,7 @@
 #include <mutex>
 #include <random>
 #include <string>
+#include <vector>
 #ifdef USE_ESP32
 #include <esp_heap_caps.h>
 #endif
@@ -94,10 +95,12 @@ class Pruefling {
   }
 
   size_t log_anzahl() { std::lock_guard<std::mutex> l(m_); return log_n_; }
-  void log_leeren() { std::lock_guard<std::mutex> l(m_); log_n_ = 0; log_kopf_ = 0; }
+  void log_leeren() { std::lock_guard<std::mutex> l(m_); log_n_ = 0; log_kopf_ = 0; neustarts_.clear(); }
+  // letzter Absturzbericht des Prüflings (beim zuletzt erkannten Neustart gelesen)
+  std::string absturz() { std::lock_guard<std::mutex> l(m_); return neustarts_.empty() ? std::string() : neustarts_.back().absturz; }
   // CSV in Stücken an fn(text) – Semikolon, deutsche Tabellenkalkulation
   template<typename F> void csv(F fn) {
-    fn("zeit_s;phase;laufzeit_s;antwort_ms;frei_kB;minimum_kB;block_kB;loop_ms;chip_C;telegramme;fehler;neustart;keine_antwort;strom_aus\r\n");
+    fn("zeit_s;phase;laufzeit_s;antwort_ms;frei_kB;minimum_kB;block_kB;loop_ms;chip_C;telegramme;fehler;neustart;keine_antwort;strom_aus;grund;absturz\r\n");
     size_t n, kopf;
     { std::lock_guard<std::mutex> l(m_); n = log_n_; kopf = log_kopf_; }
     char b[160];
@@ -106,10 +109,17 @@ class Pruefling {
       { std::lock_guard<std::mutex> l(m_); m = log_[(kopf + log_max_ - n + i) % log_max_]; }
       char chip[12] = "";
       if (m.chip_x10 != -32768) snprintf(chip, sizeof(chip), "%.1f", m.chip_x10 / 10.0);
-      snprintf(b, sizeof(b), "%u;%u;%u;%u;%u;%u;%u;%u;%s;%u;%u;%d;%d;%d\r\n", (unsigned) m.zeit, (unsigned) m.phase,
+      snprintf(b, sizeof(b), "%u;%u;%u;%u;%u;%u;%u;%u;%s;%u;%u;%d;%d;%d;", (unsigned) m.zeit, (unsigned) m.phase,
                (unsigned) m.laufzeit, (unsigned) m.antwort_ms, (unsigned) m.frei_kb, (unsigned) m.min_kb, (unsigned) m.block_kb,
                (unsigned) m.loop_ms, chip, (unsigned) m.telegramme, (unsigned) m.fehler, (m.flags & 1) != 0, (m.flags & 2) != 0, (m.flags & 4) != 0);
       fn(b);
+      // Grund und Absturzbericht nur in der Zeile, in der der Neustart erkannt wurde
+      std::string g, a;
+      if (m.flags & 1) {
+        std::lock_guard<std::mutex> l(m_);
+        for (auto &ni : neustarts_) if (ni.zeit == m.zeit) { g = csv_feld_(ni.grund); a = csv_feld_(ni.absturz); break; }
+      }
+      fn(g.c_str()); fn(";"); fn(a.c_str()); fn("\r\n");
     }
   }
   // Auswertung eines Zeitraums [von, bis] (Sekunden): Mittel frei, Minimum frei, Max Loop, Neustarts, ohne Antwort
@@ -181,8 +191,18 @@ class Pruefling {
           neustarts_erkannt++;
           Optionen o; o.timeout_ms = 5000;
           Antwort g = anfrage(z, "GET", url("/text_sensor/Neustart Grund"), o);
+          // Absturzbericht: ESP8266-Light "Letzter Absturz", ESP32 "Diagnose Absturz" (volle Fassung des Dashboards)
+          std::string abs;
+          Antwort a8 = anfrage(z, "GET", url("/text_sensor/Letzter Absturz"), o);
+          if (a8.code == 200) abs = json_text_voll(a8.body);
+          if (abs.empty()) {
+            Antwort a32 = anfrage(z, "GET", url("/text_sensor/Diagnose Absturz"), o);
+            if (a32.code == 200) abs = json_text_voll(a32.body);
+          }
           std::lock_guard<std::mutex> l(m_);
           grund_ = json_text(g.body);
+          if (neustarts_.size() >= 200) neustarts_.erase(neustarts_.begin());
+          neustarts_.push_back({m.zeit, grund_, abs});
         }
         alt_lz = m.laufzeit;
         laufzeit = m.laufzeit;
@@ -287,6 +307,19 @@ class Pruefling {
   std::mutex m_;
   Ziel z_;
   std::string grund_, zyk_msg_;
+  struct NeustartInfo { uint32_t zeit; std::string grund, absturz; };
+  std::vector<NeustartInfo> neustarts_;   // erkannte Neustarts mit Grund und Absturzbericht (für die CSV)
+  // Feld für die CSV: Semikolon und Zeilenumbrüche ersetzen, damit die Tabelle nicht zerfällt
+  static std::string csv_feld_(const std::string &t) {
+    std::string o;
+    for (char c : t) {
+      if (c == ';') o += ',';
+      else if (c == '\n') o += " | ";
+      else if (c == '\r' || c == '"') o += ' ';
+      else o += c;
+    }
+    return o;
+  }
   Messung *log_ = nullptr;
   size_t log_max_ = 0, log_n_ = 0, log_kopf_ = 0;
   uint32_t t0_ = 0, an_seit_ = 0, tele_vorher_ = 0;
