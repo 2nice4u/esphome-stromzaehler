@@ -241,6 +241,7 @@ inline bool json_zahl(const std::string &b, double &v) {
   if (i == std::string::npos) return false;
   i += 8;
   while (i < b.size() && b[i] == ' ') i++;
+  if (i < b.size() && b[i] == '"') i++;   // Zahl-Einstellungen (number) liefert die Weboberfläche in Anführungszeichen
   char *e = nullptr;
   v = strtod(b.c_str() + i, &e);
   return e != b.c_str() + i;

@@ -1,0 +1,47 @@
+# Testfirmware ESP8266 mit MQTT: MQTT-Einstellungen sichtbar (Weboberfläche/HA) und kürzer. Nach light.yaml einbinden.
+# Nur zum Ausprobieren in dev-latest (firmware/stromzaehler-esp8266-mqtt.yaml): MQTT kostet ~5,4 kB festen RAM.
+
+switch:
+  - id: !extend mqtt_aktiv
+    internal: false
+    entity_category: config
+  - id: !extend mqtt_discovery
+    internal: false
+    entity_category: config
+
+text:
+  - id: !extend mqtt_broker
+    internal: false
+    entity_category: config
+    max_length: 40
+  - id: !extend mqtt_benutzer
+    internal: false
+    entity_category: config
+    max_length: 24
+  - id: !extend mqtt_passwort
+    internal: false
+    entity_category: config
+    max_length: 40
+  - id: !extend mqtt_client_id
+    internal: false
+    entity_category: config
+    max_length: 24
+  - id: !extend mqtt_topic
+    internal: false
+    entity_category: config
+    max_length: 32
+
+number:
+  - id: !extend mqtt_port
+    internal: false
+    entity_category: config
+
+button:
+  - id: !extend mqtt_uebernehmen
+    internal: false
+    entity_category: config
+
+text_sensor:
+  - id: !extend mqtt_status
+    internal: false
+    entity_category: diagnostic

@@ -254,7 +254,8 @@ Zählerauswertung wie die große Firmware, aber ohne eigenes Dashboard. Bedient 
 (`http://stromzaehler-xxxxxx.local/`) und Home Assistant – einmal eingerichtet, schaut ohnehin kaum jemand mehr aufs
 Dashboard. Eine Firmware für alle ESP8266 (gebaut für 1 MB Flash). **Ohne MQTT:** ESPHome legt für jeden Eintrag ein
 MQTT-Gegenstück fest im Speicher an (rund 4 kB, auch wenn MQTT aus ist) – zu viel für den ESP8266. Home Assistant
-läuft über die API; wer MQTT braucht, nimmt eine ESP32-Firmware.
+läuft über die API; wer MQTT braucht, nimmt eine ESP32-Firmware. (In der Testversion dev-latest gibt es zum Ausprobieren
+`stromzaehler-esp8266-mqtt` mit MQTT.)
 
 **Anschluss** (Auswahl „Lesekopf-Anschluss“, ab Werk **Automatisch erkennen**):
 
@@ -283,7 +284,9 @@ Auswertung zählt nur das, und die lange Modellliste ist dem ESP8266 zu groß.
 
 **Updates übers Netz** kommen komprimiert, damit sie auch in 1 MB passen: Der ESPHome Builder bzw. `esphome upload`
 komprimiert selbst; auf der Weboberfläche die Datei **`stromzaehler-esp8266.ota.bin.gz`** hochladen. Die CI prüft
-bei jedem Build, dass das Update noch hineinpasst.
+bei jedem Build, dass das Update noch hineinpasst. Oben auf der Weboberfläche steht ein Hinweiskasten mit einem Link
+direkt zur neuesten Datei, zu allen Versionen und zu dieser Anleitung – praktisch, wenn man ein fertig geflashtes
+Gerät bekommen hat.
 
 | | Light (ESP8266) | Große Firmware (ESP32) |
 |---|---|---|

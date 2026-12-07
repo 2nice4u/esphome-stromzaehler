@@ -1,0 +1,38 @@
+# TESTFIRMWARE: Light für ESP8266 MIT MQTT – nur in dev-latest, nicht im Release. Sonst wie stromzaehler-esp8266.yaml.
+# MQTT kostet ~5,4 kB festen RAM; hier wird ausprobiert, ob das mit Weboberfläche und HA noch reicht.
+# Wechsel zwischen dieser und der normalen Light-Firmware: WLAN danach einmal neu einrichten (gespeicherte Werte
+# liegen anders). Der Hinweiskasten auf der Weboberfläche verlinkt die normale Light-Firmware (ohne MQTT).
+#
+# Light-Firmware für ESP8266 (Wemos D1 mini, NodeMCU, ESP-01S-Leseköpfe).
+# Lesekopf am D1 mini an D7 (GPIO13, TX vom Kopf) / D8 (GPIO15), beim ESP-01S an RX/TX – ab Werk automatisch erkannt.
+# Ohne eigenes Dashboard, Ortsnetz, PV und Update von GitHub. Bedienung über die ESPHome-Weboberfläche
+# (http://<gerät>/) und Home Assistant: Zähler wählen oder automatisch erkennen, Lesekopf-Test, Diagnose.
+# Erster Start: Hotspot "stromzaehler-xxxxxx" öffnen und eigenes WLAN wählen.
+
+substitutions:
+  name: stromzaehler
+  friendly_name: Stromzähler
+
+packages:
+  board: !include ../boards/hw/esp8266.yaml
+  zaehler: !include ../zaehler/universal.yaml
+  kern: !include ../pakete/kern.yaml
+  zugang: !include ../pakete/firmware-zugang.yaml
+  mqtt: !include ../pakete/mqtt.yaml
+  light: !include ../pakete/light.yaml        # nach allen gemeinsamen Paketen
+  light_mqtt: !include ../pakete/light-mqtt.yaml
+  light_auswahl: !include ../pakete/light-auswahl.yaml   # kurze Zählerauswahl (ersetzt die lange)
+
+# WLAN ohne secrets: beim ersten Start (und wenn das WLAN nicht erreichbar ist) Hotspot "stromzaehler-xxxxxx",
+# Seite erscheint (sonst http://192.168.4.1/), eigenes WLAN wählen. Kein Improv per USB (UART gehört dem Lesekopf).
+wifi:
+  power_save_mode: none        # sonst reagiert die Weboberfläche ~1 s träge
+  ap: {}
+
+captive_portal:
+
+sensor:
+  - platform: wifi_signal
+    name: "WLAN-Signal"
+    entity_category: diagnostic
+    update_interval: 60s

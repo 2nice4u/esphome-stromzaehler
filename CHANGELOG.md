@@ -6,8 +6,10 @@
 
 - **Light-Firmware auf einem D1 mini:** Lesekopf an D7/D8 (danach auch an RX/TX), flashen, WLAN über den Hotspot.
   Findet „Lesekopf-Anschluss: Automatisch“ das richtige Paar? Werden Zählerwerte angezeigt (auch mit „Zähler:
-  Automatisch erkennen“)? Bleiben MQTT-Einstellungen und Auswahl nach einem Neustart erhalten? Klappt ein Update mit
-  der `.ota.bin.gz` auf der Weboberfläche? Wie viel „Speicher frei“ zeigt die Diagnose nach einem Tag?
+  Automatisch erkennen“)? Bleibt die Auswahl nach einem Neustart erhalten? Klappt ein Update mit der `.ota.bin.gz`
+  auf der Weboberfläche (Link im Hinweiskasten oben)? Wie viel „Speicher frei“ zeigt die Diagnose nach einem Tag?
+- **ESP8266 mit MQTT** (`stromzaehler-esp8266-mqtt`, nur in dieser Testversion): Reicht der Speicher mit MQTT,
+  offener Weboberfläche und HA? Wechsel von/zur normalen Light-Firmware: WLAN danach neu einrichten.
 - **Lesekopf mit ESP-01S** (wer einen hat): Werte da, Update übers Netz klappt?
 - **Gerätename mit MAC-Ende:** Hotspot und Gerät heißen `stromzaehler-xxxxxx`? Nach dem Update eines bestehenden
   Geräts: findet Home Assistant es wieder, bleiben die Einträge erhalten?
@@ -47,6 +49,8 @@
   SML-Knoten kompakter, „Letzte Ereignisse“ und 7-Tage-Verlauf entfallen in der Light-Firmware (gab es dort nur
   intern). Fest belegter Speicher 40,9 statt 42,5 kB. Der 7-Tage-Verlauf steckt jetzt in `pakete/verlauf.yaml` und
   kommt mit dem Dashboard.
+- ESP8266: Hinweiskasten oben auf der Weboberfläche mit Link zur neuesten Firmware-Datei, zu allen Versionen und
+  zur Anleitung – auch ein fertig geflashtes Gerät findet so sein Update.
 - SML-Auswertung ohne Speicheranforderungen pro Telegramm (fester Knoten-Vorrat statt Baum aus Einzelblöcken) –
   für alle Firmwares, Ergebnis unverändert. Neue Dateien
   `stromzaehler-esp8266.factory.bin` / `.ota.bin` / `.ota.bin.gz` in jedem Release.

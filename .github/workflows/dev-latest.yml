@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        board: [esp32dev, esp32-c3, d1-mini-esp32, wt32-eth01, esp8266]
+        board: [esp32dev, esp32-c3, d1-mini-esp32, wt32-eth01, esp8266, esp8266-mqtt]   # esp8266-mqtt: nur Testversion
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,7 +76,7 @@ jobs:
           cp "$o" "out/stromzaehler-$BOARD.ota.bin"
           # ESP8266 (1 MB): Update übers Netz kommt komprimiert und muss neben der laufenden Firmware Platz haben.
           # Wird die Firmware zu groß, hier abbrechen statt im Feld ein Update scheitern zu lassen.
-          if [ "$BOARD" = esp8266 ]; then
+          if [ "${BOARD%%-*}" = esp8266 ]; then
             gzip -9 -n -c "out/stromzaehler-$BOARD.ota.bin" > "out/stromzaehler-$BOARD.ota.bin.gz"
             s=$(stat -c%s "out/stromzaehler-$BOARD.ota.bin"); g=$(stat -c%s "out/stromzaehler-$BOARD.ota.bin.gz")
             frei=$(( 1023984 - ((s + 4095) / 4096) * 4096 - 4096 ))
@@ -86,7 +86,7 @@ jobs:
           fi
           ls -l out
           # ESP8266: firmware.elf zum Übersetzen der Adressen aus "Letzter Absturz" (nur Actions-Download, kein Release)
-          if [ "$BOARD" = esp8266 ]; then
+          if [ "${BOARD%%-*}" = esp8266 ]; then
             mkdir -p elf
             e=$(find "$AUSGABE" firmware -name firmware.elf 2>/dev/null | head -1)
             if [ -n "$e" ]; then cp "$e" "elf/stromzaehler-$BOARD.elf"; ls -l elf; else echo "::warning::firmware.elf nicht gefunden"; fi
@@ -94,7 +94,7 @@ jobs:
 
       # Manifest zeigt auf dev-latest (für den Update-Eintrag "Firmware (Testversion)")
       - name: Manifest erzeugen
-        if: matrix.board != 'esp8266'   # Light-Firmware: kein Update von GitHub
+        if: ${{ !startsWith(matrix.board, 'esp8266') }}   # Light-Firmware: kein Update von GitHub
         env:
           BOARD: ${{ matrix.board }}
           REPO: ${{ github.repository }}
@@ -111,7 +111,7 @@ jobs:
           cat "out/manifest-$BOARD.json"
 
       - name: ELF ablegen (ESP8266)
-        if: matrix.board == 'esp8266'
+        if: ${{ startsWith(matrix.board, 'esp8266') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: elf-${{ matrix.board }}      # nicht stromzaehler-*: soll nicht ins Release

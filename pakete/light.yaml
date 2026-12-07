@@ -18,6 +18,11 @@
 api:
   encryption: !remove
 
+# Hinweiskasten oben auf der ESPHome-Weboberfläche: Link zur neuesten Firmware-Datei und zur Anleitung, damit auch
+# ein fertig geflashtes Gerät später ein Update bekommt (Skript liegt im Flash, kein RAM)
+web_server:
+  js_include: "../dashboard/light-hinweis.js"
+
 # Empfangspuffer des Lesekopf-UART: 768 statt 2048 Byte (liegt beim ESP8266 im knappen Heap). Bei 9600 Baud reicht
 # das für fast eine Sekunde, die Hauptschleife liest alle paar Millisekunden.
 uart:
