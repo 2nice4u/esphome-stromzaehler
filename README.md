@@ -6,7 +6,7 @@ Stromzähler mit optischer Schnittstelle (SML oder D0) mit einem ESP32 und ESPHo
 Web-Dashboard direkt auf dem ESP und optionaler Teilnahme an
 [ortsnetz-auslastung.de](https://www.ortsnetz-auslastung.de/).
 
-![Dashboard hell](docs/dashboard-hell.png)
+![Dashboard dunkel](docs/dashboard-dunkel.png)
 
 - **Universal-Firmware:** einmal flashen, den Zähler danach im Dashboard aus einer Liste mit 63 Modellen wählen –
   oder automatisch erkennen lassen. SML und D0 (auch Zähler, die angefragt werden müssen).
@@ -315,7 +315,7 @@ bleiben unangetastet. Die kurze GitHub-Variante von oben geht am PC genauso.
 
 ## Dashboard
 
-<img src="docs/dashboard-dunkel.png" width="68%"> <img src="docs/dashboard-handy.png" width="28%">
+<img src="docs/dashboard-hell.png" width="68%"> <img src="docs/dashboard-handy.png" width="28%">
 
 - **Kennzahlen oben:** Leistung jetzt in W (farbig nach Stufe, bei Einspeisung mit Minus, z. B. −350 W), heute
   bezogen und eingespeist (mit dem Wert von gestern), Netzfrequenz mit dem Zustand des Ortsnetzes sowie die
