@@ -62,6 +62,11 @@ number:
   - id: !extend mqtt_port
     internal: false
     entity_category: config
+  # Zählerwerte seltener senden: weniger Speicher und Last unter Belastung (Webseite, HA, MQTT)
+  - id: !extend live_intervall
+    internal: false
+    entity_category: config
+    initial_value: 5
 
 button:
   - id: !extend mqtt_uebernehmen

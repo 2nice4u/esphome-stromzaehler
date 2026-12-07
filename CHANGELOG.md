@@ -26,7 +26,10 @@
   beim Empfang mit), UART-Empfangspuffer 768 statt 2048 Byte, „Zähler-Rohdaten“ höchstens 500 Zeichen. Die
   Absturz-Ausgabe des Frameworks geht nicht mehr auf den Lesekopf-UART (bei 9600 Baud dauerte sie Sekunden und ein
   Watchdog überdeckte den eigentlichen Grund); „Letzter Absturz“ erkennt jetzt auch Abort/Panic, z. B. wenn kein
-  Speicher mehr frei ist. Neuer Sensor „Speicher Fragmentierung“. Neue Dateien
+  Speicher mehr frei ist. Neuer Sensor „Speicher Fragmentierung“. Regler „Sendeintervall Live-Werte“ (ab Werk 5 s):
+  Zählerwerte gehen seltener an Weboberfläche, HA und MQTT, ausgewertet wird weiter jedes Telegramm.
+- SML-Auswertung ohne Speicheranforderungen pro Telegramm (fester Knoten-Vorrat statt Baum aus Einzelblöcken) –
+  für alle Firmwares, Ergebnis unverändert. Neue Dateien
   `stromzaehler-esp8266.factory.bin` / `.ota.bin` / `.ota.bin.gz` in jedem Release.
 - **Eindeutiger Gerätename bei der fertigen Firmware:** Das Ende der MAC-Adresse wird angehängt, z. B.
   `stromzaehler-a1b2c3` (Hotspot, `…local`, Home Assistant). **Achtung beim Update:** Geräte heißen danach nicht mehr

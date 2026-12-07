@@ -174,15 +174,24 @@ interval:
           // Werte eines gültigen Telegramms an die Sensoren geben. Momentanwerte (Leistung, Spannung,
           // Frequenz), die 10 s lang in keinem Telegramm mehr vorkamen, werden ungültig (NAN) – sonst
           // bliebe z. B. die Leistung stehen, obwohl nur noch Zählerstände kommen. Zählerstände bleiben.
+          // "Sendeintervall Live-Werte" (ab 2 s): dazwischen werden Telegramme ausgewertet, aber nicht gesendet –
+          // spart beim ESP8266 Speicher und Last (Webseite, HA-API, MQTT). Gesendet wird jeweils der neueste Wert.
           static uint32_t zuletzt[zu::FELDER] = {};
+          static uint32_t gesendet = 0;
           sensor::Sensor *s[zu::FELDER] = {id(bezug_gesamt), id(einsp_gesamt), id(leistung_gesamt),
               id(p_l1), id(p_l2), id(p_l3), id(u_l1), id(u_l2), id(u_l3), id(netz_f)};
+          const float iv_s = id(live_intervall).has_state() ? id(live_intervall).state : 1.0f;
+          const uint32_t intervall = iv_s >= 2.0f ? (uint32_t) (iv_s * 1000.0f) : 0;
           auto veroeffentlichen = [&]() {
             const auto &w = L.werte();
             const uint32_t jetzt = millis();
             for (int f = 0; f < zu::FELDER; f++)
-              if (w.da[f]) { s[f]->publish_state((float) w.v[f]); zuletzt[f] = jetzt ? jetzt : 1; }
+              if (w.da[f]) zuletzt[f] = jetzt ? jetzt : 1;
             id(zaehler_last_ms) = jetzt;
+            if (intervall && gesendet && jetzt - gesendet < intervall) return;
+            gesendet = jetzt ? jetzt : 1;
+            for (int f = 0; f < zu::FELDER; f++)
+              if (w.da[f]) s[f]->publish_state((float) w.v[f]);
           };
           while ((n = u->available()) > 0) {
             if (n > sizeof(buf)) n = sizeof(buf);
@@ -192,7 +201,7 @@ interval:
           }
           if (L.tick(millis())) veroeffentlichen();     // D0-Telegramm ohne "!" nach Sendepause
           for (int f = zu::LEISTUNG; f < zu::FELDER; f++)
-            if (zuletzt[f] != 0 && millis() - zuletzt[f] > 10000) { zuletzt[f] = 0; s[f]->publish_state(NAN); }
+            if (zuletzt[f] != 0 && millis() - zuletzt[f] > std::max<uint32_t>(10000, 2 * intervall)) { zuletzt[f] = 0; s[f]->publish_state(NAN); }
           // verworfene Telegramme mit Grund ins Log
           static uint32_t fehler_alt = 0;
           if (L.fehler != fehler_alt) {
@@ -253,6 +262,23 @@ text_sensor:
     internal: true
     update_interval: 1s
     lambda: return id(lt_ergebnis);
+
+number:
+  # Zählerwerte höchstens alle x Sekunden senden (1 = bei jedem Telegramm). Die ESP32-Firmwares senden jedes
+  # Telegramm (Eintrag intern); die ESP8266-Light-Firmware zeigt den Regler (ab Werk 5 s, siehe light.yaml).
+  - platform: template
+    id: live_intervall
+    name: "Sendeintervall Live-Werte"
+    icon: mdi:timer-sand
+    internal: true
+    optimistic: true
+    restore_value: true
+    initial_value: 1
+    min_value: 1
+    max_value: 60
+    step: 1
+    unit_of_measurement: s
+    mode: box
 
 sensor:
   # Anteil verworfener Telegramme über die letzten 1000 (z. B. Lesekopf verrutscht oder abgefallen)

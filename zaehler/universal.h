@@ -96,30 +96,55 @@ inline uint16_t crc_kermit(const uint8_t *d, size_t n) {
 }
 
 // ---------------- SML-Parser (wie in ESPHome, ohne Abhängigkeit) ----------------
+// Ohne Speicheranforderungen: Alle Knoten eines Telegramms kommen aus einem festen Vorrat (einmal angelegt).
+// Die Kinder einer Liste liegen hintereinander im Vorrat (erst Plätze für alle Kinder belegen, dann füllen).
+// Reicht der Vorrat nicht, gilt das Telegramm als kaputt (übliche Zähler: 80–200 Knoten).
+#ifdef USE_ESP8266
+static constexpr size_t SML_KNOTEN_MAX = 256;    // 8 Byte je Knoten = 2 kB
+#else
+static constexpr size_t SML_KNOTEN_MAX = 1024;
+#endif
+
 struct SmlKnoten {
   uint8_t typ = 0;
-  const uint8_t *wert = nullptr;
-  size_t len = 0;
-  std::vector<SmlKnoten> kinder;
+  uint8_t n = 0;           // Zahl der Kinder (Liste)
+  uint16_t len = 0;        // Länge des Werts in Byte
+  uint16_t off = 0;        // Wert: Position im Telegramm
+  uint16_t erstes = 0;     // Liste: Index des ersten Kinds im Vorrat
 };
 
 class SmlDatei {
  public:
-  SmlDatei(const uint8_t *d, size_t n) : d_(d), n_(n) {
-    while (pos_ < n_) {
+  SmlDatei(const uint8_t *d, size_t n) : d_(d), n_(n), benutzt_(0) {
+    while (pos_ < n_ && anzahl < MAX_NACHRICHTEN) {
       if (d_[pos_] == 0x00) break;
-      SmlKnoten k;
-      if (!knoten_(&k)) break;
-      nachrichten.push_back(std::move(k));
+      const int k = neu_(1);
+      if (k < 0 || !knoten_(k)) break;
+      nachrichten[anzahl++] = (uint16_t) k;
     }
   }
-  std::vector<SmlKnoten> nachrichten;
+  static constexpr size_t MAX_NACHRICHTEN = 16;
+  uint16_t nachrichten[MAX_NACHRICHTEN];
+  size_t anzahl = 0;
+
+  const SmlKnoten &nachricht(size_t i) const { return vorrat_()[nachrichten[i]]; }
+  const SmlKnoten &kind(const SmlKnoten &k, size_t i) const { return vorrat_()[k.erstes + i]; }
+  const uint8_t *wert(const SmlKnoten &k) const { return d_ + k.off; }
 
  private:
+  static SmlKnoten *vorrat_() { static SmlKnoten v[SML_KNOTEN_MAX]; return v; }
+  // m zusammenhängende Plätze belegen; Index des ersten oder -1, wenn der Vorrat voll ist
+  int neu_(size_t m) {
+    if (benutzt_ + m > SML_KNOTEN_MAX) return -1;
+    const int i = (int) benutzt_;
+    for (size_t j = 0; j < m; j++) vorrat_()[benutzt_ + j] = SmlKnoten();
+    benutzt_ += m;
+    return i;
+  }
   // Ein Element lesen. Typ-Länge-Feld (TL) kann mehrere Bytes lang sein (Bit 7 = weiteres TL-Byte folgt);
   // bei Werten zählt die Länge die TL-Bytes mit, bei Listen ist sie die Zahl der Elemente.
   // Verschachtelung höchstens 12 Ebenen tief (übliche SML-Dateien: 5–6), schützt vor kaputten Daten.
-  bool knoten_(SmlKnoten *k, int tiefe = 0) {
+  bool knoten_(int ki, int tiefe = 0) {
     if (pos_ >= n_ || tiefe > 12) return false;
     if (d_[pos_] == 0x00) { pos_++; return true; }   // Ende einer Nachricht
     uint8_t b = d_[pos_];
@@ -137,18 +162,19 @@ class SmlDatei {
     pos_ += tl;
     if (typ != 7) { if (len < tl) return false; len -= tl; }
     if (pos_ + (typ == 7 ? 0 : len) > n_) return false;
-    k->typ = typ;
+    vorrat_()[ki].typ = typ;
     if (typ == 7) {
-      if (len > n_ - pos_) return false;              // mehr Elemente als Bytes übrig: kaputt
-      k->kinder.reserve(len);
-      for (size_t i = 0; i < len; i++) {
-        SmlKnoten c;
-        if (!knoten_(&c, tiefe + 1)) return false;
-        k->kinder.push_back(std::move(c));
-      }
+      if (len > n_ - pos_ || len > 255) return false;   // mehr Elemente als Bytes übrig: kaputt
+      const int erstes = len ? neu_(len) : (int) benutzt_;
+      if (erstes < 0) return false;                     // Vorrat voll
+      vorrat_()[ki].n = (uint8_t) len;
+      vorrat_()[ki].erstes = (uint16_t) erstes;
+      for (size_t i = 0; i < len; i++)
+        if (!knoten_(erstes + (int) i, tiefe + 1)) return false;
     } else {
-      k->wert = d_ + pos_;
-      k->len = len;
+      if (len > 0xffff || pos_ > 0xffff) return false;
+      vorrat_()[ki].off = (uint16_t) pos_;
+      vorrat_()[ki].len = (uint16_t) len;
       pos_ += len;
     }
     return true;
@@ -156,16 +182,18 @@ class SmlDatei {
   const uint8_t *d_;
   size_t n_;
   size_t pos_ = 0;
+  size_t benutzt_;
 };
 
-inline uint64_t sml_uint(const SmlKnoten &k) {
+inline uint64_t sml_uint(const SmlDatei &f, const SmlKnoten &k) {
   uint64_t v = 0;
-  for (size_t i = 0; i < k.len; i++) v = (v << 8) | k.wert[i];
+  const uint8_t *w = f.wert(k);
+  for (size_t i = 0; i < k.len; i++) v = (v << 8) | w[i];
   return v;
 }
-inline int64_t sml_int(const SmlKnoten &k) {
+inline int64_t sml_int(const SmlDatei &f, const SmlKnoten &k) {
   if (k.len == 0) return 0;
-  uint64_t v = sml_uint(k);
+  uint64_t v = sml_uint(f, k);
   if (k.len < 8) {
     uint64_t m = 1ull << (k.len * 8 - 1);
     v = (v ^ m) - m;
@@ -401,25 +429,27 @@ class Leser {
     double p_bez = NAN, p_lief = NAN;
     std::string r;
     int anzahl = 0;
-    for (auto &msg : f.nachrichten) {
-      if (msg.typ != 7 || msg.kinder.size() < 4) continue;
-      const SmlKnoten &body = msg.kinder[3];
-      if (body.typ != 7 || body.kinder.size() < 2) continue;
-      if (sml_uint(body.kinder[0]) != 0x0701) continue;   // GetListResponse
-      const SmlKnoten &glr = body.kinder[1];
-      if (glr.typ != 7 || glr.kinder.size() < 5) continue;
-      const SmlKnoten &liste = glr.kinder[4];
-      for (auto &e : liste.kinder) {
-        if (e.typ != 7 || e.kinder.size() < 6 || e.kinder[0].len < 5) continue;
-        const uint8_t *o = e.kinder[0].wert;
+    for (size_t mi = 0; mi < f.anzahl; mi++) {
+      const SmlKnoten &msg = f.nachricht(mi);
+      if (msg.typ != 7 || msg.n < 4) continue;
+      const SmlKnoten &body = f.kind(msg, 3);
+      if (body.typ != 7 || body.n < 2) continue;
+      if (sml_uint(f, f.kind(body, 0)) != 0x0701) continue;   // GetListResponse
+      const SmlKnoten &glr = f.kind(body, 1);
+      if (glr.typ != 7 || glr.n < 5) continue;
+      const SmlKnoten &liste = f.kind(glr, 4);
+      for (size_t ei = 0; ei < liste.n; ei++) {
+        const SmlKnoten &e = f.kind(liste, ei);
+        if (e.typ != 7 || e.n < 6 || f.kind(e, 0).len < 5) continue;
+        const uint8_t *o = f.wert(f.kind(e, 0));
         char code[24];
         snprintf(code, sizeof(code), "%d-%d:%d.%d.%d", o[0], o[1], o[2], o[3], o[4]);
-        const SmlKnoten &val = e.kinder[5];
-        uint8_t einheit = (uint8_t) sml_uint(e.kinder[3]);
-        int8_t skal = (int8_t) sml_int(e.kinder[4]);
+        const SmlKnoten &val = f.kind(e, 5);
+        uint8_t einheit = (uint8_t) sml_uint(f, f.kind(e, 3));
+        int8_t skal = (int8_t) sml_int(f, f.kind(e, 4));
         double v;
-        if (val.typ == 5) v = (double) sml_int(val);
-        else if (val.typ == 6) v = (double) sml_uint(val);
+        if (val.typ == 5) v = (double) sml_int(f, val);
+        else if (val.typ == 6) v = (double) sml_uint(f, val);
         else {
           if (r.size() < ROH_MAX) { r += code; r += " = (Text)\n"; }
           continue;
