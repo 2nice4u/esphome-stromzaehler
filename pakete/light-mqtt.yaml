@@ -18,9 +18,9 @@ text:
     internal: false
     entity_category: config
     max_length: 24
+  # Das gespeicherte Passwort bleibt intern: HA schreibt Zustände von Texteinträgen im Klartext in Verlauf und
+  # Ereignisse. Eingegeben wird über "MQTT Passwort ändern" (unten), das nur "gesetzt" anzeigt.
   - id: !extend mqtt_passwort
-    internal: false
-    entity_category: config
     max_length: 40
   - id: !extend mqtt_client_id
     internal: false
@@ -30,6 +30,24 @@ text:
     internal: false
     entity_category: config
     max_length: 32
+
+  - platform: template
+    id: mqtt_passwort_eingabe
+    name: "MQTT Passwort ändern"
+    icon: mdi:form-textbox-password
+    entity_category: config
+    mode: password
+    max_length: 40
+    update_interval: 60s
+    lambda: |-
+      return {std::string(id(mqtt_passwort).state.empty() ? "" : "gesetzt")};
+    set_action:
+      - lambda: |-
+          if (x == "gesetzt") return;          // Anzeige unverändert zurückgeschickt: nichts ändern
+          auto c = id(mqtt_passwort).make_call();
+          c.set_value(x);
+          c.perform();
+          id(mqtt_passwort_eingabe).publish_state(x.empty() ? "" : "gesetzt");
 
 number:
   - id: !extend mqtt_port
