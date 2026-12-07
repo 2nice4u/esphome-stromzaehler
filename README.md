@@ -14,10 +14,15 @@ Web-Dashboard direkt auf dem ESP und optionaler Teilnahme an
 - **SML ohne Umrechnungsfaktoren:** Skalierfaktor und Einheit werden aus dem Telegramm gelesen und eingerechnet.
   Kein `multiply: 0.0001` & Co. nötig; Werte mit unpassender Einheit werden verworfen statt falsch angezeigt.
 - **Web-Dashboard auf dem ESP:** läuft offline, hell/dunkel automatisch oder per Knopf, für Handy und PC. Kennzahlen und
-  Zählerstände auf einen Blick, Phasen mit Leistung und Spannung und die letzten 7 Tage. Karten ohne Daten blenden sich aus.
-- **Home Assistant:** alle Werte per API, Zählerstände direkt fürs Energie-Dashboard.
+  Zählerstände auf einen Blick, Leistungsfluss Sonne → Haus ↔ Netz, Phasen mit Leistung und Spannung und die letzten
+  7 Tage. Einstellungen direkt im Dashboard, fast alle ohne Neustart. Karten ohne Daten blenden sich aus.
+- **Home Assistant:** alle Werte per API, Zählerstände direkt fürs Energie-Dashboard. Optional zusätzlich MQTT.
+- **PV-Erzeugung (optional):** Leistung und Ertrag von einer OpenDTU, daraus Hausverbrauch und Eigenverbrauch.
 - **Ortsnetz-Auslastung (optional):** Netzspannung an ortsnetz-auslastung.de senden. Ampel, Speicherempfehlung,
-  Spannungsstatistik und alle Einstellungen direkt im Dashboard – ohne Neustart.
+  Spannungsstatistik und alle Einstellungen direkt im Dashboard.
+- **Klima-Sensor (optional):** Temperatur, Luftfeuchte, Luftdruck und Taupunkt am Zählerschrank.
+- **Fertige Firmware mit Updates von GitHub,** Diagnose mit Ereignisliste und Absturzbericht, Lesekopf-Test,
+  WLAN-Wechsel und Zugangsschutz im Dashboard.
 
 ## Was du brauchst
 
@@ -317,30 +322,51 @@ bleiben unangetastet. Die kurze GitHub-Variante von oben geht am PC genauso.
 
 <img src="docs/dashboard-hell.png" width="68%"> <img src="docs/dashboard-handy.png" width="28%">
 
-- **Kennzahlen oben:** Leistung jetzt in W (farbig nach Stufe, bei Einspeisung mit Minus, z. B. −350 W), heute
-  bezogen und eingespeist (mit dem Wert von gestern), Netzfrequenz mit dem Zustand des Ortsnetzes sowie die
-  Zählerstände Bezug und Einspeisung gesamt. Am PC drei Kacheln je Reihe; am Handy zwei, paarweise sortiert
-  (Leistung | Frequenz, heute bezogen | Bezug gesamt, heute eingespeist | Einspeisung gesamt).
-- **Darunter zwei Spalten:** links Phasen und die letzten 7 Tage, rechts das Ortsnetz. Ohne Ortsnetz nimmt der
-  Verlauf die ganze Breite ein.
+- **Kopfzeile:** Name, Version und – bei fertigen WLAN-Leseköpfen – der eingestellte Lesekopf (z. B. „Hichi WiFi v2“).
+  Daneben die **Statusgruppe** ● live (Daten vom ESP) · ● MQTT · ● Ortsnetz · ● PV: grün = in Ordnung, orange =
+  verbindet bzw. wartet, rot = Fehler, grau = aus. MQTT, Ortsnetz und PV erscheinen nur, wenn eingebaut bzw.
+  eingerichtet; beim Drüberfahren steht der genaue Status da. Rechts Lupe, Hell/Dunkel und **ESPHome ↗**.
+- **Kennzahlen:** Am PC drei Kacheln je Reihe:
+  - Leistung jetzt · PV jetzt · Hausverbrauch
+  - heute bezogen · heute eingespeist · Netzfrequenz
+  - Bezug gesamt · Einspeisung gesamt · PV gesamt
+
+  Ohne PV fallen die drei PV-Kacheln weg (dann Leistung · heute bezogen · heute eingespeist und Netzfrequenz ·
+  Bezug gesamt · Einspeisung gesamt). Am Handy zwei je Reihe, paarweise sortiert: Leistung | PV jetzt,
+  Hausverbrauch | Netzfrequenz, heute bezogen | Bezug gesamt, heute eingespeist | Einspeisung gesamt, PV gesamt.
+- **Leistung jetzt:** in W, farbig nach Stufe (blau unter 500 W, orange unter 2 kW, rot darüber, grün bei
+  Einspeisung mit Minus, z. B. −350 W). Daneben der **Leistungsfluss**: Punkte laufen Haus ← Netz beim Bezug bzw.
+  Haus → Netz bei Einspeisung, mit PV zusätzlich Sonne → Haus; je mehr Leistung, desto schneller. Wer im System
+  „Bewegung reduzieren“ eingestellt hat, sieht ein ruhendes Bild.
+- **PV jetzt, Hausverbrauch, PV gesamt:** PV-Leistung mit Ertrag heute, Hausverbrauch (= Zählerleistung + PV) mit
+  Eigenverbrauch heute in %, Gesamtertrag. Siehe [PV-Erzeugung](#pv-erzeugung-optional).
+- **Heute bezogen / eingespeist** mit dem Wert von gestern, **Netzfrequenz** mit dem Zustand des Ortsnetzes.
+- **Darunter zwei Spalten:** links Phasen und die letzten 7 Tage, rechts Ortsnetz und Klima. Ohne Ortsnetz und Klima
+  wandert der Verlauf nach rechts, damit keine Lücke bleibt.
 - **Phasen:** je eine Kachel mit Tacho (Leistung, Vollausschlag 1,5 kW) und der Spannung als farbige Pille
   (grün ±5 %, orange ±10 %, rot darüber). Ein Solar-Symbol zeigt Phasen, die gerade einspeisen.
-- **Ortsnetz:** Ampeln für Gesamt und L1–L3 (normal / erhöht / hoch), Speicherempfehlung, Status, Statistik und
-  ein Link zur Karte auf ortsnetz-auslastung.de.
-- **Einstellungen:** eine einklappbare Karte am Ende (beim Laden zu) mit den Bereichen Zähler und Ortsnetz.
-- **Statusgruppe oben:** ● live (Daten vom ESP) · ● MQTT · ● Ortsnetz. Grün = in Ordnung, orange = verbindet bzw.
-  wartet, rot = Fehler, grau = aus. MQTT erscheint nur, wenn es eingeschaltet ist; Ortsnetz nur, wenn eingebaut.
-  Beim Drüberfahren steht der genaue Status da.
-- **Zähler** (in den Einstellungen, nur Universal): Auswahl des Zählers, Status (Protokoll, Telegramme, Fehler,
-  verworfene Werte) und die Rohdaten des letzten Telegramms mit „Kopieren“ – für Rückmeldungen.
-- **Tab im Browser:** eigenes Symbol (Tacho mit Blitz) und die aktuelle Leistung im Titel, z. B. „1.472 W ·
+- **Letzte 7 Tage:** Balken für Bezug und Einspeisung je Tag mit der Summe der Woche.
+- **Ortsnetz:** Ampeln für Gesamt und L1–L3 (normal / erhöht / hoch), Speicherempfehlung, Status, Statistik des
+  letzten Sendeintervalls und ein Link zur Karte auf ortsnetz-auslastung.de.
+- **Klima:** Temperatur, Luftfeuchte und Luftdruck mit Tiefst- und Höchstwert samt Uhrzeit, Taupunkt mit Abstand.
+  Siehe [Klima-Sensor](#klima-sensor-optional).
+- **Einstellungen:** eine einklappbare Karte am Ende (beim Laden zu). Bereiche, soweit eingebaut:
+  - **Zähler:** Auswahl des Zählers (nur Universal), Lesekopf-Typ (nur ESP32-C3, mit Neustart), Glättung, Lesekopf-Test, Status (Protokoll,
+    Telegramme, Fehler, verworfene Werte) und die Rohdaten des letzten Telegramms mit „Kopieren“ – für Rückmeldungen.
+  - **Ortsnetz**, **MQTT**, **PV-Erzeugung**, **WLAN** und **Zugang** – jeweils mit allen Einstellungen, gespeichert
+    ohne Neustart.
+  - **Diagnose:** Laufzeit, Speicher, Neustarts, Ereignisliste, letzter Absturzbericht, „Zurücksetzen“ und
+    „Diagnosebericht ↓“. Siehe [Diagnose](#diagnose).
+  - **Firmware:** installierte Version, Update von GitHub (fertige Firmware) bzw. Hinweis auf eine neue Version
+    (eigener Build), „Änderungen ↗“, Testversionen und Werkseinstellungen.
+- **Tab im Browser:** eigenes Symbol (Tacho mit Blitz) und die aktuelle Leistung im Titel, z. B. „489 W ·
   Stromzähler“ – man sieht sie, ohne den Tab zu öffnen.
 - **Verlauf und Tageswerte** bleiben im Flash gespeichert und überstehen Neustarts und Firmware-Updates. War das
   Gerät über Mitternacht aus, steht für den verpassten Tag kein Wert im Verlauf.
 - **Lupe:** oben rechts vergrößern/verkleinern, „Auto“ passt sich der Bildschirmbreite an.
 - **Hell/Dunkel:** der Knopf neben der Lupe schaltet Auto (wie das System) → Hell → Dunkel. Die Wahl merkt sich der
-  Browser. Daneben führt **ESPHome ↗** zur normalen ESPHome-Weboberfläche.
-- **ESPHome:** Link zur Standardansicht (`/?esphome`) mit allen Einträgen, Logs und Firmware-Upload.
+  Browser.
+- **ESPHome ↗:** Link zur Standardansicht (`/?esphome`) mit allen Einträgen, Logs und Firmware-Upload.
   Die lädt ihre Oberfläche aus dem Internet; das eigene Dashboard läuft komplett offline.
 
 Wer das Dashboard nicht will: in `stromzaehler.yaml` die Zeile `dashboard:` auskommentieren.
