@@ -832,4 +832,11 @@ cd tests && python3 sml_testtelegramm.py && g++ -std=c++17 -Wall test_universal.
 Prüft den Universal-Leser mit SML-, eBZ-, EasyMeter-Q3D-, Logarex- und Anfrage-Telegrammen (inkl.
 Baudwechsel, verstümmelten Werten und automatischer Erkennung).
 
-Lizenz: MIT
+## Lizenz
+
+Eigener Code dieses Projekts (YAML-Pakete, Dashboard, C++-Dateien, Werkzeuge): **MIT**, siehe [LICENSE](LICENSE).
+
+Die fertigen Firmware-Dateien (`*.bin`) enthalten zusätzlich ESPHome. Dessen Laufzeitcode (C/C++) steht unter der
+**GPLv3**, das übrige ESPHome unter MIT – die Firmware als Ganzes fällt damit unter die GPLv3. Der vollständige
+Quellcode ist öffentlich: dieses Repository und [ESPHome](https://github.com/esphome/esphome) in der Version, mit der
+gebaut wurde (steht in der Firmware-Info und im Workflow).
