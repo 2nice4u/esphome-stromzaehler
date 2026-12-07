@@ -188,10 +188,12 @@ interval:
             for (int f = 0; f < zu::FELDER; f++)
               if (w.da[f]) zuletzt[f] = jetzt ? jetzt : 1;
             id(zaehler_last_ms) = jetzt;
+            // "Leistung gesamt" geht immer mit jedem Telegramm raus (z. B. für eine Nulleinspeisung per HTTP/MQTT)
+            if (w.da[zu::LEISTUNG]) s[zu::LEISTUNG]->publish_state((float) w.v[zu::LEISTUNG]);
             if (intervall && gesendet && jetzt - gesendet < intervall) return;
             gesendet = jetzt ? jetzt : 1;
             for (int f = 0; f < zu::FELDER; f++)
-              if (w.da[f]) s[f]->publish_state((float) w.v[f]);
+              if (w.da[f] && f != zu::LEISTUNG) s[f]->publish_state((float) w.v[f]);
           };
           while ((n = u->available()) > 0) {
             if (n > sizeof(buf)) n = sizeof(buf);
@@ -264,7 +266,7 @@ text_sensor:
     lambda: return id(lt_ergebnis);
 
 number:
-  # Zählerwerte höchstens alle x Sekunden senden (1 = bei jedem Telegramm). Die ESP32-Firmwares senden jedes
+  # Zählerwerte höchstens alle x Sekunden senden (1 = bei jedem Telegramm); "Leistung gesamt" immer sofort. Die ESP32-Firmwares senden jedes
   # Telegramm (Eintrag intern); die ESP8266-Light-Firmware zeigt den Regler (ab Werk 5 s, siehe light.yaml).
   - platform: template
     id: live_intervall

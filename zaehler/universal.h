@@ -100,7 +100,7 @@ inline uint16_t crc_kermit(const uint8_t *d, size_t n) {
 // Die Kinder einer Liste liegen hintereinander im Vorrat (erst Plätze für alle Kinder belegen, dann füllen).
 // Reicht der Vorrat nicht, gilt das Telegramm als kaputt (übliche Zähler: 80–200 Knoten).
 #ifdef USE_ESP8266
-static constexpr size_t SML_KNOTEN_MAX = 256;    // 8 Byte je Knoten = 2 kB
+static constexpr size_t SML_KNOTEN_MAX = 192;    // 8 Byte je Knoten = 1,5 kB
 #else
 static constexpr size_t SML_KNOTEN_MAX = 1024;
 #endif

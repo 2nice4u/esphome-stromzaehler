@@ -151,7 +151,12 @@ sensor:
     filters:
       - delta: 1.0               # nur bei Änderung senden
     lambda: |-
-      static float ring[300];
+      #ifdef USE_ESP8266
+      static constexpr int RING = 60;    // Glättung höchstens 60 s (RAM)
+      #else
+      static constexpr int RING = 300;
+      #endif
+      static float ring[RING];
       static uint16_t pos = 0, n = 0;
       const uint32_t last = id(zaehler_last_ms);
       if (last == 0 || millis() - last > 10000 || !id(leistung_gesamt).has_state() || std::isnan(id(leistung_gesamt).state)) {
@@ -159,17 +164,26 @@ sensor:
         return NAN;              // keine frischen Zählerdaten
       }
       ring[pos] = id(leistung_gesamt).state;
-      pos = (pos + 1) % 300;
-      if (n < 300) n++;
+      pos = (pos + 1) % RING;
+      if (n < RING) n++;
       const int fenster = (int) id(glaettung).state;
-      if (fenster <= 1) return id(leistung_gesamt).state;
-      const int m = fenster < n ? fenster : n;
-      float s = 0;
-      for (int i = 1; i <= m; i++) s += ring[(pos + 300 - i) % 300];
-      return s / m;
+      float v = id(leistung_gesamt).state;
+      if (fenster > 1) {
+        const int m = fenster < n ? fenster : n;
+        float s = 0;
+        for (int i = 1; i <= m; i++) s += ring[(pos + RING - i) % RING];
+        v = s / m;
+      }
+      // im Takt des Sendeintervalls senden (ESP32: 1 s, ESP8266-Light: einstellbar)
+      static uint32_t gesendet = 0;
+      const float iv = id(live_intervall).has_state() ? id(live_intervall).state : 1.0f;
+      if (iv >= 2.0f && gesendet && millis() - gesendet < (uint32_t) (iv * 1000.0f)) return {};
+      gesendet = millis();
+      return v;
 
   # ---- Diagnose ----
   - platform: template
+    id: daten_alter
     name: "Zählerdaten Alter"      # Sekunden seit den letzten Zählerdaten
     icon: mdi:timer-sand
     entity_category: diagnostic

@@ -4,6 +4,11 @@
 # Einträge sichtbar gemacht, die bei den ESP32-Firmwares nur das Dashboard zeigt (MQTT-Einstellungen,
 # Lesekopf-Test, Rohdaten, Zurücksetzen), und es gibt lesbare Texte statt JSON.
 #
+# Gespeicherte Werte: ESPHome legt sie beim ESP8266 der Reihe nach in einem 512-Byte-Block ab. Kommt ein neuer
+# gespeicherter Wert hinzu oder ändert sich die Größe eines vorhandenen (z. B. max_length), verrutschen alle
+# folgenden – auch die WLAN-Zugangsdaten (Hotspot nach dem Update). Neue gespeicherte Werte deshalb nur mit
+# setup_priority unter 250 (nach dem WLAN) anlegen und vorhandene nicht ändern.
+#
 # Speicher: Der ESP8266 hat für alle gespeicherten Einstellungen nur 512 Byte. Ereignisliste und 7-Tage-Verlauf
 # (beide nur fürs Dashboard) werden deshalb nicht gespeichert, die MQTT-Texte sind kürzer.
 
@@ -20,6 +25,7 @@ uart:
 globals:
   - id: !extend diag_log
     restore_value: false
+    type: uint32_t[114]        # 8 Ereignisse statt 20 (diagnose.h, N beim ESP8266)
   - id: !extend h_imp
     restore_value: false
   - id: !extend h_exp
@@ -67,6 +73,8 @@ number:
     internal: false
     entity_category: config
     initial_value: 5
+  - id: !extend glaettung
+    max_value: 60              # Ringpuffer beim ESP8266 nur 60 s (kern.yaml)
 
 button:
   - id: !extend mqtt_uebernehmen
@@ -85,7 +93,15 @@ button:
     entity_category: config
     disabled_by_default: true
 
+sensor:
+  - id: !extend daten_alter
+    update_interval: 30s
+
 text_sensor:
+  - id: !extend zaehler_status
+    update_interval: 30s       # lange Texte seltener (jede Sendung liegt für jeden Client im Speicher)
+  - id: !extend zaehler_rohdaten
+    update_interval: 60s
   - id: !extend mqtt_status
     internal: false
     entity_category: diagnostic

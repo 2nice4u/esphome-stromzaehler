@@ -216,31 +216,39 @@ text_sensor:
     internal: true
     update_interval: 2s
     lambda: |-
-      if (id(mqtt_neustart)) return std::string("Neustart · neue Verbindungsdaten werden übernommen");
-      if (!id(mqtt_aktiv).state) return std::string("aus");
-      const std::string &b = id(mqtt_broker).state;
-      if (b.empty()) return std::string("kein Broker eingetragen");
-      char adr[90];
-      snprintf(adr, sizeof(adr), "%s:%u", b.c_str(), (unsigned) id(mqtt_port).state);
-      char t[200];
-      if (id(mqtt_client)->is_connected()) {
-        uint32_t min = (millis() - id(mqtt_seit)) / 60000;
-        if (min < 60) snprintf(t, sizeof(t), "verbunden · %s · seit %u min", adr, (unsigned) min);
-        else snprintf(t, sizeof(t), "verbunden · %s · seit %u h", adr, (unsigned) (min / 60));
+      // nur bei Änderung senden (spart beim ESP8266 Live-Nachrichten)
+      auto text = [&]() -> std::string {
+        if (id(mqtt_neustart)) return std::string("Neustart · neue Verbindungsdaten werden übernommen");
+        if (!id(mqtt_aktiv).state) return std::string("aus");
+        const std::string &b = id(mqtt_broker).state;
+        if (b.empty()) return std::string("kein Broker eingetragen");
+        char adr[90];
+        snprintf(adr, sizeof(adr), "%s:%u", b.c_str(), (unsigned) id(mqtt_port).state);
+        char t[200];
+        if (id(mqtt_client)->is_connected()) {
+          uint32_t min = (millis() - id(mqtt_seit)) / 60000;
+          if (min < 60) snprintf(t, sizeof(t), "verbunden · %s · seit %u min", adr, (unsigned) min);
+          else snprintf(t, sizeof(t), "verbunden · %s · seit %u h", adr, (unsigned) (min / 60));
+          return std::string(t);
+        }
+        const char *g = nullptr;
+        switch (id(mqtt_grund)) {
+          case -1: g = nullptr; break;
+          case 0: g = "Broker nicht erreichbar oder Anmeldung abgelehnt (Benutzer/Passwort prüfen)"; break;
+          case 1: g = "Protokollversion abgelehnt"; break;
+          case 2: g = "Client-ID abgelehnt"; break;
+          case 3: g = "Broker nicht verfügbar"; break;
+          case 4: g = "Benutzer/Passwort ungültig"; break;
+          case 5: g = "Anmeldung abgelehnt (Benutzer/Passwort prüfen)"; break;
+          case 8: g = "Broker-Name nicht gefunden (DNS)"; break;
+          default: g = "Fehler"; break;
+        }
+        if (g == nullptr) snprintf(t, sizeof(t), "verbinde · %s", adr);
+        else snprintf(t, sizeof(t), "keine Verbindung · %s · %s", adr, g);
         return std::string(t);
-      }
-      const char *g = nullptr;
-      switch (id(mqtt_grund)) {
-        case -1: g = nullptr; break;
-        case 0: g = "Broker nicht erreichbar oder Anmeldung abgelehnt (Benutzer/Passwort prüfen)"; break;
-        case 1: g = "Protokollversion abgelehnt"; break;
-        case 2: g = "Client-ID abgelehnt"; break;
-        case 3: g = "Broker nicht verfügbar"; break;
-        case 4: g = "Benutzer/Passwort ungültig"; break;
-        case 5: g = "Anmeldung abgelehnt (Benutzer/Passwort prüfen)"; break;
-        case 8: g = "Broker-Name nicht gefunden (DNS)"; break;
-        default: g = "Fehler"; break;
-      }
-      if (g == nullptr) snprintf(t, sizeof(t), "verbinde · %s", adr);
-      else snprintf(t, sizeof(t), "keine Verbindung · %s · %s", adr, g);
-      return std::string(t);
+      };
+      static std::string alt;
+      std::string t2 = text();
+      if (t2 == alt) return {};
+      alt = t2;
+      return t2;

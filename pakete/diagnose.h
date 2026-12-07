@@ -28,7 +28,11 @@ namespace diag {
 inline uint32_t ms_jetzt() { using namespace esphome; return millis(); }
 
 
+#ifdef USE_ESP8266
+static const int N = 8;            // ESP8266: wird nicht gespeichert, nur seit dem Start – spart RAM
+#else
 static const int N = 20;
+#endif
 
 struct Ereignis {
   uint32_t t;        // Unix-Zeit, 0 = Uhrzeit noch unbekannt
@@ -48,8 +52,11 @@ struct Log {
 
 // Das Global (diagnose.yaml) ist ein schlichtes uint32_t[290], weil ESPHome die Globals vor den includes
 // anlegt und den Typ Log dort noch nicht kennt. L() macht daraus wieder das Protokoll.
-static_assert(sizeof(Log) <= 290 * sizeof(uint32_t), "Log passt nicht in das Global");
-inline Log &L(uint32_t (&roh)[290]) { return *reinterpret_cast<Log *>(roh); }
+// Beim ESP8266 ist das Global kleiner (light.yaml: uint32_t[114]).
+template<size_t W> inline Log &L(uint32_t (&roh)[W]) {
+  static_assert(sizeof(Log) <= W * sizeof(uint32_t), "Log passt nicht in das Global");
+  return *reinterpret_cast<Log *>(roh);
+}
 
 // Läuft nur im RAM: hat sich das Protokoll geändert? (für die Anzeige bzw. zum sofortigen Speichern im Flash)
 inline bool &geaendert() { static bool g = true; return g; }

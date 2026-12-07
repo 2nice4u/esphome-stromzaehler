@@ -28,6 +28,11 @@
   Watchdog überdeckte den eigentlichen Grund); „Letzter Absturz“ erkennt jetzt auch Abort/Panic, z. B. wenn kein
   Speicher mehr frei ist. Neuer Sensor „Speicher Fragmentierung“. Regler „Sendeintervall Live-Werte“ (ab Werk 5 s):
   Zählerwerte gehen seltener an Weboberfläche, HA und MQTT, ausgewertet wird weiter jedes Telegramm.
+- ESP8266: weniger Live-Nachrichten und weniger RAM – „Leistung geglättet“ im Sendeintervall, „MQTT Status“ nur bei
+  Änderung, „Zähler-Status“ alle 30 s, „Zähler-Rohdaten“ alle 60 s, „Zählerdaten Alter“ alle 30 s; Ereignisliste
+  8 Einträge, Glättung höchstens 60 s, Knotenvorrat 192 (zusammen rund 2 kB). „Leistung gesamt“ geht bei allen
+  Firmwares mit jedem Telegramm raus, auch wenn das Sendeintervall länger ist (z. B. für eine Nulleinspeisung).
+  Hinweis: Das Update auf 2253216 (neuer Regler) hat beim ESP8266 einmalig die WLAN-Daten verschoben.
 - SML-Auswertung ohne Speicheranforderungen pro Telegramm (fester Knoten-Vorrat statt Baum aus Einzelblöcken) –
   für alle Firmwares, Ergebnis unverändert. Neue Dateien
   `stromzaehler-esp8266.factory.bin` / `.ota.bin` / `.ota.bin.gz` in jedem Release.
