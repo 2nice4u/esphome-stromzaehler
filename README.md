@@ -278,14 +278,15 @@ automatisch mit.
 Zurück zum aktuellen Stand mit `ref: main`. Möglich ist das ab Version 1.3.2 (ältere Versionen lassen sich nicht
 direkt von GitHub laden). Einstellungen und Verlauf bleiben beim Wechsel erhalten.
 
-**Testversionen:** Neue Funktionen entstehen auf dem Branch `dev` und werden vor dem Release als **Pre-Release**
-mit Tags wie `v1.5.0-test1` bereitgestellt. Pre-Releases bekommen fertige Firmware und Manifest wie ein normales
-Release, werden aber **nie automatisch** angeboten – das Update im ESP und die Versionsprüfung im Dashboard schauen
-nur auf das neueste reguläre Release. Zum Mittesten selbst gebaut: `ref: v1.5.0-test1` (genau dieser Stand) oder
-`ref: dev` (immer der neueste Entwicklungsstand, kann auch mal unfertig sein), dazu `refresh: 0s`. Fertige Firmware
-eines Pre-Releases lässt sich wie unter „Firmware holen“ beschrieben über die Release-Seite einspielen. Ist das
-reguläre Release da (z. B. `v1.5.0`), zeigt das Dashboard es auch bei installierter Testversion als neuer an;
-danach zurück auf `ref: main`.
+**Testversionen:** Neue Funktionen entstehen auf dem Branch `dev`. Jeder Push dorthin baut automatisch die
+Firmware und ersetzt das Pre-Release **`dev-latest`** – feste Adresse
+[…/releases/tag/dev-latest](https://github.com/2nice4u/esphome-stromzaehler/releases/tag/dev-latest), mit
+Beschreibung „Bitte testen“ und allen Änderungen seit dem letzten Release. Die Testversion wird **nie automatisch**
+angeboten – das Update im ESP und die Versionsprüfung im Dashboard schauen nur auf das neueste reguläre Release.
+Einspielen wie unter „Firmware holen“ (Factory-Datei) bzw. per OTA mit der `…ota.bin`. Selbst gebaut:
+`ref: dev` mit `refresh: 0s` (immer der neueste Entwicklungsstand, kann auch mal unfertig sein). Ist das nächste
+reguläre Release da, zeigt das Dashboard es auch bei installierter Testversion als neuer an; danach zurück auf
+`ref: main`.
 
 **Andere Pins:** Unter `substitutions:` lassen sich `rx_pin` und `tx_pin` überschreiben, z. B. `rx_pin: GPIO5`
 (Empfang am ESP = TX-Ausgang des Lesekopfs). Welche Pins die laufende Firmware nutzt, steht im Dashboard unter

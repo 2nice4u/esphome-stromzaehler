@@ -1,0 +1,167 @@
+name: Testversion dev-latest
+
+# Bei jedem Push auf dev: Firmware bauen und das Pre-Release "dev-latest" ersetzen (fester Tag, steht immer oben).
+# Die Beschreibung entsteht aus dem Abschnitt "Unveröffentlicht" im CHANGELOG und den Commits seit dem letzten
+# Release. Nie bei Pull Requests. Ein mit GITHUB_TOKEN angelegtes Release löst firmware.yml nicht aus.
+on:
+  push:
+    branches: [dev]
+    paths-ignore:
+      - 'werkzeuge/**'
+      - 'tests/**'
+  workflow_dispatch:
+
+# Standard: nur lesen. Mehr Rechte bekommt jeder Job einzeln.
+permissions:
+  contents: read
+
+# mehrere Pushes kurz hintereinander: nur der letzte wird gebaut
+concurrency:
+  group: dev-latest
+  cancel-in-progress: true
+
+jobs:
+  version:
+    name: Version bestimmen
+    runs-on: ubuntu-latest
+    outputs:
+      v: ${{ steps.ver.outputs.v }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # 1.6.0-dev aus pakete/kern.yaml + Datum + Commit, z. B. 1.6.0-dev.20261207.e6856e8
+      - name: Version
+        id: ver
+        run: |
+          basis=$(sed -n 's/^ *projekt_version: *"\([^"]*\)".*/\1/p' pakete/kern.yaml | head -1)
+          case "$basis" in ''|*[!0-9A-Za-z.-]*) echo "Ungültige projekt_version: $basis"; exit 1;; esac
+          v="$basis.$(date -u +%Y%m%d).${GITHUB_SHA::7}"
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+          echo "Version: $v"
+
+  bauen:
+    name: ${{ matrix.board }}
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [esp32dev, esp32-c3, d1-mini-esp32, wt32-eth01]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Firmware bauen
+        id: esphome
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e # v8.2.0
+        with:
+          yaml-file: firmware/stromzaehler-${{ matrix.board }}.yaml
+          version: 2026.11.1
+          substitutions: projekt_version=${{ needs.version.outputs.v }}
+
+      - name: Dateien benennen
+        env:
+          AUSGABE: ${{ steps.esphome.outputs.name }}
+          BOARD: ${{ matrix.board }}
+        run: |
+          mkdir out
+          f=$(find "$AUSGABE" -name '*.factory.bin' | head -1)
+          o=$(find "$AUSGABE" -name '*.ota.bin' | head -1)
+          test -n "$f" && test -n "$o"
+          cp "$f" "out/stromzaehler-$BOARD.factory.bin"
+          cp "$o" "out/stromzaehler-$BOARD.ota.bin"
+          ls -l out
+
+      # Manifest zeigt auf dev-latest (für den Update-Eintrag "Firmware (Testversion)")
+      - name: Manifest erzeugen
+        env:
+          BOARD: ${{ matrix.board }}
+          REPO: ${{ github.repository }}
+          VER: ${{ needs.version.outputs.v }}
+        run: |
+          chip=ESP32; [ "$BOARD" = esp32-c3 ] && chip=ESP32-C3
+          md5=$(md5sum "out/stromzaehler-$BOARD.ota.bin" | cut -d' ' -f1)
+          jq -n --arg v "$VER" --arg chip "$chip" --arg md5 "$md5" \
+            --arg path "https://github.com/$REPO/releases/download/dev-latest/stromzaehler-$BOARD.ota.bin" \
+            --arg rel "https://github.com/$REPO/releases/tag/dev-latest" \
+            '{name: "esphome-stromzaehler", version: $v,
+              builds: [{chipFamily: $chip, ota: {path: $path, md5: $md5, release_url: $rel,
+                        summary: ("esphome-stromzaehler Testversion " + $v)}}]}' > "out/manifest-$BOARD.json"
+          cat "out/manifest-$BOARD.json"
+
+      - name: Als Download im Actions-Lauf ablegen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stromzaehler-${{ matrix.board }}
+          path: |
+            out/*.bin
+            out/manifest-*.json
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: dev-latest ersetzen
+    needs: [version, bauen]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # nur dieser Job darf Releases schreiben
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0     # für die Commits seit dem letzten Release
+
+      - name: Firmware abholen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: out
+          pattern: stromzaehler-*
+          merge-multiple: true
+
+      - name: Prüfsummen erzeugen
+        working-directory: out
+        run: |
+          sha256sum *.bin manifest-*.json > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      # Beschreibung: Stand, "Bitte testen", Abschnitt "Unveröffentlicht" aus dem CHANGELOG, Commits seit dem Release
+      - name: Beschreibung erzeugen
+        env:
+          VER: ${{ needs.version.outputs.v }}
+          REPO: ${{ github.repository }}
+        run: |
+          letzt=$(git tag -l 'v[0-9]*' --sort=-v:refname | grep -v -e '-' | head -1)
+          abschnitt=$(awk '/^## Unveröffentlicht/{f=1; next} f && /^## /{exit} f' CHANGELOG.md)
+          testen=$(printf '%s\n' "$abschnitt" | awk '/^### Bitte testen/{f=1; next} f && /^### /{exit} f')
+          rest=$(printf '%s\n' "$abschnitt" | awk '/^### Bitte testen/{s=1; next} s && /^### /{s=0} !s')
+          {
+            echo "**Testversion $VER** · Stand $(date -u '+%d.%m.%Y %H:%M') UTC · Commit [\`${GITHUB_SHA::7}\`](https://github.com/$REPO/commit/$GITHUB_SHA)"
+            echo
+            echo "> Automatisch gebaut aus dem Branch \`dev\`. Nicht für den Dauerbetrieb gedacht – stabile Version: [neuestes Release](https://github.com/$REPO/releases/latest)."
+            echo
+            echo "## Bitte testen"
+            printf '%s\n' "$testen"
+            echo
+            echo "## Änderungen seit ${letzt:-dem letzten Release}"
+            printf '%s\n' "$rest"
+            echo
+            echo "## Commits"
+            if [ -n "$letzt" ]; then git log --no-merges --format='- %s (%h)' "$letzt..HEAD"; else git log --no-merges -20 --format='- %s (%h)'; fi
+            echo
+            echo "**Installieren:** \`…factory.bin\` per [web.esphome.io](https://web.esphome.io) (erstes Mal), danach \`…ota.bin\` per OTA – oder im Dashboard unter Firmware mit „Testversionen anbieten“."
+          } > notes.md
+          cat notes.md
+
+      - name: dev-latest ersetzen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ needs.version.outputs.v }}
+        run: |
+          gh release delete dev-latest -R "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create dev-latest -R "$GITHUB_REPOSITORY" out/*.bin out/manifest-*.json out/SHA256SUMS.txt \
+            --prerelease --latest=false --target "$GITHUB_SHA" \
+            --title "Testversion (dev) – $VER" --notes-file notes.md

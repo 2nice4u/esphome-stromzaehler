@@ -1,5 +1,17 @@
 # Änderungen
 
+## Unveröffentlicht (1.6.0)
+
+### Bitte testen
+
+- Noch nichts – sobald neue Funktionen auf `dev` landen, steht hier, worauf Mittester achten sollen.
+
+### Testen und Ablauf
+
+- **Automatische Testversion „dev-latest“:** Jeder Push auf `dev` baut die Firmware und aktualisiert ein einziges
+  Pre-Release `dev-latest` (feste Adresse …/releases/tag/dev-latest) mit Beschreibung aus diesem CHANGELOG.
+  Keine einzelnen Test-Tags mehr nötig.
+
 ## 1.5.0 – 7. Dezember 2026
 
 ### Neu
