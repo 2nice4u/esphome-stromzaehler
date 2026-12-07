@@ -95,10 +95,8 @@ button:
     internal: false
     entity_category: config
     icon: mdi:mirror
-  - id: !extend diag_zuruecksetzen
-    internal: false
-    entity_category: config
-    disabled_by_default: true     # in Home Assistant ausgeblendet, auf der Weboberfläche da
+  - id: !extend knopf_safe_mode
+    internal: true
   - id: !extend werkseinstellungen
     internal: false
     entity_category: config
@@ -107,19 +105,28 @@ button:
 sensor:
   - id: !extend daten_alter
     update_interval: 30s
+  - id: !extend zaehler_fehlerquote
+    internal: true
+  - id: !extend zaehler_verworfen
+    internal: true
+  - id: !extend dg_s_abbrueche
+    internal: true
+  - id: !extend dg_s_luecke
+    internal: true
+  - id: !extend dg_s_neustarts
+    internal: true
 
 text_sensor:
+  # Weniger Einträge = weniger Last beim Zustandsabgleich mit HA und beim Verbinden der Webseite (jeder Eintrag
+  # wird dabei auf einmal geschickt). Diese bleiben intern – Werte laufen weiter, nur nicht nach außen.
   - id: !extend zaehler_status
-    update_interval: 30s       # lange Texte seltener (jede Sendung liegt für jeden Client im Speicher)
+    internal: true
+    update_interval: 30s
   - id: !extend zaehler_rohdaten
     update_interval: 60s
+  - id: !extend zaehler_modell_ts
+    internal: true
   - id: !extend mqtt_status
-    internal: false
-    entity_category: diagnostic
-  - id: !extend zaehler_rohdaten
-    internal: false
-    entity_category: diagnostic
-  - id: !extend lesekopf_pins
     internal: false
     entity_category: diagnostic
 
@@ -158,6 +165,7 @@ text_sensor:
   - platform: template
     id: diag_text
     name: "Letzte Ereignisse"
+    internal: true             # nur noch für das Log (siehe oben: weniger Einträge)
     icon: mdi:format-list-bulleted
     entity_category: diagnostic
     update_interval: 5s

@@ -315,6 +315,7 @@ sensor:
     update_interval: 60s
     lambda: return (float) zu::leser().fehler;
   - platform: template
+    id: zaehler_verworfen
     name: "Zähler Werte verworfen"
     icon: mdi:filter-remove-outline
     state_class: total_increasing

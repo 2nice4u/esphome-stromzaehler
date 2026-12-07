@@ -78,13 +78,6 @@ globals:
     type: std::string
     initial_value: '""'
 
-sensor:
-  # Zerstückelung des Speichers in % (0 = ein großer freier Block). Steigt sie stetig, wird irgendwann eine größere
-  # Anforderung scheitern, auch wenn "Speicher frei" noch reicht.
-  - platform: debug
-    fragmentation:
-      name: "Speicher Fragmentierung"
-
 text_sensor:
   - platform: template
     id: diag_absturz_8266

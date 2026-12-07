@@ -291,17 +291,18 @@ bei jedem Build, dass das Update noch hineinpasst.
 | Home Assistant (API), MQTT | ✓ (API unverschlüsselt, siehe unten) | ✓ (API verschlüsselt) |
 | Lesekopf-Test | ✓ (Knopf + Ergebnistext) | ✓ |
 | Geglättete Leistung | ✓ | ✓ |
-| Diagnose | Neustart-Grund, Neustarts, Netz-Abbrüche, Zähler-Lücke, Speicher, Loop-Zeit, letzte Ereignisse, letzter Absturz (bis zum nächsten Neustart) | zusätzlich Ereignisliste über Neustarts, gespeicherter Absturzbericht, Chip-Temperatur |
+| Diagnose | Neustart-Grund, Speicher, Loop-Zeit, Telegramme/Fehler, letzter Absturz (bis zum nächsten Neustart) | zusätzlich Ereignisliste über Neustarts, gespeicherter Absturzbericht, Chip-Temperatur |
 | Eigenes Dashboard, 7-Tage-Verlauf | – | ✓ |
 | Ortsnetz-Auslastung, PV-Erzeugung, Klima-Sensor | – | ✓ |
 | WLAN wechseln, Zugangsschutz | – (WLAN: Hotspot erscheint, wenn das alte nicht erreichbar ist) | ✓ |
 | Update | komprimiert per Datei-Upload (`.ota.bin.gz`) oder ESPHome-OTA | zusätzlich auf Knopfdruck von GitHub |
 
-Einträge, die die große Firmware nur im Dashboard zeigt, sind hier auch in Home Assistant zu sehen: MQTT-Einstellungen
-und „Lesekopf testen“ unter *Konfiguration*, „Lesekopf-Test Ergebnis“, „Letzte Ereignisse“, „Zähler-Rohdaten“ und
-„Lesekopf Pins“ und „Letzter Absturz“ unter *Diagnose*; „Lesekopf-Anschluss“ und „Sendeintervall Live-Werte“ unter
-*Konfiguration*. Das Sendeintervall (ab Werk 5 s, 1–60 s) legt fest, wie oft die Zählerwerte an Weboberfläche, Home
-Assistant und MQTT gehen – ausgewertet wird trotzdem jedes Telegramm. Kürzer heißt mehr Last für den kleinen
+Einträge, die die große Firmware nur im Dashboard zeigt, sind hier auch in Home Assistant zu sehen: MQTT-Einstellungen,
+„Lesekopf testen“, „Lesekopf-Anschluss“ und „Sendeintervall Live-Werte“ unter *Konfiguration*, „Lesekopf-Test
+Ergebnis“ und „Letzter Absturz“ unter *Diagnose*. Weitere Diagnose-Werte (Rohdaten, Zähler-Status, Fehlerquote,
+Netz-Abbrüche, Ereignisliste u. a.) gibt es bei der Light-Firmware nicht nach außen – jeder Eintrag kostet den
+ESP8266 beim Verbinden von HA und Webseite Speicher. Das Sendeintervall (ab Werk 5 s, 1–60 s) legt fest, wie oft
+die Zählerwerte an Weboberfläche, Home Assistant und MQTT gehen („Leistung gesamt“ geht immer sofort raus) – ausgewertet wird trotzdem jedes Telegramm. Kürzer heißt mehr Last für den kleinen
 ESP8266.
 „Letzter Absturz“ zeigt nach einer Exception oder einem Watchdog-Neustart Grund, Programmadresse (PC) und
 Rückverfolgung (BT) – bitte bei Fehlermeldungen mitschicken. „Werkseinstellungen“ und „Diagnose zurücksetzen“ sind in Home Assistant

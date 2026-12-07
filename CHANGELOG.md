@@ -35,6 +35,9 @@
   Hinweis: Das Update auf 2253216 (neuer Regler) hat beim ESP8266 einmalig die WLAN-Daten verschoben.
 - ESP8266: Zählerauswahl nach Protokoll (7 Einträge) statt 68 Modellen – das JSON der langen Liste brachte den
   ESP8266 beim Verbinden der Webseite zum Absturz. Gespeicherte Auswahl einmal neu wählen.
+- ESP8266: 42 statt ~57 Einträge nach außen (Rohdaten, Zähler-Status, Zählermodell, Fehlerquote, Werte verworfen,
+  Netz-Abbrüche, Zähler-Lücke, Neustarts, Fragmentierung, Letzte Ereignisse, Lesekopf Pins, Safe-Mode- und
+  Zurücksetzen-Knopf intern) – der Zustandsabgleich mit HA brachte den ESP8266 sonst kurz nach dem Start zum Absturz.
 - SML-Auswertung ohne Speicheranforderungen pro Telegramm (fester Knoten-Vorrat statt Baum aus Einzelblöcken) –
   für alle Firmwares, Ergebnis unverändert. Neue Dateien
   `stromzaehler-esp8266.factory.bin` / `.ota.bin` / `.ota.bin.gz` in jedem Release.

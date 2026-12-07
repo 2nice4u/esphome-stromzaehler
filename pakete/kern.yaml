@@ -213,6 +213,7 @@ text_sensor:
     lambda: return {"${projekt_version}"};
 
   - platform: template
+    id: zaehler_modell_ts
     name: "Zählermodell"
     entity_category: diagnostic
     update_interval: 3600s
@@ -253,6 +254,7 @@ button:
     name: "Neustart"
     entity_category: config
   - platform: safe_mode
+    id: knopf_safe_mode
     name: "Neustart (Safe Mode)"
     entity_category: config
 
