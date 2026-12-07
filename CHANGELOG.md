@@ -8,8 +8,6 @@
   Findet „Lesekopf-Anschluss: Automatisch“ das richtige Paar? Werden Zählerwerte angezeigt (auch mit „Zähler:
   Automatisch erkennen“)? Bleibt die Auswahl nach einem Neustart erhalten? Klappt ein Update mit der `.ota.bin.gz`
   auf der Weboberfläche (Link im Hinweiskasten oben)? Wie viel „Speicher frei“ zeigt die Diagnose nach einem Tag?
-- **ESP8266 mit MQTT** (`stromzaehler-esp8266-mqtt`, nur in dieser Testversion): Reicht der Speicher mit MQTT,
-  offener Weboberfläche und HA? Wechsel von/zur normalen Light-Firmware: WLAN danach neu einrichten.
 - **Lesekopf mit ESP-01S** (wer einen hat): Werte da, Update übers Netz klappt?
 - **Gerätename mit MAC-Ende:** Hotspot und Gerät heißen `stromzaehler-xxxxxx`? Nach dem Update eines bestehenden
   Geräts: findet Home Assistant es wieder, bleiben die Einträge erhalten?

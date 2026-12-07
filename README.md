@@ -254,8 +254,9 @@ Zählerauswertung wie die große Firmware, aber ohne eigenes Dashboard. Bedient 
 (`http://stromzaehler-xxxxxx.local/`) und Home Assistant – einmal eingerichtet, schaut ohnehin kaum jemand mehr aufs
 Dashboard. Eine Firmware für alle ESP8266 (gebaut für 1 MB Flash). **Ohne MQTT:** ESPHome legt für jeden Eintrag ein
 MQTT-Gegenstück fest im Speicher an (rund 4 kB, auch wenn MQTT aus ist) – zu viel für den ESP8266. Home Assistant
-läuft über die API; wer MQTT braucht, nimmt eine ESP32-Firmware. (In der Testversion dev-latest gibt es zum Ausprobieren
-`stromzaehler-esp8266-mqtt` mit MQTT.)
+läuft über die API; wer MQTT braucht, nimmt eine ESP32-Firmware. Getestet: Mit MQTT neben HA fiel der größte freie
+Speicherblock immer wieder auf 2–3 kB und der ESP8266 stürzte ab – ohne MQTT bleibt er auch mit offener Weboberfläche
+und 1 s Sendeintervall bei 12–16 kB.
 
 **Anschluss** (Auswahl „Lesekopf-Anschluss“, ab Werk **Automatisch erkennen**):
 
