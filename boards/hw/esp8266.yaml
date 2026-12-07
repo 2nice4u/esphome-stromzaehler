@@ -1,0 +1,29 @@
+# Board: ESP8266 – Wemos D1 mini, NodeMCU, ESP-01S-Leseköpfe; nur Hardware, für die Light-Firmware
+# (firmware/stromzaehler-esp8266.yaml). Gebaut für 1 MB Flash, läuft damit auf jedem ESP8266.
+#
+# Verdrahtung Lesekopf (Auswahl "Lesekopf-Anschluss", ab Werk automatisch):
+#   D1 mini / NodeMCU:   TX vom Kopf -> D7 (GPIO13),  RX vom Kopf -> D8 (GPIO15)   – empfohlen
+#   ESP-01S-Lesekopf:    fest auf RX/TX (GPIO3/GPIO1)
+#   VCC -> 3V3, GND -> G
+#
+# Der ESP8266 hat nur einen vollwertigen Hardware-UART; er gehört dem Lesekopf. Das Log läuft deshalb nur über
+# WLAN (ESPHome-Logs, Weboberfläche). Updates übers Netz kommen komprimiert (gzip), damit sie in 1 MB passen.
+
+packages:
+  diagnose_plattform: !include ../../pakete/diagnose-esp8266.yaml
+  anschluss: !include ../../pakete/lesekopf-anschluss-esp8266.yaml
+
+substitutions:
+  rx_pin: GPIO3      # Start auf RX/TX; D7/D8 schaltet lesekopf-anschluss-esp8266.yaml im Betrieb um
+  tx_pin: GPIO1
+
+esp8266:
+  board: esp01_1m
+  restore_from_flash: true     # Einstellungen und Tageswerte im Flash statt im RTC-Speicher (übersteht Stromausfall)
+
+preferences:
+  flash_write_interval: 5min   # seltener schreiben schont den Flash
+
+logger:
+  level: WARN                  # weniger Text in der Firmware – Platz für Updates übers Netz (1 MB)
+  baud_rate: 0                 # kein Log über UART0 – der gehört dem Lesekopf

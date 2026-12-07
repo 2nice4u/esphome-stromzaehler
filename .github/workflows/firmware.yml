@@ -59,6 +59,16 @@ jobs:
           test -n "$f" && test -n "$o"
           cp "$f" "out/stromzaehler-$BOARD.factory.bin"
           cp "$o" "out/stromzaehler-$BOARD.ota.bin"
+          # ESP8266 (1 MB): Update übers Netz kommt komprimiert und muss neben der laufenden Firmware Platz haben.
+          # Wird die Firmware zu groß, hier abbrechen statt im Feld ein Update scheitern zu lassen.
+          if [ "$BOARD" = esp8266 ]; then
+            gzip -9 -n -c "out/stromzaehler-$BOARD.ota.bin" > "out/stromzaehler-$BOARD.ota.bin.gz"
+            s=$(stat -c%s "out/stromzaehler-$BOARD.ota.bin"); g=$(stat -c%s "out/stromzaehler-$BOARD.ota.bin.gz")
+            frei=$(( 1023984 - ((s + 4095) / 4096) * 4096 - 4096 ))
+            echo "ESP8266: Firmware $s Byte, komprimiert $g Byte, frei beim Update $frei Byte, Reserve $((frei - g)) Byte"
+            if [ "$g" -gt "$frei" ]; then echo "::error::ESP8266-Firmware zu groß für Updates übers Netz (1 MB)"; exit 1; fi
+            if [ $((frei - g)) -lt 16384 ]; then echo "::warning::ESP8266: weniger als 16 KB Reserve für Updates übers Netz"; fi
+          fi
           ls -l out
 
       # Manifest für das Update aus dem Dashboard / Home Assistant (ESPHome update: http_request)
@@ -93,6 +103,7 @@ jobs:
           name: stromzaehler-${{ matrix.board }}
           path: |
             out/*.bin
+            out/*.bin.gz
             out/manifest-*.json
           if-no-files-found: error
 
@@ -114,7 +125,7 @@ jobs:
       - name: Prüfsummen erzeugen
         working-directory: out
         run: |
-          sha256sum *.bin manifest-*.json > SHA256SUMS.txt
+          sha256sum *.bin *.bin.gz manifest-*.json > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Hochladen
@@ -122,5 +133,6 @@ jobs:
         with:
           files: |
             out/*.bin
+            out/*.bin.gz
             out/manifest-*.json
             out/SHA256SUMS.txt

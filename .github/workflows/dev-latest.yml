@@ -74,6 +74,16 @@ jobs:
           test -n "$f" && test -n "$o"
           cp "$f" "out/stromzaehler-$BOARD.factory.bin"
           cp "$o" "out/stromzaehler-$BOARD.ota.bin"
+          # ESP8266 (1 MB): Update übers Netz kommt komprimiert und muss neben der laufenden Firmware Platz haben.
+          # Wird die Firmware zu groß, hier abbrechen statt im Feld ein Update scheitern zu lassen.
+          if [ "$BOARD" = esp8266 ]; then
+            gzip -9 -n -c "out/stromzaehler-$BOARD.ota.bin" > "out/stromzaehler-$BOARD.ota.bin.gz"
+            s=$(stat -c%s "out/stromzaehler-$BOARD.ota.bin"); g=$(stat -c%s "out/stromzaehler-$BOARD.ota.bin.gz")
+            frei=$(( 1023984 - ((s + 4095) / 4096) * 4096 - 4096 ))
+            echo "ESP8266: Firmware $s Byte, komprimiert $g Byte, frei beim Update $frei Byte, Reserve $((frei - g)) Byte"
+            if [ "$g" -gt "$frei" ]; then echo "::error::ESP8266-Firmware zu groß für Updates übers Netz (1 MB)"; exit 1; fi
+            if [ $((frei - g)) -lt 16384 ]; then echo "::warning::ESP8266: weniger als 16 KB Reserve für Updates übers Netz"; fi
+          fi
           ls -l out
 
       # Manifest zeigt auf dev-latest (für den Update-Eintrag "Firmware (Testversion)")
@@ -100,6 +110,7 @@ jobs:
           name: stromzaehler-${{ matrix.board }}
           path: |
             out/*.bin
+            out/*.bin.gz
             out/manifest-*.json
           if-no-files-found: error
           retention-days: 7
@@ -126,7 +137,7 @@ jobs:
       - name: Prüfsummen erzeugen
         working-directory: out
         run: |
-          sha256sum *.bin manifest-*.json > SHA256SUMS.txt
+          sha256sum *.bin *.bin.gz manifest-*.json > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       # Beschreibung: Stand, "Bitte testen", Abschnitt "Unveröffentlicht" aus dem CHANGELOG, Commits seit dem Release
@@ -163,6 +174,6 @@ jobs:
           VER: ${{ needs.version.outputs.v }}
         run: |
           gh release delete dev-latest -R "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
-          gh release create dev-latest -R "$GITHUB_REPOSITORY" out/*.bin out/manifest-*.json out/SHA256SUMS.txt \
+          gh release create dev-latest -R "$GITHUB_REPOSITORY" out/*.bin out/*.bin.gz out/manifest-*.json out/SHA256SUMS.txt \
             --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "Testversion (dev) – $VER" --notes-file notes.md

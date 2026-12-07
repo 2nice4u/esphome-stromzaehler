@@ -207,9 +207,7 @@ interval:
             u->set_data_bits(L.uart.bits);
             u->set_parity(L.uart.parity_even ? uart::UART_CONFIG_PARITY_EVEN : uart::UART_CONFIG_PARITY_NONE);
             u->set_stop_bits(1);
-            #ifndef USE_HOST
-            u->load_settings(false);       // auf dem PC-Testbuild (host) nicht vorhanden
-            #endif
+            zu::uart_nachladen(u);         // beim ESP8266 danach wieder aufs gewählte Pin-Paar
             ESP_LOGD("zaehler", "Schnittstelle: %u Baud, %u%c1", (unsigned) L.uart.baud, L.uart.bits,
                      L.uart.parity_even ? 'E' : 'N');
           }

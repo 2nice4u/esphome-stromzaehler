@@ -26,8 +26,8 @@ Web-Dashboard direkt auf dem ESP und optionaler Teilnahme an
 
 ## Was du brauchst
 
-- einen ESP32 (siehe Boards) – oder für die [Light-Firmware](#light-firmware-für-esp8266-wemos-d1-mini) einen
-  ESP8266 (Wemos D1 mini) – und einen IR-Lesekopf mit TTL-Ausgang für 3,3 V (z. B. „Hichi“ oder ähnliche)
+- einen ESP32 (siehe Boards) – oder für die [Light-Firmware](#light-firmware-für-esp8266-d1-mini-esp-01s) einen
+  ESP8266 (Wemos D1 mini, NodeMCU, Lesekopf mit ESP-01S) – und einen IR-Lesekopf mit TTL-Ausgang für 3,3 V (z. B. „Hichi“ oder ähnliche)
 - [ESPHome](https://esphome.io/) 2026.11 oder neuer (ESPHome-Dashboard in Home Assistant oder `pip install esphome`)
 
 ### Boards
@@ -177,7 +177,7 @@ Eine `secrets.yaml` braucht es dafür nicht.
 | Wemos D1 mini ESP32 | `stromzaehler-d1-mini-esp32.factory.bin` | `stromzaehler-d1-mini-esp32.ota.bin` |
 | ESP32-C3 | `stromzaehler-esp32-c3.factory.bin` | `stromzaehler-esp32-c3.ota.bin` |
 | WT32-ETH01 | `stromzaehler-wt32-eth01.factory.bin` | `stromzaehler-wt32-eth01.ota.bin` |
-| Wemos D1 mini (ESP8266), [Light](#light-firmware-für-esp8266-wemos-d1-mini) | `stromzaehler-esp8266.factory.bin` | `stromzaehler-esp8266.ota.bin` |
+| ESP8266 (D1 mini, NodeMCU, ESP-01S), [Light](#light-firmware-für-esp8266-d1-mini-esp-01s) | `stromzaehler-esp8266.factory.bin` | `stromzaehler-esp8266.ota.bin.gz` |
 
 **Erstes Flashen:** ESP per USB anschließen, in Chrome/Chromium/Edge [web.esphome.io](https://web.esphome.io) öffnen →
 „Connect“ → „Install“ → die passende `.factory.bin` wählen. Oder mit esptool:
@@ -238,20 +238,38 @@ fertige Firmware. Die Einstellungen bleiben dabei erhalten; in Home Assistant da
 eigenen `secrets.yaml` eintragen. Update aus dem Dashboard und Werkseinstellungen gibt es nur in der fertigen
 Firmware.
 
-## Light-Firmware für ESP8266 (Wemos D1 mini)
+## Light-Firmware für ESP8266 (D1 mini, ESP-01S)
 
-Für die vielen D1 minis, die in Bastelkisten liegen: dieselbe Zählerauswertung wie die große Firmware, aber ohne
-eigenes Dashboard. Bedient wird über die ESPHome-Weboberfläche (`http://stromzaehler.local/`) und Home Assistant –
-einmal eingerichtet, schaut ohnehin kaum jemand mehr aufs Dashboard.
+Für die vielen D1 minis, die in Bastelkisten liegen, und für Leseköpfe mit aufgestecktem ESP-01S: dieselbe
+Zählerauswertung wie die große Firmware, aber ohne eigenes Dashboard. Bedient wird über die ESPHome-Weboberfläche
+(`http://stromzaehler.local/`) und Home Assistant – einmal eingerichtet, schaut ohnehin kaum jemand mehr aufs
+Dashboard. Eine Firmware für alle ESP8266 (gebaut für 1 MB Flash).
 
-**Anschluss:** Lesekopf TX → **D7** (GPIO13), Lesekopf RX → **D8** (GPIO15), VCC → 3V3, GND → G.
-Der ESP8266 hat nur einen vollwertigen seriellen Anschluss; der wird auf D7/D8 umgelegt und gehört dem Lesekopf.
-Das Log gibt es deshalb nur übers WLAN (ESPHome-Logs bzw. Weboberfläche), nicht über USB.
+**Anschluss** (Auswahl „Lesekopf-Anschluss“, ab Werk **Automatisch erkennen**):
 
-**Einrichten:** `stromzaehler-esp8266.factory.bin` per [web.esphome.io](https://web.esphome.io) flashen (Improv per
-USB gibt es hier nicht), Hotspot **stromzaehler** öffnen und das eigene WLAN wählen. Danach auf der Weboberfläche
-oder in Home Assistant den Zähler wählen (oder „Automatisch erkennen“ lassen) und bei Bedarf MQTT eintragen
-(Broker, Port, Benutzer, Passwort, Topic → „MQTT übernehmen“, dann „MQTT aktiv“).
+| Gerät | Lesekopf TX → | Lesekopf RX → |
+|---|---|---|
+| Wemos D1 mini / NodeMCU (empfohlen) | D7 (GPIO13) | D8 (GPIO15) |
+| Lesekopf mit ESP-01S | RX (GPIO3) | TX (GPIO1) – fest verdrahtet |
+| D1 mini, schon an RX/TX angeschlossen (z. B. von Tasmota) | RX (GPIO3) | TX (GPIO1) |
+
+VCC → 3V3, GND → G. Automatisch: Die Firmware lauscht abwechselnd an beiden Pin-Paaren, bis Zählerdaten kommen,
+und merkt sich das Paar (mit „Zähler: Automatisch erkennen“ dauert das im ungünstigsten Fall einige Minuten).
+Geräte mit 1 MB Flash (ESP-01S) nehmen nur RX/TX. Beim D1 mini ist D7/D8 zuverlässiger: RX/TX hängen dort auch am
+USB-Chip, gegen den nicht jeder Lesekopf ankommt. Welches Paar gerade gilt, zeigt „Lesekopf Pins“.
+
+Der ESP8266 hat nur einen vollwertigen seriellen Anschluss, und der gehört dem Lesekopf. Das Log gibt es deshalb nur
+übers WLAN (ESPHome-Logs bzw. Weboberfläche, nur Warnungen), nicht über USB.
+
+**Einrichten:** `stromzaehler-esp8266.factory.bin` per [web.esphome.io](https://web.esphome.io) flashen (beim
+ESP-01S mit einem USB-Adapter für ESP-01; Improv per USB gibt es hier nicht), Hotspot **stromzaehler** öffnen und das
+eigene WLAN wählen. Danach auf der Weboberfläche oder in Home Assistant den Zähler wählen (oder „Automatisch
+erkennen“ lassen) und bei Bedarf MQTT eintragen (Broker, Port, Benutzer, Passwort, Topic → „MQTT übernehmen“, dann
+„MQTT aktiv“).
+
+**Updates übers Netz** kommen komprimiert, damit sie auch in 1 MB passen: Der ESPHome Builder bzw. `esphome upload`
+komprimiert selbst; auf der Weboberfläche die Datei **`stromzaehler-esp8266.ota.bin.gz`** hochladen. Die CI prüft
+bei jedem Build, dass das Update noch hineinpasst.
 
 | | Light (ESP8266) | Große Firmware (ESP32) |
 |---|---|---|
@@ -264,11 +282,11 @@ oder in Home Assistant den Zähler wählen (oder „Automatisch erkennen“ lass
 | Eigenes Dashboard, 7-Tage-Verlauf | – | ✓ |
 | Ortsnetz-Auslastung, PV-Erzeugung, Klima-Sensor | – | ✓ |
 | WLAN wechseln, Zugangsschutz | – (WLAN: Hotspot erscheint, wenn das alte nicht erreichbar ist) | ✓ |
-| Update | per Datei-Upload auf der Weboberfläche oder ESPHome-OTA | zusätzlich auf Knopfdruck von GitHub |
+| Update | komprimiert per Datei-Upload (`.ota.bin.gz`) oder ESPHome-OTA | zusätzlich auf Knopfdruck von GitHub |
 
 Einträge, die die große Firmware nur im Dashboard zeigt, sind hier auch in Home Assistant zu sehen: MQTT-Einstellungen
 und „Lesekopf testen“ unter *Konfiguration*, „Lesekopf-Test Ergebnis“, „Letzte Ereignisse“, „Zähler-Rohdaten“ und
-„Lesekopf Pins“ unter *Diagnose*. „Werkseinstellungen“ und „Diagnose zurücksetzen“ sind in Home Assistant
+„Lesekopf Pins“ unter *Diagnose*; „Lesekopf-Anschluss“ unter *Konfiguration*. „Werkseinstellungen“ und „Diagnose zurücksetzen“ sind in Home Assistant
 ausgeblendet (dort bei Bedarf aktivieren), auf der Weboberfläche aber da.
 
 Speicher: Der ESP8266 hat für gespeicherte Einstellungen nur 512 Byte. Die Ereignisliste beginnt deshalb nach einem

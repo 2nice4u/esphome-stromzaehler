@@ -217,6 +217,7 @@ class Leser {
   std::string modell;      // Modellname aus der Auswahl (leer bei Automatisch)
   bool lk13_init = false;  // Logarex LK13BE: Init-Sequenz senden
   std::string roh;         // letztes Telegramm lesbar (für Dashboard/Fehlersuche)
+  uint32_t auto_runden = 0;  // "Automatisch erkennen": wie oft alle Betriebsarten erfolglos durchprobiert wurden
   uint32_t telegramme = 0, fehler = 0, verworfen = 0, bytes_gesamt = 0;
   uint32_t fehler_je[F_ANZAHL] = {};
   int letzter_fehler = -1;                 // Grund des letzten Fehlers (für das Log)
@@ -757,10 +758,25 @@ inline bool Leser::tick(uint32_t jetzt) {
     if (!laeuft_gut && !tlg_laeuft && jetzt - phase_start_ > auto_dauer_(aktiv_)) {
       erkannt_ = false;
       auto_idx_ = (auto_idx_ + 1) % 4;
+      if (auto_idx_ == 0) auto_runden++;   // alle Betriebsarten ohne Erfolg durch (ESP8266: nächster Anschluss)
       setze_aktiv_(AUTO_FOLGE[auto_idx_], jetzt);
     }
   }
   return neu;
+}
+
+// ESP8266: UART0 auf GPIO13/GPIO15 umgelegt? (setzt pakete/lesekopf-anschluss.h)
+inline bool &umgelegt() { static bool u = false; return u; }
+
+// Schnittstelle mit den aktuellen Einstellungen neu starten (Baudrate, Bits, Parität) – beim ESP8266 danach
+// wieder auf das gewählte Pin-Paar legen (begin() setzt UART0 auf GPIO3/GPIO1 zurück)
+template<typename U> inline void uart_nachladen(U *u) {
+#ifndef USE_HOST
+  u->load_settings(false);       // auf dem PC-Testbuild (host) nicht vorhanden
+#endif
+#if defined(USE_ESP8266) && defined(USE_ESP8266_UART_SERIAL)
+  if (umgelegt()) Serial.swap();
+#endif
 }
 
 // Eine gemeinsame Instanz für alle Lambdas der YAML
