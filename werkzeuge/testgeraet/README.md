@@ -25,6 +25,13 @@ Bedienung über ein eigenes Webinterface (offline vom ESP) oder Home Assistant.
 | GPIO7 | Eingang MOSFET-/Optokoppler-Modul, das die 5 V des Prüflings schaltet |
 | GND | GND |
 
+**Prüfling ESP8266 (Light-Firmware, D1 mini):** GPIO5 (TX) an **D7**, GPIO6 (RX) an **D8** (oder an RX/TX, um den
+ESP-01S nachzustellen – dann den D1 mini über den 5V-Pin versorgen, nicht über USB). Das Testgerät erkennt einen
+kleinen Prüfling selbst (kein „Speicher Minimum“, unter 60 kB frei) und passt sich an: Belastung mit höchstens
+3 parallelen Verbindungen und kleineren unfreundlichen Anfragen (1,5 kB Kopf statt 6 kB, 2 kB Daten statt 20 kB),
+Speicher-Kriterium relativ (höchstens 25 % bzw. 4 kB unter der Referenz statt 10 % bzw. 15 kB). Unter „Prüfling“
+steht dann „ESP8266 (Light)“. Die CSV-Spalten „minimum_kB“ und „chip_C“ bleiben beim ESP8266 leer.
+
 Beide arbeiten mit 3,3 V – kein Pegelwandler. Pins in `testgeraet.yaml` unter `substitutions` anpassbar;
 Module, die mit Low einschalten: beim `strom_pin` `inverted: true`.
 

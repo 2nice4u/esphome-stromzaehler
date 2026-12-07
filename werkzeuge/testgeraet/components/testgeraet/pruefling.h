@@ -49,7 +49,10 @@ class Pruefling {
 
   // ---- Belastung
   std::atomic<bool> last_an{false};
-  std::atomic<int> parallel{6};      // höchstens 8
+  std::atomic<int> parallel{6};      // höchstens 8 (kleiner Prüfling: höchstens 3)
+  // Kleiner Prüfling (ESP8266-Light): kein "Speicher Minimum" und unter 60 kB frei. Dann mildere Belastung und
+  // eine relative Speichergrenze in der Auswertung.
+  std::atomic<bool> klein{false};
   std::atomic<int> art{1};           // 0 sanft, 1 mix, 2 fies
   std::atomic<int> profil{0};        // 0 konstant, 1 ramp, 2 burst
   std::atomic<uint32_t> last_start_ms{0}, last_dauer_s{300};
@@ -185,7 +188,9 @@ class Pruefling {
         laufzeit = m.laufzeit;
         // Speicher, Loop, Temperatur, Zähler (fehlende Einträge sind kein Fehler)
         if (wert_(z, "/sensor/Speicher frei", v)) frei_kb = (uint32_t) (v / 1024);
-        if (wert_(z, "/sensor/Speicher Minimum", v)) min_kb = (uint32_t) (v / 1024);
+        const bool min_da = wert_(z, "/sensor/Speicher Minimum", v);
+        if (min_da) min_kb = (uint32_t) (v / 1024);
+        klein = !min_da && frei_kb > 0 && frei_kb < 60;
         if (wert_(z, "/sensor/Speicher größter Block", v)) block_kb = (uint32_t) (v / 1024);
         if (wert_(z, "/sensor/Loop Zeit max", v)) loop_ms = (uint32_t) v;
         if (wert_(z, "/sensor/Chip-Temperatur", v)) { chip_x10 = (int) std::lround(v * 10); m.chip_x10 = (int16_t) chip_x10.load(); }
@@ -232,7 +237,7 @@ class Pruefling {
   int soll_() {
     if (!last_an) return 0;
     const uint32_t t = (jetzt_ms() - last_start_ms) / 1000, d = std::max<uint32_t>(1, last_dauer_s);
-    const int p = std::min(8, std::max(1, parallel.load()));
+    const int p = std::min(klein ? 3 : 8, std::max(1, parallel.load()));
     if (profil == 1) return std::min(p, 1 + (int) (t * p / d));
     if (profil == 2) return (t % 90) < 30 ? p : 0;
     return p;
@@ -252,7 +257,7 @@ class Pruefling {
         Antwort r;
         switch (rng() % 5) {
           case 0: o.max_body = 0; r = anfrage(z, "GET", "/", o); break;
-          case 1: o.max_body = 0; o.timeout_ms = 15000; r = anfrage(z, "GET", "/0.js", o); break;
+          case 1: o.max_body = 0; o.timeout_ms = 15000; r = anfrage(z, "GET", klein ? "/" : "/0.js", o); break;   // Light: kein Dashboard
           case 2: o.abbruch_ms = 3000 + rng() % 8000; o.max_body = 0; r = anfrage(z, "GET", "/events", o); if (r.code == 0 && r.bytes) r.code = 200; break;
           default: r = anfrage(z, "GET", url(SENS[rng() % 8]), o); break;
         }
@@ -267,10 +272,11 @@ class Pruefling {
           case 1: o.bytes_pro_s = 1000 + rng() % 2000; o.abbruch_ms = 20000; anfrage(z, "GET", "/0.js", o); break;   // Schneckentempo
           case 2: o.nur_verbinden = true; o.abbruch_ms = 5000 + rng() % 10000; anfrage(z, "GET", "/", o); break;    // leere Verbindung
           case 3: o.tropfen_ms = 1500; anfrage(z, "GET", "/", o, "X-A: 1\r\nX-B: 2\r\nX-C: 3\r\nX-D: 4\r\n"); break;  // tröpfeln
-          case 4: anfrage(z, "GET", "/sensor/" + std::string(4000, 'x'), o); break;                    // langer Pfad
-          case 5: anfrage(z, "GET", "/", o, "Cookie: " + std::string(6000, 'k') + "\r\n"); break;        // riesiger Kopf
+          // kleiner Prüfling (ESP8266, ~20 kB frei): gleiche Arten, aber realistische Größen
+          case 4: anfrage(z, "GET", "/sensor/" + std::string(klein ? 1000 : 4000, 'x'), o); break;     // langer Pfad
+          case 5: anfrage(z, "GET", "/", o, "Cookie: " + std::string(klein ? 1500 : 6000, 'k') + "\r\n"); break;   // riesiger Kopf
           case 6: { static const char *M[] = {"PUT", "DELETE", "PATCH", "OPTIONS"}; anfrage(z, M[rng() % 4], "/", o); break; }
-          case 7: { std::string m(20000, 0); for (auto &c : m) c = (char) rng(); anfrage(z, "POST", "/button/gibts_nicht/press", o, "", m); break; }
+          case 7: { std::string m(klein ? 2000 : 20000, 0); for (auto &c : m) c = (char) rng(); anfrage(z, "POST", "/button/gibts_nicht/press", o, "", m); break; }
           default: anfrage(z, "POST", url("/select/Gibt es nicht/set") + "?option=x", o); break;                // nie eine echte Einstellung
         }
       }

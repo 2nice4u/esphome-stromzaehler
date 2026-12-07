@@ -163,7 +163,7 @@ input.t{width:190px;text-align:left}a{color:var(--bl)}`;
     const p = st.p || {}, l = st.l || {}, pl = st.plan || {};
     const dauer = x => x == null ? '–' : x < 3600 ? Math.floor(x / 60) + ' min' : Math.floor(x / 3600) + ' h ' + Math.floor(x % 3600 / 60) + ' min';
     setText('p_lz', p.ok ? dauer(p.lz) : '–'); setText('p_frei', p.ok ? p.frei + ' / ' + p.block : '–'); setText('p_loop', p.ok ? fmt(p.loop) : '–');
-    setText('p_ok', p.adr && p.adr !== ':80' ? (p.ok ? 'ja · ' + p.ms + ' ms' : 'nein') + (p.auth ? ' · mit Passwort' : '') : 'Adresse eintragen');
+    setText('p_ok', p.adr && p.adr !== ':80' ? (p.ok ? 'ja · ' + p.ms + ' ms' : 'nein') + (p.auth ? ' · mit Passwort' : '') + (p.ok && p.klein ? ' · ESP8266 (Light): Belastung höchstens 3 parallel, mildere Anfragen' : '') : 'Adresse eintragen');
     setText('p_ns', fmt(p.ns) + (p.grund ? ' · zuletzt: ' + p.grund : '') + (p.weg ? ' · ' + p.weg + '× keine Antwort' : ''));
     setText('p_tele', p.tele ? fmt(p.tele) + ' · ' + fmt(p.feh) : '– (Sensor „Zähler Telegramme“ am Prüfling einschalten)');
     setText('p_chip', (p.chip >= 0 ? fmt(p.chip, 1) + ' °C' : '–') + ' · ' + (p.bez >= 0 ? fmt(p.bez, 3) + ' kWh' : '–'));

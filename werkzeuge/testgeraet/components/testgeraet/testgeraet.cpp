@@ -436,10 +436,12 @@ void Testgeraet::plan_auswerten_() {
   // 1) keine ungeplanten Neustarts
   if (!strom_plan && ges.neustarts) { ok = false; snprintf(b, sizeof(b), "✗ %u Neustart(s), Grund: %s · ", (unsigned) ges.neustarts, p_.grund().c_str()); r += b; }
   else if (!strom_plan) r += "✓ kein Neustart · ";
-  // 2) Speicher erholt (Mittel Erholung gegen Mittel Referenz, Toleranz 10 % bzw. 15 kB)
+  // 2) Speicher erholt (Mittel Erholung gegen Mittel Referenz, Toleranz 10 % bzw. 15 kB; kleiner Prüfling mit unter
+  //    60 kB frei, z. B. ESP8266: 25 % bzw. 4 kB – die 15 kB könnten dort nie fehlen)
   if (ref.n && erh.n) {
     const double d = ref.frei_mittel - erh.frei_mittel;
-    if (d > 15 && d > ref.frei_mittel * 0.1) { ok = false; snprintf(b, sizeof(b), "✗ Speicher %.0f kB unter Referenz · ", d); }
+    const bool wenig = ref.frei_mittel < 60;
+    if (wenig ? (d > 4 && d > ref.frei_mittel * 0.25) : (d > 15 && d > ref.frei_mittel * 0.1)) { ok = false; snprintf(b, sizeof(b), "✗ Speicher %.0f kB unter Referenz · ", d); }
     else snprintf(b, sizeof(b), "✓ Speicher erholt (%.0f/%.0f kB) · ", erh.frei_mittel, ref.frei_mittel);
     r += b;
   }
@@ -502,11 +504,11 @@ std::string Testgeraet::status_json() {
   const double bez = p_.bezug;
   snprintf(b, sizeof(b),
            "\"},\"p\":{\"adr\":\"%s:%u\",\"auth\":%d,\"ok\":%d,\"lz\":%u,\"ms\":%u,\"frei\":%u,\"min\":%u,\"block\":%u,\"loop\":%u,"
-           "\"chip\":%.1f,\"tele\":%u,\"feh\":%u,\"bez\":%.3f,\"ns\":%u,\"weg\":%u,\"log\":%u,\"grund\":\"",
+           "\"chip\":%.1f,\"tele\":%u,\"feh\":%u,\"bez\":%.3f,\"ns\":%u,\"weg\":%u,\"log\":%u,\"klein\":%d,\"grund\":\"",
            z.host.c_str(), z.port, !z.user.empty(), (bool) p_.erreichbar, (unsigned) p_.laufzeit, (unsigned) p_.antwort_ms,
            (unsigned) p_.frei_kb, (unsigned) p_.min_kb, (unsigned) p_.block_kb, (unsigned) p_.loop_ms,
            p_.chip_x10 == -32768 ? -1.0 : p_.chip_x10 / 10.0, (unsigned) p_.telegramme, (unsigned) p_.fehler, std::isnan(bez) ? -1.0 : bez,
-           (unsigned) p_.neustarts_erkannt, (unsigned) p_.ohne_antwort, (unsigned) p_.log_anzahl());
+           (unsigned) p_.neustarts_erkannt, (unsigned) p_.ohne_antwort, (unsigned) p_.log_anzahl(), (bool) p_.klein);
   o += b;
   js_esc(o, p_.grund());
   const uint32_t lt = p_.last_an ? (tsim::jetzt_ms() - p_.last_start_ms) / 1000 : 0;
