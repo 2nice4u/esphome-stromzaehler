@@ -442,6 +442,8 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
     <div class="subh"><span style="color:var(--zs)">${ic(P.cloud, 16)}</span>Firmware</div>
     <div class="row"><span class="lb">Installiert</span><span id="fw_ist">–</span></div>
     <div class="row" id="fw_r_upd" hidden><span class="lb">Auf GitHub</span><span id="fw_neu">–</span></div>
+    <div class="row" id="fw_r_tsw" hidden><span class="lb" title="Prüft zusätzlich die automatisch gebaute Testversion (dev-latest). Nur für Tester – kann Fehler enthalten.">Testversionen anbieten</span><button class="sw" role="switch" aria-checked="false" aria-label="Testversionen anbieten" id="fw_tsw"></button></div>
+    <div class="row" id="fw_r_test" hidden><span class="lb">Testversion</span><span id="fw_test">–</span></div>
     <div class="row" id="fw_pins_r" hidden><span class="lb">Lesekopf</span><span id="fw_pins">–</span></div>
     <div class="fwbar" id="fw_bar" hidden><i id="fw_bar_i"></i></div>
     <div class="fb" id="fw_fb"></div>
@@ -449,7 +451,10 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
      <button class="btn" id="b_fw_inst" hidden>Jetzt aktualisieren</button>
      <button class="btn btn2" id="b_fw_check" hidden>Jetzt prüfen</button>
      <a class="btn btn2" id="fw_notes" href="https://github.com/2nice4u/esphome-stromzaehler/releases" target="_blank" rel="noopener" style="text-decoration:none">Änderungen ↗</a>
+     <button class="btn btn2" id="b_fw_tinst" hidden>Testversion installieren</button>
+     <a class="btn btn2" id="fw_tnotes" hidden href="https://github.com/2nice4u/esphome-stromzaehler/releases/tag/dev-latest" target="_blank" rel="noopener" style="text-decoration:none">Änderungen (Test) ↗</a>
     </div>
+    <details id="fw_bt" hidden><summary>Bitte testen</summary><div class="sm" id="fw_bt_t" style="margin-top:6px"></div></details>
     <div id="fw_reset" hidden style="margin-top:14px;padding-top:10px;border-top:1px solid var(--bd)">
      <div class="sm mut" style="margin-bottom:6px">Werkseinstellungen löschen <b>alles</b>: WLAN, API-Schlüssel von Home Assistant, Zähler, Ortsnetz, MQTT und Verlauf. Danach startet der ESP mit dem Hotspot „stromzaehler“ neu.</div>
      <button class="btn btn2" id="b_reset">Werkseinstellungen …</button>
@@ -1113,28 +1118,59 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     // ---------- Firmware: Update von GitHub, Werkseinstellungen (nur fertige Firmware) ----------
     let fwBuilt = false, fwVersion = '', resetTimer = 0, pruefeSeit = 0, pruefeStand = '', instSeit = 0, instAlt = '', instTimer = 0;
     const UPD = { state: null, latest: '', current: '' };
+    const UPT = { state: null, latest: '' };          // Testversion (dev-latest)
     // Eigener Build: neueste Version auf GitHub im Browser nachsehen (der ESP wird dafür nicht gebraucht).
     // Ergebnis 6 h im Browser merken, damit GitHub nicht bei jedem Öffnen gefragt wird.
-    const GH = { stand: 'offen', tag: '', url: 'https://github.com/2nice4u/esphome-stromzaehler/releases' };
+    // Eine Abfrage der Release-Liste liefert beides: neuestes reguläres Release und den Text von dev-latest ("Bitte testen").
+    const GH = { stand: 'offen', tag: '', url: 'https://github.com/2nice4u/esphome-stromzaehler/releases', test: '' };
     const verTeile = v => String(v || '').replace(/^v/, '').split(/[.-]/).slice(0, 3).map(x => parseInt(x, 10) || 0);
     // Gleiche Zahlen: fertige Version (1.5.0) ist neuer als Test-/dev-Stand (1.5.0-test1, 1.5.0-dev)
     const zusatz = v => /^\d+\.\d+\.\d+-/.test(String(v || '').replace(/^v/, ''));
-    const neuer = (a, b) => { const x = verTeile(a), y = verTeile(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return !zusatz(a) && zusatz(b); };
+    // Zwei Teststände (1.6.0-dev.20261207.abc1234): Datum vergleichen; gleicher Tag, anderer Stand → der andere gilt als neuer
+    const devDatum = v => { const m = String(v || '').match(/-dev\.(\d{8})/); return m ? m[1] : ''; };
+    const neuer = (a, b) => { const x = verTeile(a), y = verTeile(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
+      if (zusatz(a) && zusatz(b)) { const da = devDatum(a), db = devDatum(b); return da && db ? (da !== db ? da > db : a !== b) : false; }
+      return !zusatz(a) && zusatz(b); };
     function ghPruefen() {
       if (GH.stand !== 'offen') return;
       GH.stand = 'laeuft';
       try {
         const c = JSON.parse(localStorage.getItem('stromzaehlerGitHub') || 'null');
-        if (c && Date.now() - c.zeit < 6 * 3600e3 && c.tag) { GH.tag = c.tag; GH.url = c.url || GH.url; GH.stand = 'ok'; schedule(); return; }
+        // Gemerkten Stand verwerfen, wenn er veraltet ist: Test-Tag, oder die installierte Firmware ist schon neuer
+        const brauchbar = c && c.v === 2 && c.tag && !zusatz(c.tag) && !(fwVersion && neuer(fwVersion, c.tag));
+        if (brauchbar && Date.now() - c.zeit < 6 * 3600e3) { GH.tag = c.tag; GH.url = c.url || GH.url; GH.test = c.test || ''; GH.stand = 'ok'; schedule(); return; }
       } catch (_) {}
-      fetch('https://api.github.com/repos/2nice4u/esphome-stromzaehler/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+      fetch('https://api.github.com/repos/2nice4u/esphome-stromzaehler/releases?per_page=30', { headers: { Accept: 'application/vnd.github+json' } })
         .then(r => r.ok ? r.json() : Promise.reject(r.status))
-        .then(j => {
-          GH.tag = j.tag_name || ''; GH.url = j.html_url || GH.url; GH.stand = GH.tag ? 'ok' : 'fehler';
-          try { localStorage.setItem('stromzaehlerGitHub', JSON.stringify({ zeit: Date.now(), tag: GH.tag, url: GH.url })); } catch (_) {}
+        .then(liste => {
+          // Neuestes reguläres Release: keine Entwürfe, keine Pre-Releases, keine Tags mit Zusatz (-test, -dev) – auch wenn der Haken fehlt
+          let best = null, dev = null;
+          for (const r of Array.isArray(liste) ? liste : []) {
+            if (r.tag_name === 'dev-latest') { dev = r; continue; }
+            if (r.draft || r.prerelease || !/^v?\d+\.\d+\.\d+$/.test(r.tag_name || '')) continue;
+            if (!best || neuer(r.tag_name, best.tag_name)) best = r;
+          }
+          GH.tag = best ? best.tag_name : ''; GH.url = best ? best.html_url : GH.url; GH.stand = GH.tag ? 'ok' : 'fehler';
+          GH.test = dev ? bitteTesten(dev.body) : '';
+          try { localStorage.setItem('stromzaehlerGitHub', JSON.stringify({ v: 2, zeit: Date.now(), tag: GH.tag, url: GH.url, test: GH.test })); } catch (_) {}
         })
         .catch(() => { GH.stand = 'fehler'; })
         .finally(schedule);
+    }
+    // Abschnitt "## Bitte testen" aus dem Text von dev-latest als einfaches HTML (Liste, fett, Code, Links als Text)
+    function bitteTesten(md) {
+      const zeilen = String(md || '').replace(/\r/g, '').split('\n');
+      let an = false; const aus = [];
+      for (const z of zeilen) {
+        if (/^##\s+Bitte testen/i.test(z)) { an = true; continue; }
+        if (an && /^##\s/.test(z)) break;
+        if (an && z.trim()) aus.push(z.trim());
+      }
+      const inl = t => esc(t).replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+      const li = aus.filter(z => /^[-*]\s/.test(z));
+      if (!aus.length) return '';
+      return li.length === aus.length ? '<ul style="margin:0;padding-left:18px">' + li.map(z => '<li>' + inl(z.slice(2)) + '</li>').join('') + '</ul>'
+        : aus.map(z => '<div>' + inl(z.replace(/^[-*]\s/, '• ')) + '</div>').join('');
     }
 
     // ---------- Diagnose (pakete/diagnose.yaml) ----------
@@ -1270,6 +1306,21 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
             clearInterval(instTimer); instTimer = setInterval(schedule, 1000);
           }
         };
+        $('fw_tsw').onclick = async () => {
+          const an = $('fw_tsw').getAttribute('aria-checked') !== 'true';
+          if (await act('testversionen_anbieten', an ? 'turn_on' : 'turn_off', null, 'fw_fb')) {
+            T.testversionen_anbieten = an; $('fw_tsw').setAttribute('aria-checked', an ? 'true' : 'false');
+            if (an) $('fw_fb').textContent = 'prüfe Testversion auf GitHub …';
+            schedule();
+          }
+        };
+        $('b_fw_tinst').onclick = async () => {
+          if (!confirm('Testversion ' + UPT.latest + ' installieren?\n\nTestversionen sind neu und können Fehler enthalten. Zurück zur fertigen Version geht jederzeit hier unter Firmware.')) return;
+          if (await act('firmware_testversion', 'install', null, 'fw_fb')) {
+            instSeit = Date.now(); instAlt = fwVersion;
+            clearInterval(instTimer); instTimer = setInterval(schedule, 1000);
+          }
+        };
         const frage = an => { $('b_reset').hidden = an; $('reset_frage').hidden = !an; clearTimeout(resetTimer); if (an) resetTimer = setTimeout(() => frage(false), 10000); };
         $('b_reset').onclick = () => frage(true);
         $('b_reset_nein').onclick = () => frage(false);
@@ -1279,18 +1330,24 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
         };
       }
       const BOARDS = { 'esp32dev': 'ESP32-DevKit', 'd1-mini-esp32': 'Wemos D1 mini ESP32', 'esp32-c3': 'ESP32-C3', 'wt32-eth01': 'WT32-ETH01' };
-      const ver = fwVersion ? 'v' + fwVersion : (UPD.current ? 'v' + UPD.current : '–');
+      // Teststand kurz anzeigen: 1.6.0-dev.20261207.f7514cc → v1.6.0-dev vom 07.12.2026 (voller Stand im Tooltip)
+      const kurzVer = v => { const d = devDatum(v); return d ? v.replace(/^(\d+\.\d+\.\d+-dev)\..*$/, '$1') + ' vom ' + d.slice(6, 8) + '.' + d.slice(4, 6) + '.' + d.slice(0, 4) : v; };
+      const ver = fwVersion ? 'v' + kurzVer(fwVersion) : (UPD.current ? 'v' + kurzVer(UPD.current) : '–');
       const brd = T.firmware_board ? ' · ' + (BOARDS[T.firmware_board] || T.firmware_board) : '';
       setText('fw_ist', ver + brd);
-      const fwTitel = T.firmware_board ? 'Firmware für ' + (BOARDS[T.firmware_board] || T.firmware_board) + ' – Updates kommen aus manifest-' + T.firmware_board + '.json' : '';
+      const fwTitel = (devDatum(fwVersion) ? 'Stand ' + fwVersion + '\n' : '') + (T.firmware_board ? 'Firmware für ' + (BOARDS[T.firmware_board] || T.firmware_board) + ' – Updates kommen aus manifest-' + T.firmware_board + '.json' : '');
       if ($('fw_ist').title !== fwTitel) $('fw_ist').title = fwTitel;
       setHidden('fw_reset', !hasReset);
       setHidden('b_fw_check', !E.firmware_pruefen);
       setHidden('fw_r_upd', !hasUpd);
-      const st = UPD.state;
+      const st = UPD.state, cur = fwVersion || UPD.current;
+      // ESPHome meldet "Update verfügbar", sobald sich die Versionen unterscheiden – auch wenn die installierte
+      // Testversion neuer ist. Dann ist die fertige Version der Weg zurück, kein Update.
+      const zurueck = st === 'UPDATE AVAILABLE' && !!cur && !neuer(UPD.latest, cur);
       let inst = st === 'INSTALLING';
       let txt = '–';
       if (st === 'NO UPDATE') txt = '<span style="color:var(--gr)">✓ aktuell</span>';
+      else if (zurueck) txt = `<span style="color:var(--gr)">✓ Testversion installiert</span> <span class="mut">· fertige Version v${esc(UPD.latest)}</span>`;
       else if (st === 'UPDATE AVAILABLE') txt = `<b style="color:var(--zs)">v${esc(UPD.latest)} verfügbar</b>`;
       else if (inst) txt = '<span style="color:var(--or)">wird installiert …</span>';
       else if (hasUpd) txt = '<span class="mut">kein Update gefunden – noch nicht geprüft, GitHub nicht erreichbar oder neuestes Release ohne Update-Datei</span>';
@@ -1316,6 +1373,33 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       }
       if (instSeit) setHTML('fw_neu', '<span style="color:var(--or)">wird installiert …</span>');
       setHidden('b_fw_inst', st !== 'UPDATE AVAILABLE' || !!instSeit);
+      const instTxt = zurueck ? 'Zurück zu v' + UPD.latest : 'Jetzt aktualisieren';
+      if ($('b_fw_inst').textContent !== instTxt) $('b_fw_inst').textContent = instTxt;
+      $('b_fw_inst').classList.toggle('btn2', zurueck);
+      // Testversion (dev-latest): Schalter, Stand mit Datum, Installieren, "Bitte testen"
+      const hasT = !!E.testversionen_anbieten && !!E.firmware_testversion;
+      const tAn = hasT && T.testversionen_anbieten === true;
+      setHidden('fw_r_tsw', !hasT);
+      if (hasT) { const a = tAn ? 'true' : 'false'; if ($('fw_tsw').getAttribute('aria-checked') !== a) $('fw_tsw').setAttribute('aria-checked', a); }
+      setHidden('fw_r_test', !tAn);
+      const tNeu = tAn && UPT.state === 'UPDATE AVAILABLE' && !!UPT.latest && (!cur || neuer(UPT.latest, cur));
+      if (tAn) {
+        ghPruefen();
+        const d = devDatum(UPT.latest), datum = d ? ' vom ' + d.slice(6, 8) + '.' + d.slice(4, 6) + '.' + d.slice(0, 4) : '';
+        const kurz = esc(UPT.latest.replace(/^(\d+\.\d+\.\d+-dev)\..*$/, '$1')) + datum;
+        let tt = '<span class="mut">prüfe …</span>';
+        if (tNeu) tt = `<b style="color:var(--zs)">v${kurz} verfügbar</b>`;
+        else if (UPT.state === 'NO UPDATE') tt = `<span style="color:var(--gr)">✓ installiert</span> <span class="mut">· v${kurz}</span>`;
+        else if (UPT.state === 'UPDATE AVAILABLE') tt = `<span class="mut">keine neuere Testversion (v${kurz})</span>`;
+        else if (UPT.state) tt = '<span class="mut">nicht gefunden – GitHub nicht erreichbar?</span>';
+        if (instSeit) tt = '<span style="color:var(--or)">wird installiert …</span>';
+        setHTML('fw_test', tt);
+        if ((UPT.state === 'NO UPDATE' || UPT.state === 'UPDATE AVAILABLE') && /prüfe Testversion/.test($('fw_fb').textContent)) $('fw_fb').textContent = '';
+      }
+      setHidden('b_fw_tinst', !tNeu || !!instSeit);
+      setHidden('fw_tnotes', !tAn);
+      if (tAn && GH.test) setHTML('fw_bt_t', GH.test);
+      setHidden('fw_bt', !(tAn && GH.test));
       if (instSeit) setHidden('b_fw_check', true);
       setHidden('fw_bar', !inst);
     }
@@ -1673,6 +1757,10 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       if (Array.isArray(d.option)) ent.options = d.option;
       seen[k] = Date.now();
       if (k === 'projektversion') { const v = d.value != null ? d.value : d.state; fwVersion = v || ''; setText('ver', v ? 'v' + v : ''); setHidden('ver', !v); schedule(); return; }
+      if (en.domain === 'update' && k === 'firmware_testversion') {
+        UPT.state = d.state; UPT.latest = d.value || UPT.latest;
+        schedule(); return;
+      }
       if (en.domain === 'update') {
         UPD.state = d.state; UPD.latest = d.value || UPD.latest;
         if (d.current_version) UPD.current = d.current_version;

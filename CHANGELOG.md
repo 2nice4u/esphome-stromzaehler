@@ -4,13 +4,20 @@
 
 ### Bitte testen
 
-- Noch nichts – sobald neue Funktionen auf `dev` landen, steht hier, worauf Mittester achten sollen.
+- **Testversionen im Dashboard:** Einstellungen → Firmware → „Testversionen anbieten“ einschalten. Erscheint die Zeile
+  „Testversion“ mit Datum? Klappt „Testversion installieren“ und danach „Zurück zu v1.5.0“?
 
 ### Testen und Ablauf
 
 - **Automatische Testversion „dev-latest“:** Jeder Push auf `dev` baut die Firmware und aktualisiert ein einziges
   Pre-Release `dev-latest` (feste Adresse …/releases/tag/dev-latest) mit Beschreibung aus diesem CHANGELOG.
   Keine einzelnen Test-Tags mehr nötig.
+- **Testversionen anbieten** (fertige Firmware, ab Werk aus): zweiter Update-Eintrag für dev-latest, nur im Dashboard.
+  Dort Testversion mit Datum, Installieren, „Änderungen (Test)“ und aufklappbar „Bitte testen“ (Text aus dem
+  Pre-Release). Bei installierter Testversion heißt der Knopf für die fertige Version „Zurück zu v…“.
+- **Dashboard, Link „Änderungen“:** zeigte nach einem versehentlich nicht als Pre-Release markierten Test-Tag weiter
+  auf diesen. Tags mit Zusatz (-test, -dev) zählen nicht mehr als neuestes Release, ein veralteter gemerkter Stand
+  wird verworfen.
 
 ## 1.5.0 – 7. Dezember 2026
 

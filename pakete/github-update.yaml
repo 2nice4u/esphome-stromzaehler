@@ -4,10 +4,15 @@
 # Der ESP fragt alle 6 h (und auf Knopfdruck) die Datei manifest-<board>.json des neuesten Releases ab.
 # Ist dort eine andere Version eingetragen, erscheint das Update im Dashboard und in Home Assistant
 # (Einstellungen → Updates). Installiert wird nur auf Knopfdruck. Die Prüfsumme (MD5) wird kontrolliert.
+#
+# Testversionen: Mit dem Schalter "Testversionen anbieten" (ab Werk aus) prüft der ESP zusätzlich das
+# Pre-Release dev-latest (wird bei jedem Push auf dev automatisch gebaut). Schalter und Update-Eintrag
+# sind nur im Dashboard sichtbar, nicht in Home Assistant.
 
 substitutions:
   fw_board: esp32dev
   update_quelle: "https://github.com/2nice4u/esphome-stromzaehler/releases/latest/download/manifest-${fw_board}.json"
+  test_quelle: "https://github.com/2nice4u/esphome-stromzaehler/releases/download/dev-latest/manifest-${fw_board}.json"
 
 http_request:
   id: http_client
@@ -26,6 +31,34 @@ update:
     name: "Firmware"
     source: ${update_quelle}
     update_interval: 6h
+  # Testversion (dev-latest): nur geprüft, wenn "Testversionen anbieten" an ist
+  - platform: http_request
+    id: firmware_test
+    name: "Firmware Testversion"
+    internal: true
+    source: ${test_quelle}
+    update_interval: never
+
+switch:
+  - platform: template
+    id: testversionen
+    name: "Testversionen anbieten"
+    icon: mdi:flask-outline
+    internal: true
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - component.update: firmware_test
+
+interval:
+  - interval: 6h
+    startup_delay: 90s
+    then:
+      - if:
+          condition:
+            switch.is_on: testversionen
+          then:
+            - component.update: firmware_test
 
 button:
   - platform: template
@@ -35,6 +68,11 @@ button:
     internal: true
     on_press:
       - component.update: firmware_update
+      - if:
+          condition:
+            switch.is_on: testversionen
+          then:
+            - component.update: firmware_test
 
 text_sensor:
   # Für welches Board diese Firmware gebaut ist (bestimmt, welches Update geladen wird)

@@ -281,9 +281,14 @@ direkt von GitHub laden). Einstellungen und Verlauf bleiben beim Wechsel erhalte
 **Testversionen:** Neue Funktionen entstehen auf dem Branch `dev`. Jeder Push dorthin baut automatisch die
 Firmware und ersetzt das Pre-Release **`dev-latest`** – feste Adresse
 […/releases/tag/dev-latest](https://github.com/2nice4u/esphome-stromzaehler/releases/tag/dev-latest), mit
-Beschreibung „Bitte testen“ und allen Änderungen seit dem letzten Release. Die Testversion wird **nie automatisch**
-angeboten – das Update im ESP und die Versionsprüfung im Dashboard schauen nur auf das neueste reguläre Release.
-Einspielen wie unter „Firmware holen“ (Factory-Datei) bzw. per OTA mit der `…ota.bin`. Selbst gebaut:
+Beschreibung „Bitte testen“ und allen Änderungen seit dem letzten Release. Die Testversion wird **nie von selbst**
+angeboten: Erst wer im Dashboard unter Einstellungen → Firmware den Schalter **„Testversionen anbieten“** einschaltet
+(ab Werk aus, nicht in Home Assistant sichtbar), sieht dort die Zeile „Testversion“ mit Datum, den Knopf
+„Testversion installieren“, den Link zu den Änderungen und aufklappbar „Bitte testen“. Installiert wird nur auf
+Knopfdruck; mit „Zurück zu v…“ geht es jederzeit auf die fertige Version. Hinweis: Home Assistant zeigt bei
+installierter Testversion unter Updates die (ältere) fertige Version als Update an – das ist der Weg zurück, kein
+Fehler. Ohne fertige Firmware: Einspielen wie unter „Firmware holen“ (Factory-Datei) bzw. per OTA mit der
+`…ota.bin`. Selbst gebaut:
 `ref: dev` mit `refresh: 0s` (immer der neueste Entwicklungsstand, kann auch mal unfertig sein). Ist das nächste
 reguläre Release da, zeigt das Dashboard es auch bei installierter Testversion als neuer an; danach zurück auf
 `ref: main`.
