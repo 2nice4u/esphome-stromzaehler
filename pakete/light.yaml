@@ -21,8 +21,14 @@ api:
 
 # Hinweiskasten oben auf der ESPHome-Weboberfläche: Link zur neuesten Firmware-Datei und zur Anleitung, damit auch
 # ein fertig geflashtes Gerät später ein Update bekommt (Skript liegt im Flash, kein RAM)
+#
+# local: false – ohne fest eingetragenes WLAN hält ESPHome die Firmware für "nur Hotspot" und baut die komplette
+# Oberfläche ein (~78 KB Flash). Diese eingebaute Seite lädt js_include nicht. So kommt die kleine Startseite, die
+# die Oberfläche aus dem Internet (oi.esphome.io) holt und den Hinweiskasten einbindet. Die WLAN-Einrichtung im
+# Hotspot (captive_portal) braucht kein Internet.
 web_server:
   js_include: "../dashboard/light-hinweis.js"
+  local: false
 
 # Empfangspuffer des Lesekopf-UART: 768 statt 2048 Byte (liegt beim ESP8266 im knappen Heap). Bei 9600 Baud reicht
 # das für fast eine Sekunde, die Hauptschleife liest alle paar Millisekunden.

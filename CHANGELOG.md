@@ -48,7 +48,8 @@
   intern). Fest belegter Speicher 40,9 statt 42,5 kB. Der 7-Tage-Verlauf steckt jetzt in `pakete/verlauf.yaml` und
   kommt mit dem Dashboard.
 - ESP8266: Hinweiskasten oben auf der Weboberfläche mit Link zur neuesten Firmware-Datei, zu allen Versionen und
-  zur Anleitung – auch ein fertig geflashtes Gerät findet so sein Update.
+  zur Anleitung – auch ein fertig geflashtes Gerät findet so sein Update. Die Weboberfläche kommt dafür wieder aus dem Internet
+  (`local: false`, wie bei den meisten ESPHome-Geräten) statt eingebaut – Firmware rund 26 KB kleiner.
 - Fertige Firmwares (ESP32 und ESP8266): Hotspot mit festem Passwort **`stromzaehler`** statt offen (steht in der
   README). Hält Handys und Vorbeigehende fern; kein echter Schutz.
 - SML-Auswertung ohne Speicheranforderungen pro Telegramm (fester Knoten-Vorrat statt Baum aus Einzelblöcken) –
