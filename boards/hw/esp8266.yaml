@@ -13,6 +13,14 @@ packages:
   diagnose_plattform: !include ../../pakete/diagnose-esp8266.yaml
   anschluss: !include ../../pakete/lesekopf-anschluss-esp8266.yaml
 
+# Absturz-Ausgabe des Frameworks nicht auf den Lesekopf-UART schreiben (sonst überdeckt ein Watchdog die
+# eigentliche Ursache, siehe pakete/esp8266-ausgabe.h)
+esphome:
+  includes:
+    - ../../pakete/esp8266-ausgabe.h
+  build_flags:
+    - -Wl,--wrap=ets_uart_putc1
+
 substitutions:
   rx_pin: GPIO3      # Start auf RX/TX; D7/D8 schaltet lesekopf-anschluss-esp8266.yaml im Betrieb um
   tx_pin: GPIO1

@@ -174,19 +174,27 @@ inline int64_t sml_int(const SmlKnoten &k) {
 }
 
 // ---------------- Leser ----------------
-// Höchstgröße eines SML-Telegramms (wie empfangen). Beim ESP8266 kleiner: Die Puffer werden einmal beim Start in
-// dieser Größe angelegt und wachsen danach nie – beim Empfang wird kein Speicher angefordert (~16 kB Heap, ein
-// wachsender Puffer hatte dort den Heap zerstückelt bzw. einen Software-Watchdog in operator new ausgelöst).
+// Höchstgröße eines SML-Telegramms (wie empfangen) und des lesbaren Rohdaten-Texts. Beim ESP8266 kleiner: Der
+// Puffer wird einmal beim Start in dieser Größe angelegt und wächst danach nie – beim Empfang wird kein Speicher
+// angefordert (~12 kB Heap; ein fehlgeschlagenes new führt dort zum Absturz).
 #ifdef USE_ESP8266
 static constexpr size_t SML_MAX = 1500;
+static constexpr size_t ROH_MAX = 500;
 #else
 static constexpr size_t SML_MAX = 4000;
+static constexpr size_t ROH_MAX = 1400;
 #endif
+
+// Laufende CRC-16 (Polynom 0x8408) für SML: X.25 (Start 0xffff, am Ende invertiert) und Kermit (Start 0)
+inline uint16_t crc_schritt(uint16_t c, uint8_t b) {
+  c ^= b;
+  for (int k = 0; k < 8; k++) c = (c & 1) ? (c >> 1) ^ 0x8408 : c >> 1;
+  return c;
+}
 
 class Leser {
  public:
   Leser() {
-    puffer_.reserve(SML_MAX);
     daten_.reserve(SML_MAX + 8);   // ohne Escape nie größer als empfangen; +8 für eingefügte 1b-Bytes
     werte_.leeren();
     neu_wahl_(AUTO);
@@ -309,7 +317,7 @@ class Leser {
     else { u.baud = 300; u.bits = 7; u.parity_even = true; }
     uart = u;
     uart_neu = true;
-    puffer_.clear();
+    roh_n_ = 0;
     daten_.clear();
     esc_ = esc_lit_ = ende_ = 0;
     zeile_.clear();
@@ -337,24 +345,32 @@ class Leser {
   bool sml_byte_(uint8_t c, uint32_t jetzt) {
     letzte8_ = (letzte8_ << 8) | c;
     if (letzte8_ == 0x1b1b1b1b01010101ULL) {          // Startsequenz
-      puffer_.assign({0x1b, 0x1b, 0x1b, 0x1b, 0x01, 0x01, 0x01, 0x01});
+      // Prüfsumme läuft beim Empfang mit (statt das ganze Telegramm wie empfangen zu puffern); die letzten zwei
+      // Bytes laufen verzögert ein, weil sie die Prüfsumme selbst sein könnten
+      crc_x_ = 0xffff; crc_k_ = 0;
+      for (int i = 0; i < 8; i++) { const uint8_t b = i < 4 ? 0x1b : 0x01; crc_x_ = crc_schritt(crc_x_, b); crc_k_ = crc_schritt(crc_k_, b); }
+      roh_n_ = 8;
       daten_.clear();
       esc_ = esc_lit_ = ende_ = 0;
       im_telegramm_ = true;
       return false;
     }
     if (!im_telegramm_) return false;
-    if (puffer_.size() >= SML_MAX) { im_telegramm_ = false; fehler_(F_KEIN_ENDE); return false; }   // vor push_back: nie wachsen
-    puffer_.push_back(c);
+    if (roh_n_ >= SML_MAX) { im_telegramm_ = false; fehler_(F_KEIN_ENDE); return false; }   // Puffer wächst nie
+    if (roh_n_ >= 10) {                               // ältestes der zwei zurückgehaltenen Bytes in die Prüfsumme
+      crc_x_ = crc_schritt(crc_x_, letzte3_[1]);
+      crc_k_ = crc_schritt(crc_k_, letzte3_[1]);
+    }
+    letzte3_[0] = letzte3_[1]; letzte3_[1] = letzte3_[2]; letzte3_[2] = c;
+    roh_n_++;
     if (ende_) {                                      // nach 1b1b1b1b 1a: Füllbyte-Zahl, CRC, CRC
       if (++ende_ < 4) return false;
       im_telegramm_ = false;
-      size_t n = puffer_.size();
-      uint16_t x = crc_x25(puffer_.data(), n - 2), k = crc_kermit(puffer_.data(), n - 2);
-      bool ok = ((uint16_t) (puffer_[n - 2] | (puffer_[n - 1] << 8)) == x) ||
-                ((uint16_t) ((puffer_[n - 2] << 8) | puffer_[n - 1]) == k);
+      const uint16_t x = crc_x_ ^ 0xffff, k = crc_k_;
+      bool ok = ((uint16_t) (letzte3_[1] | (letzte3_[2] << 8)) == x) ||
+                ((uint16_t) ((letzte3_[1] << 8) | letzte3_[2]) == k);
       if (!ok) { fehler_(F_PRUEFSUMME); return false; }
-      size_t fuell = puffer_[n - 3] & 0x03;
+      size_t fuell = letzte3_[0] & 0x03;
       if (fuell > daten_.size()) fuell = daten_.size();
       daten_.resize(daten_.size() - fuell);
       return sml_auswerten_(daten_.data(), daten_.size(), jetzt);
@@ -405,12 +421,12 @@ class Leser {
         if (val.typ == 5) v = (double) sml_int(val);
         else if (val.typ == 6) v = (double) sml_uint(val);
         else {
-          if (r.size() < 1400) { r += code; r += " = (Text)\n"; }
+          if (r.size() < ROH_MAX) { r += code; r += " = (Text)\n"; }
           continue;
         }
         v *= std::pow(10.0, skal);
         if (einheit == 30) v /= 1000.0;   // Wh -> kWh
-        if (r.size() < 1400) {
+        if (r.size() < ROH_MAX) {
           char z[80];
           snprintf(z, sizeof(z), "%s = %.4f %s\n", code, v, einheit_name_(einheit));
           r += z;
@@ -528,7 +544,7 @@ class Leser {
       return false;
     }
     if (z[0] == '!') return d0_schluss_(jetzt);
-    if (roh_neu_.size() < 1400) roh_neu_ += z + "\n";
+    if (roh_neu_.size() < ROH_MAX) roh_neu_ += z + "\n";
     if (!im_telegramm_) { im_telegramm_ = true; neu_.leeren(); p_bez_ = p_lief_ = p_saldo255_ = NAN; tarif_[0] = tarif_[1] = tarif_[2] = tarif_[3] = NAN; }
     d0_zeile_(z);
     return false;
@@ -709,7 +725,10 @@ class Leser {
   Werte werte_, neu_;
   // SML
   uint64_t letzte8_ = 0;
-  std::vector<uint8_t> puffer_, daten_;   // wie empfangen (für CRC) / ohne Escape (für die Auswertung)
+  std::vector<uint8_t> daten_;            // SML ohne Escape (für die Auswertung), fest reserviert
+  uint16_t crc_x_ = 0xffff, crc_k_ = 0;   // laufende Prüfsummen (X.25 / Kermit) über die Bytes wie empfangen
+  uint8_t letzte3_[3] = {0, 0, 0};        // letzte drei Bytes wie empfangen (Füllbyte-Zahl, CRC, CRC)
+  size_t roh_n_ = 0;                      // Bytes des laufenden Telegramms wie empfangen
   uint8_t esc_ = 0, esc_lit_ = 0, ende_ = 0;
   bool im_telegramm_ = false;
   // D0

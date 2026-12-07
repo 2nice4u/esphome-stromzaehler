@@ -4,7 +4,8 @@
 # Absturzbericht: Bei einer Exception oder einem Software-Watchdog merkt sich der ESP8266 Grund, Programmadresse
 # (PC) und einen kurzen Rückverfolgungspfad (BT) im RTC-Speicher; ESPHome gibt das nach dem Neustart einmal ins Log
 # aus (Tag "esp8266"). Hier wird es beim Start abgefangen und als "Letzter Absturz" angezeigt (Home Assistant,
-# Weboberfläche). Gespeichert wird nichts – der Bericht gilt bis zum nächsten Neustart. Die Adressen lassen sich mit
+# Weboberfläche). Abort/Panic (z. B. fehlgeschlagenes new) erkennt ESPHome nicht als Absturz – dafür wird der
+# Datensatz im RTC-Speicher direkt gelesen und danach gelöscht. Gespeichert wird nichts – der Bericht gilt bis zum nächsten Neustart. Die Adressen lassen sich mit
 # der firmware.elf aus dem Actions-Lauf (dev-latest) in Funktionsnamen übersetzen.
 
 esphome:
@@ -12,35 +13,60 @@ esphome:
     - priority: 600
       then:
         - lambda: |-
-            if (!esphome::esp8266::crash_handler_has_data()) return;
-            diag::absturz_text().clear();
-            diag::absturz_sammeln() = true;
-            esphome::esp8266::crash_handler_log();
-            diag::absturz_sammeln() = false;
-            std::string t = diag::absturz_text();
-            if (t.empty()) return;
-            // kompakt in einer Zeile (Home Assistant nimmt höchstens 255 Zeichen): "Soft WDT reset · PC 0x… · BT0 0x…"
+            // Absturz-Datensatz, den ESPHome bei jedem Absturz über das Framework im RTC-Speicher ablegt
+            // (Backtrace-Adressen und PC) – auch bei Abort/Panic, z. B. wenn new keinen Speicher bekommt.
+            // Aufbau wie in esphome/components/esp8266/crash_handler.cpp: magic, 16 Adressen, epc1.
+            struct { uint32_t magic; uint32_t bt[16]; uint32_t epc1; } d;
+            const uint32_t RTC_ABSTURZ = 64 + 128 - 18;   // RTC_CRASH_BASE (rtc_layout.h)
+            const bool rtc_da = system_rtc_mem_read(RTC_ABSTURZ, &d, sizeof(d)) && (d.magic & 0xFFFFFF00u) == 0xDEAD0100u;
             std::string z;
-            size_t a = 0;
-            while (a < t.size()) {
-              size_t e = t.find('\n', a);
-              if (e == std::string::npos) e = t.size();
-              std::string zl = t.substr(a, e - a);
-              a = e + 1;
-              if (zl.rfind("Reason: ", 0) == 0) zl.erase(0, 8);
-              const size_t k = zl.find(": 0x");
-              if (k != std::string::npos) zl.erase(k, 1);          // "PC: 0x…" -> "PC 0x…"
-              if (zl.empty()) continue;
-              if (!z.empty()) z += " · ";
-              z += zl;
+            if (esphome::esp8266::crash_handler_has_data()) {
+              // Exception oder Watchdog: Grund und PC aus dem Bericht von ESPHome
+              diag::absturz_text().clear();
+              diag::absturz_sammeln() = true;
+              esphome::esp8266::crash_handler_log();
+              diag::absturz_sammeln() = false;
+              const std::string &t = diag::absturz_text();
+              size_t a = 0;
+              while (a < t.size()) {
+                size_t e = t.find('\n', a);
+                if (e == std::string::npos) e = t.size();
+                std::string zl = t.substr(a, e - a);
+                a = e + 1;
+                if (zl.rfind("BT", 0) == 0) continue;                 // Adressen unten kompakt aus dem RTC
+                if (zl.rfind("Reason: ", 0) == 0) zl.erase(0, 8);
+                const size_t ex = zl.find(" (exccause=");
+                if (ex != std::string::npos) zl.erase(ex);
+                const size_t k = zl.find(": 0x");
+                if (k != std::string::npos) zl.erase(k, 1);           // "PC: 0x…" -> "PC 0x…"
+                if (zl.empty()) continue;
+                if (!z.empty()) z += " · ";
+                z += zl;
+              }
+            } else if (rtc_da) {
+              // kein Exception-/Watchdog-Neustart, aber ein frischer Absturz-Datensatz: Abort oder Panic
+              z = "Abort/Panic (z. B. kein Speicher frei)";
             }
+            if (rtc_da && !z.empty()) {
+              const uint8_t n = d.magic & 0xFF;
+              std::string bt;
+              char w[12];
+              for (uint8_t i = 0; i < n && i < 16; i++) {
+                if (d.bt[i] == d.epc1) continue;
+                snprintf(w, sizeof(w), " %08X", (unsigned) d.bt[i]);
+                bt += w;
+              }
+              if (!bt.empty()) z += " · BT" + bt;
+            }
+            if (rtc_da) { uint32_t leer = 0; system_rtc_mem_write(RTC_ABSTURZ, &leer, 4); }   // nicht zweimal melden
+            if (z.empty()) return;
             z = "${projekt_version} · " + z;
             if (z.size() > 250) z.resize(250);
             id(diag_absturz_kurz) = z;
-            // Ereignis: Grund und Programmadresse
             const size_t pc = z.find("PC 0x");
             char b[46];
-            snprintf(b, sizeof(b), "Absturz %s", pc != std::string::npos ? z.substr(pc, 13).c_str() : "(ohne Adresse)");
+            snprintf(b, sizeof(b), "Absturz %s", pc != std::string::npos ? z.substr(pc, 13).c_str()
+                                                 : (z.find("Abort") != std::string::npos ? "Abort/Panic" : "(ohne Adresse)"));
             diag::neu(diag::L(id(diag_log)), 3, b);
             ESP_LOGW("diagnose", "Letzter Absturz: %s", z.c_str());
 

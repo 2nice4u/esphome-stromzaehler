@@ -12,6 +12,11 @@
 api:
   encryption: !remove
 
+# Empfangspuffer des Lesekopf-UART: 768 statt 2048 Byte (liegt beim ESP8266 im knappen Heap). Bei 9600 Baud reicht
+# das für fast eine Sekunde, die Hauptschleife liest alle paar Millisekunden.
+uart:
+  rx_buffer_size: 768
+
 globals:
   - id: !extend diag_log
     restore_value: false

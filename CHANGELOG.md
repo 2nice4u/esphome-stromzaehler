@@ -22,8 +22,11 @@
   Auswahl „Lesekopf-Anschluss“: automatisch, D7/D8 (D1 mini) oder RX/TX (ESP-01S). Home Assistant verbindet sich
   unverschlüsselt (sonst passt das Update nicht in 1 MB). „Letzter Absturz“ zeigt nach einer Exception oder einem
   Watchdog-Neustart Grund, Programmadresse und Rückverfolgung; die passende `firmware.elf` liegt im Actions-Lauf.
-  SML-Empfangspuffer beim ESP8266 fest reserviert (1500 Byte) statt wachsend – behebt einen Software-Watchdog beim
-  Telegrammempfang; neuer Sensor „Speicher Fragmentierung“. Neue Dateien
+  Speicher beim ESP8266 entlastet (rund 5 kB mehr frei): SML mit nur einem fest reservierten Puffer (Prüfsumme läuft
+  beim Empfang mit), UART-Empfangspuffer 768 statt 2048 Byte, „Zähler-Rohdaten“ höchstens 500 Zeichen. Die
+  Absturz-Ausgabe des Frameworks geht nicht mehr auf den Lesekopf-UART (bei 9600 Baud dauerte sie Sekunden und ein
+  Watchdog überdeckte den eigentlichen Grund); „Letzter Absturz“ erkennt jetzt auch Abort/Panic, z. B. wenn kein
+  Speicher mehr frei ist. Neuer Sensor „Speicher Fragmentierung“. Neue Dateien
   `stromzaehler-esp8266.factory.bin` / `.ota.bin` / `.ota.bin.gz` in jedem Release.
 - **Eindeutiger Gerätename bei der fertigen Firmware:** Das Ende der MAC-Adresse wird angehängt, z. B.
   `stromzaehler-a1b2c3` (Hotspot, `…local`, Home Assistant). **Achtung beim Update:** Geräte heißen danach nicht mehr
