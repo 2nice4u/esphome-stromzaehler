@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        board: [esp32dev, esp32-c3, d1-mini-esp32, wt32-eth01]
+        board: [esp32dev, esp32-c3, d1-mini-esp32, wt32-eth01, esp8266]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,6 +63,7 @@ jobs:
 
       # Manifest für das Update aus dem Dashboard / Home Assistant (ESPHome update: http_request)
       - name: Manifest erzeugen
+        if: matrix.board != 'esp8266'   # Light-Firmware: kein Update von GitHub
         env:
           BOARD: ${{ matrix.board }}
           REPO: ${{ github.repository }}

@@ -1,0 +1,68 @@
+# Diagnose – Teil nur für den ESP32 (wird von den ESP32-Board-Dateien eingebunden, Rest: diagnose.yaml)
+# Absturzbericht des letzten Starts (Dashboard → Diagnose), Speicher-Minimum seit dem Start, Chip-Temperatur.
+
+esphome:
+  on_boot:
+    - priority: 600
+      then:
+        - lambda: |-
+            // Absturzbericht des letzten Starts übernehmen (siehe diagnose.h) und anzeigen
+            #ifdef USE_ESP32_CRASH_HANDLER
+            if (esphome::esp32::crash_handler_has_data()) {
+              diag::absturz_text().clear();
+              diag::absturz_sammeln() = true;
+              esphome::esp32::crash_handler_log();
+              diag::absturz_sammeln() = false;
+              if (!diag::absturz_text().empty()) {
+                const std::string t = "Firmware ${projekt_version}\n" + diag::absturz_text();
+                char *m = reinterpret_cast<char *>(id(dg_absturz));
+                const size_t n = std::min(t.size(), sizeof(id(dg_absturz)) - 1);
+                memcpy(m, t.data(), n);
+                m[n] = 0;
+                diag::sichern() = true;
+              }
+            }
+            #endif
+            {
+              char *m = reinterpret_cast<char *>(id(dg_absturz));
+              m[sizeof(id(dg_absturz)) - 1] = 0;
+              id(diag_absturz).publish_state(m);
+            }
+
+globals:
+  - id: dg_absturz               # letzter Absturzbericht als Text (siehe diagnose.h), 600 Byte im Flash
+    type: uint32_t[150]
+    restore_value: true
+
+sensor:
+  - platform: debug
+    min_free:
+      name: "Speicher Minimum"
+  # Chip-Temperatur: absolut ungenau (beim ESP32 ±10 °C), aber Verläufe zeigen Wärmestau im Zählerschrank
+  - platform: internal_temperature
+    name: "Chip-Temperatur"
+    entity_category: diagnostic
+    update_interval: 60s
+
+text_sensor:
+  - platform: template
+    id: diag_absturz
+    name: "Diagnose Absturz"
+    internal: true
+    update_interval: never
+
+# Absturzbericht beim Start mitlesen (nur während diag::absturz_sammeln(), siehe on_boot)
+logger:
+  on_message:
+    - level: ERROR
+      then:
+        - lambda: |-
+            if (diag::absturz_sammeln() && tag != nullptr && strcmp(tag, "esp32.crash") == 0) diag::absturz_zeile(message);
+
+script:
+  # von "Diagnose zurücksetzen" (diagnose.yaml) aufgerufen
+  - id: diag_plattform_leeren
+    then:
+      - lambda: |-
+          memset(id(dg_absturz), 0, sizeof(id(dg_absturz)));
+          id(diag_absturz).publish_state("");

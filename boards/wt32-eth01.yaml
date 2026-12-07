@@ -15,6 +15,9 @@ substitutions:
   sda_pin: GPIO33    # I²C für die Klima-Pakete (nur wenn eingebunden)
   scl_pin: GPIO32
 
+packages:
+  diagnose_plattform: !include ../pakete/diagnose-esp32.yaml   # Absturzbericht, Speicher-Minimum, Chip-Temperatur
+
 esp32:
   board: esp32dev
   framework:

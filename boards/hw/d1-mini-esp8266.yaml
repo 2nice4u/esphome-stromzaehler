@@ -1,0 +1,27 @@
+# Board: Wemos D1 mini (ESP8266), nur Hardware – für die Light-Firmware (firmware/stromzaehler-esp8266.yaml)
+#
+# Verdrahtung Lesekopf:
+#   VCC -> 3V3     GND -> G
+#   TX  -> D7 (GPIO13)  (ESP empfängt hier die Zählerdaten)
+#   RX  -> D8 (GPIO15)  (nur für Zähler, die angefragt werden müssen)
+#
+# Der ESP8266 hat nur einen vollwertigen Hardware-UART. Auf D7/D8 wird er "umgelegt" (swap) und ist damit frei
+# vom USB-Anschluss. Das Log läuft deshalb nicht über USB, sondern über WLAN (ESPHome-Logs, Weboberfläche).
+
+packages:
+  diagnose_plattform: !include ../../pakete/diagnose-esp8266.yaml
+
+substitutions:
+  rx_pin: GPIO13
+  tx_pin: GPIO15
+
+esp8266:
+  board: d1_mini
+  restore_from_flash: true     # Einstellungen und Tageswerte im Flash statt im RTC-Speicher (übersteht Stromausfall)
+
+preferences:
+  flash_write_interval: 5min   # seltener schreiben schont den Flash
+
+logger:
+  level: INFO
+  baud_rate: 0                 # kein Log über UART0 – der gehört dem Lesekopf

@@ -1,0 +1,31 @@
+# Light-Firmware für ESP8266 (Wemos D1 mini) – wird bei jedem Release von GitHub gebaut.
+# Lesekopf an D7 (GPIO13, TX vom Kopf) / D8 (GPIO15)
+# Ohne eigenes Dashboard, Ortsnetz, PV und Update von GitHub. Bedienung über die ESPHome-Weboberfläche
+# (http://<gerät>/) und Home Assistant: Zähler wählen oder automatisch erkennen, Lesekopf-Test, MQTT, Diagnose.
+# Erster Start: Hotspot "stromzaehler" öffnen und eigenes WLAN wählen.
+
+substitutions:
+  name: stromzaehler
+  friendly_name: Stromzähler
+
+packages:
+  board: !include ../boards/hw/d1-mini-esp8266.yaml
+  zaehler: !include ../zaehler/universal.yaml
+  kern: !include ../pakete/kern.yaml
+  zugang: !include ../pakete/firmware-zugang.yaml
+  mqtt: !include ../pakete/mqtt.yaml
+  light: !include ../pakete/light.yaml        # muss das letzte Paket sein
+
+# WLAN ohne secrets: beim ersten Start (und wenn das WLAN nicht erreichbar ist) Hotspot "stromzaehler",
+# Seite erscheint (sonst http://192.168.4.1/), eigenes WLAN wählen. Kein Improv per USB (UART gehört dem Lesekopf).
+wifi:
+  power_save_mode: none        # sonst reagiert die Weboberfläche ~1 s träge
+  ap: {}
+
+captive_portal:
+
+sensor:
+  - platform: wifi_signal
+    name: "WLAN-Signal"
+    entity_category: diagnostic
+    update_interval: 60s

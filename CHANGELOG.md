@@ -4,8 +4,19 @@
 
 ### Bitte testen
 
+- **Light-Firmware auf einem D1 mini:** Lesekopf an D7/D8, flashen, WLAN über den Hotspot. Werden Zählerwerte
+  angezeigt (auch mit „Automatisch erkennen“)? Bleiben MQTT-Einstellungen und Zählerauswahl nach einem Neustart
+  erhalten? Wie viel „Speicher frei“ zeigt die Diagnose nach einem Tag?
 - **Testversionen im Dashboard:** Einstellungen → Firmware → „Testversionen anbieten“ einschalten. Erscheint die Zeile
   „Testversion“ mit Datum? Klappt „Testversion installieren“ und danach „Zurück zu v1.5.0“?
+
+### Neu
+
+- **Light-Firmware für ESP8266 (Wemos D1 mini):** Zählerauswahl mit Automatik, SML und D0, Home Assistant, MQTT,
+  Lesekopf-Test und Diagnose – ohne eigenes Dashboard, Bedienung über die ESPHome-Weboberfläche und Home Assistant.
+  Lesekopf an D7/D8. Neue Dateien `stromzaehler-esp8266.factory.bin` / `.ota.bin` in jedem Release.
+- Intern: ESP32-Teile der Diagnose (Absturzbericht, Speicher-Minimum, Chip-Temperatur) in `pakete/diagnose-esp32.yaml`,
+  eingebunden über die Board-Dateien. Für die ESP32-Firmwares ändert sich nichts.
 
 ### Testen und Ablauf
 

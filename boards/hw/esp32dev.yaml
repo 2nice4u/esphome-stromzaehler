@@ -5,6 +5,9 @@
 #   TX  -> GPIO16  (ESP empfängt hier die Zählerdaten)
 #   RX  -> GPIO17  (nur für Zähler, die angefragt werden müssen)
 
+packages:
+  diagnose_plattform: !include ../../pakete/diagnose-esp32.yaml   # Absturzbericht, Speicher-Minimum, Chip-Temperatur
+
 substitutions:
   rx_pin: GPIO16
   tx_pin: GPIO17

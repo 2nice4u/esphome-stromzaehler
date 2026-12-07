@@ -1,0 +1,136 @@
+# Light-Firmware (ESP8266): Anpassungen gegenüber den gemeinsamen Paketen – als LETZTES Paket einbinden.
+#
+# Ohne eigenes Dashboard läuft die Bedienung über die ESPHome-Weboberfläche und Home Assistant. Dafür werden
+# Einträge sichtbar gemacht, die bei den ESP32-Firmwares nur das Dashboard zeigt (MQTT-Einstellungen,
+# Lesekopf-Test, Rohdaten, Zurücksetzen), und es gibt lesbare Texte statt JSON.
+#
+# Speicher: Der ESP8266 hat für alle gespeicherten Einstellungen nur 512 Byte. Ereignisliste und 7-Tage-Verlauf
+# (beide nur fürs Dashboard) werden deshalb nicht gespeichert, die MQTT-Texte sind kürzer.
+
+globals:
+  - id: !extend diag_log
+    restore_value: false
+  - id: !extend h_imp
+    restore_value: false
+  - id: !extend h_exp
+    restore_value: false
+  - id: !extend h_ts
+    restore_value: false
+
+# ---- MQTT: sichtbar und kürzer ----
+switch:
+  - id: !extend mqtt_aktiv
+    internal: false
+    entity_category: config
+  - id: !extend mqtt_discovery
+    internal: false
+    entity_category: config
+
+text:
+  - id: !extend mqtt_broker
+    internal: false
+    entity_category: config
+    max_length: 40
+  - id: !extend mqtt_benutzer
+    internal: false
+    entity_category: config
+    max_length: 24
+  - id: !extend mqtt_passwort
+    internal: false
+    entity_category: config
+    max_length: 40
+  - id: !extend mqtt_client_id
+    internal: false
+    entity_category: config
+    max_length: 24
+  - id: !extend mqtt_topic
+    internal: false
+    entity_category: config
+    max_length: 32
+
+number:
+  - id: !extend mqtt_port
+    internal: false
+    entity_category: config
+
+button:
+  - id: !extend mqtt_uebernehmen
+    internal: false
+    entity_category: config
+  - id: !extend lesekopf_testen
+    internal: false
+    entity_category: config
+    icon: mdi:mirror
+  - id: !extend diag_zuruecksetzen
+    internal: false
+    entity_category: config
+    disabled_by_default: true     # in Home Assistant ausgeblendet, auf der Weboberfläche da
+  - id: !extend werkseinstellungen
+    internal: false
+    entity_category: config
+    disabled_by_default: true
+
+text_sensor:
+  - id: !extend mqtt_status
+    internal: false
+    entity_category: diagnostic
+  - id: !extend zaehler_rohdaten
+    internal: false
+    entity_category: diagnostic
+  - id: !extend lesekopf_pins
+    internal: false
+    entity_category: diagnostic
+
+  # Lesekopf-Test lesbar: Lesekopf vom Zähler nehmen, Linse 1–2 cm vor einen Spiegel oder weißes Papier halten,
+  # "Lesekopf testen" drücken. Der ESP sendet 32 Bytes über die Sende-LED und prüft, ob sie zurückkommen.
+  - platform: template
+    id: lt_text
+    name: "Lesekopf-Test Ergebnis"
+    icon: mdi:mirror
+    entity_category: diagnostic
+    update_interval: 1s
+    lambda: |-
+      static std::string alt;
+      const std::string &j = id(lt_ergebnis);
+      if (j == alt) return {};
+      alt = j;
+      auto zahl = [&](const char *k) -> unsigned {
+        const size_t p = j.find(k);
+        return p == std::string::npos ? 0 : (unsigned) atoi(j.c_str() + p + strlen(k));
+      };
+      const unsigned ok = zahl("\"ok\":"), von = zahl("\"von\":"), rx = zahl("\"rx\":");
+      char b[160];
+      if (j.find("\"laeuft\"") != std::string::npos) return {std::string("Test läuft …")};
+      if (j.find("\"ok\"") != std::string::npos && j.find("\"st\":\"ok\"") != std::string::npos)
+        snprintf(b, sizeof(b), "In Ordnung: Echo %u von %u Bytes – Senden und Empfangen funktionieren", ok, von);
+      else if (j.find("\"st\":\"kein\"") != std::string::npos)
+        snprintf(b, sizeof(b), "Kein Echo: 0 von %u Bytes%s – Sende-LED leuchtet nicht? RX/TX vertauscht? Spiegel zu weit weg?",
+                 von, rx ? " (fremde Bytes empfangen)" : "");
+      else if (j.find("\"st\":\"teil\"") != std::string::npos)
+        snprintf(b, sizeof(b), "Echo gestört: %u von %u Bytes – Abstand ändern, Fremdlicht abschirmen", ok, von);
+      else
+        snprintf(b, sizeof(b), "bereit – Lesekopf vor einen Spiegel halten und „Lesekopf testen“ drücken");
+      return {std::string(b)};
+
+  # Die letzten Ereignisse als Text (neueste zuerst), z. B. "12:04 Netzwerk verbunden"
+  - platform: template
+    id: diag_text
+    name: "Letzte Ereignisse"
+    icon: mdi:format-list-bulleted
+    entity_category: diagnostic
+    update_interval: 5s
+    lambda: |-
+      const diag::Log &l = diag::L(id(diag_log));
+      std::string s;
+      for (int i = 0; i < l.anzahl && i < 4; i++) {
+        const diag::Ereignis &e = l.e[(l.kopf - 1 - i + 2 * diag::N) % diag::N];
+        char z[8] = "--:--";
+        if (e.t) { time_t t = e.t; struct tm tm; localtime_r(&t, &tm); strftime(z, sizeof(z), "%H:%M", &tm); }
+        if (!s.empty()) s += " · ";
+        s += z; s += " "; s += e.txt;
+        if (s.size() > 240) { s.resize(240); break; }
+      }
+      static std::string alt;
+      if (s == alt) return {};
+      alt = s;
+      return s.empty() ? std::string("noch keine Ereignisse") : s;

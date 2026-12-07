@@ -7,6 +7,10 @@
 
 namespace klima {
 
+// millis() ohne "esphome::" davor: beim ESP8266 ist millis() ein Makro, das selbst esphome::millis() einsetzt
+inline uint32_t ms_jetzt() { using namespace esphome; return millis(); }
+
+
 // Mehrere Sensoren melden ihre Werte mit einer Rangfolge (0 = bevorzugt).
 // Genommen wird der beste Sensor, der in den letzten 5 Minuten einen Wert geliefert hat –
 // nicht angeschlossene Sensoren melden nie etwas, abgezogene fallen nach 5 Minuten heraus.
@@ -17,10 +21,10 @@ struct Quelle {
   const char *name[N];
   void melde(int rang, float x, const char *n) {
     if (rang < 0 || rang >= N || std::isnan(x)) return;
-    v[rang] = x; ms[rang] = esphome::millis(); name[rang] = n;
+    v[rang] = x; ms[rang] = ms_jetzt(); name[rang] = n;
   }
   const char *hole(float &x) const {
-    const uint32_t jetzt = esphome::millis();
+    const uint32_t jetzt = ms_jetzt();
     for (int i = 0; i < N; i++)
       if (name[i] != nullptr && jetzt - ms[i] < 300000UL) { x = v[i]; return name[i]; }
     x = NAN;

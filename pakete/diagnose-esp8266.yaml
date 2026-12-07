@@ -1,0 +1,10 @@
+# Diagnose – Teil nur für den ESP8266 (wird von boards/hw/d1-mini-esp8266.yaml eingebunden, Rest: diagnose.yaml)
+# Der ESP8266 hat keinen Absturzbericht, kein Speicher-Minimum und keine Chip-Temperatur.
+
+script:
+  # von "Diagnose zurücksetzen" (diagnose.yaml) aufgerufen – hier nichts zu tun
+  - id: diag_plattform_leeren
+    then:
+      - logger.log:
+          level: DEBUG
+          format: "Diagnose zurückgesetzt"

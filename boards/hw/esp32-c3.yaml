@@ -9,6 +9,7 @@
 # Super Mini mit schwachem WLAN: output_power unten auf 8.5dB setzen hilft oft.
 
 packages:
+  diagnose_plattform: !include ../../pakete/diagnose-esp32.yaml   # Absturzbericht, Speicher-Minimum, Chip-Temperatur
   lesekopf_typ: !include ../../pakete/lesekopf-typ.yaml   # fertige Leseköpfe mit C3 (Hichi, bitShake …) im Dashboard wählen
 
 substitutions:

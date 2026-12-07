@@ -24,6 +24,10 @@
 
 namespace diag {
 
+// millis() ohne "esphome::" davor: beim ESP8266 ist millis() ein Makro, das selbst esphome::millis() einsetzt
+inline uint32_t ms_jetzt() { using namespace esphome; return millis(); }
+
+
 static const int N = 20;
 
 struct Ereignis {
@@ -62,7 +66,7 @@ inline uint32_t neu(Log &l, uint8_t typ, const char *txt) {
   if (l.kopf >= N) l.kopf = 0;
   Ereignis &e = l.e[l.kopf];
   e.t = jetzt();
-  uint32_t ms = esphome::millis();
+  uint32_t ms = ms_jetzt();
   if (ms == 0 || ms == zuletzt) ms = zuletzt + 1;
   zuletzt = ms;
   e.ms = ms;
@@ -117,7 +121,7 @@ inline void entfernen(Log &l, int i) {
 inline void serie_weg(Log &l, int g, const char *name, const char *txt) {
   Serie &s = serie(g);
   const int i = finde(l, s.ms);
-  if (s.n >= 1 && s.ende != 0 && esphome::millis() - s.ende < SERIE_FENSTER && i >= 0) {
+  if (s.n >= 1 && s.ende != 0 && ms_jetzt() - s.ende < SERIE_FENSTER && i >= 0) {
     if (s.n < 9999) s.n++;
     entfernen(l, i);
     char b[46];
@@ -133,7 +137,7 @@ inline void serie_weg(Log &l, int g, const char *name, const char *txt) {
 inline void serie_da(Log &l, int g, const char *name, uint32_t dauer_s, const char *txt) {
   Serie &s = serie(g);
   if (dauer_s > s.max_s) s.max_s = dauer_s;
-  s.ende = esphome::millis();
+  s.ende = ms_jetzt();
   if (s.ende == 0) s.ende = 1;
   const int i = finde(l, s.ms);
   if (s.n >= 2 && i >= 0) {
@@ -182,7 +186,7 @@ inline void zeit_nachtragen(Log &l) {
   for (int i = 0; i < l.anzahl && i < N; i++) {
     Ereignis &e = l.e[i];
     if (e.t == 0 && e.boot == l.boot) {
-      e.t = t - (esphome::millis() - e.ms) / 1000;
+      e.t = t - (ms_jetzt() - e.ms) / 1000;
       geaendert() = true;
     }
   }
