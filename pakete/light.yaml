@@ -13,8 +13,9 @@
 # Speicher: Der ESP8266 hat für alle gespeicherten Einstellungen nur 512 Byte. Ereignisliste und 7-Tage-Verlauf
 # (beide nur fürs Dashboard) werden deshalb nicht gespeichert.
 
-# Ohne API-Verschlüsselung: Mit Verschlüsselung (+47 KB) passt ein Update übers Netz nicht mehr in 1 MB. Viel Schutz
-# ginge nicht verloren – die Weboberfläche ist ohne Passwort ohnehin für jeden im Heimnetz bedienbar.
+# Ohne API-Verschlüsselung, bewusst: so lässt sich jederzeit neu mit Home Assistant koppeln, ohne Schlüssel (der sonst
+# nur per Werkseinstellungen wieder vom Gerät geht). Spart außerdem ~47 KB Flash. Viel Schutz ginge nicht verloren –
+# die Weboberfläche ist ohne Passwort ohnehin für jeden im Heimnetz bedienbar.
 api:
   encryption: !remove
 

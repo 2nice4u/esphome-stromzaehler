@@ -314,9 +314,11 @@ ESP8266.
 Rückverfolgung (BT) – bitte bei Fehlermeldungen mitschicken. „Werkseinstellungen“ und „Diagnose zurücksetzen“ sind in Home Assistant
 ausgeblendet (dort bei Bedarf aktivieren), auf der Weboberfläche aber da.
 
-Home Assistant verbindet sich bei der Light-Firmware **unverschlüsselt** – mit Verschlüsselung (rund 47 KB mehr)
-passt ein Update übers Netz nicht mehr in 1 MB. Viel Schutz geht dabei nicht verloren: Die Weboberfläche ist ohne
-Passwort ohnehin für jeden im Heimnetz bedienbar. Wer das nicht möchte, nimmt einen ESP32.
+Home Assistant verbindet sich bei der Light-Firmware bewusst **unverschlüsselt**: Mit Verschlüsselung setzt Home
+Assistant beim ersten Koppeln einen Schlüssel, und ohne ihn (neue HA-Installation ohne Backup, Gerät weitergegeben)
+kommt man nur über die Werkseinstellungen wieder dran. Unverschlüsselt lässt sich jederzeit neu koppeln – im
+Heimnetz so üblich wie bei Tasmota. Viel Schutz geht dabei nicht verloren: Die Weboberfläche ist ohne Passwort
+ohnehin für jeden im Heimnetz bedienbar. Wer Verschlüsselung möchte, nimmt einen ESP32.
 
 Speicher: Der ESP8266 hat für gespeicherte Einstellungen nur 512 Byte. Die Ereignisliste beginnt deshalb nach einem
 Neustart neu (der Neustart-Grund bleibt).
