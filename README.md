@@ -285,7 +285,8 @@ Auswertung zählt nur das, und die lange Modellliste ist dem ESP8266 zu groß.
 
 **Updates übers Netz** kommen komprimiert, damit sie auch in 1 MB passen: Der ESPHome Builder bzw. `esphome upload`
 komprimiert selbst; auf der Weboberfläche die Datei **`stromzaehler-esp8266.ota.bin.gz`** hochladen. Die CI prüft
-bei jedem Build, dass das Update noch hineinpasst. Oben auf der Weboberfläche steht ein Hinweiskasten mit einem Link
+bei jedem Build, dass das Update noch hineinpasst. Die normale `.ota.bin` geht im Moment auch (alte und neue Firmware
+passen gerade so nebeneinander), sicherer ist die `.bin.gz` – sie hat viel mehr Reserve. Oben auf der Weboberfläche steht ein Hinweiskasten mit einem Link
 direkt zur neuesten Datei, zu allen Versionen und zu dieser Anleitung – praktisch, wenn man ein fertig geflashtes
 Gerät bekommen hat.
 
