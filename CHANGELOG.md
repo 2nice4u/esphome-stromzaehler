@@ -33,6 +33,8 @@
   8 Einträge, Glättung höchstens 60 s, Knotenvorrat 192 (zusammen rund 2 kB). „Leistung gesamt“ geht bei allen
   Firmwares mit jedem Telegramm raus, auch wenn das Sendeintervall länger ist (z. B. für eine Nulleinspeisung).
   Hinweis: Das Update auf 2253216 (neuer Regler) hat beim ESP8266 einmalig die WLAN-Daten verschoben.
+- ESP8266: Zählerauswahl nach Protokoll (7 Einträge) statt 68 Modellen – das JSON der langen Liste brachte den
+  ESP8266 beim Verbinden der Webseite zum Absturz. Gespeicherte Auswahl einmal neu wählen.
 - SML-Auswertung ohne Speicheranforderungen pro Telegramm (fester Knoten-Vorrat statt Baum aus Einzelblöcken) –
   für alle Firmwares, Ergebnis unverändert. Neue Dateien
   `stromzaehler-esp8266.factory.bin` / `.ota.bin` / `.ota.bin.gz` in jedem Release.

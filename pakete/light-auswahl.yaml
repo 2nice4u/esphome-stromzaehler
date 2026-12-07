@@ -1,0 +1,12 @@
+# Light-Firmware (ESP8266): kurze Zählerauswahl nach Protokoll – nach light.yaml einbinden (dort wird die lange
+# Liste entfernt). Gespeichert wird die Nummer: nur hinten anfügen.
+select:
+  - id: !extend zaehler_auswahl
+    options:
+      - "Automatisch erkennen"
+      - "SML-Zähler · SML"
+      - "D0-Zähler, sendet selbst · D0"
+      - "D0-Zähler mit Anfrage · D0 Anfrage"
+      - "D0-Zähler mit Anfrage, 300 Baud · D0 Anfrage 300"
+      - "Logarex LK13BE · SML"
+      - "Logarex LK13BE · D0"

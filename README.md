@@ -276,7 +276,9 @@ Der ESP8266 hat nur einen vollwertigen seriellen Anschluss, und der gehört dem 
 ESP-01S mit einem USB-Adapter für ESP-01; Improv per USB gibt es hier nicht), Hotspot **stromzaehler-xxxxxx** öffnen und das
 eigene WLAN wählen. Danach auf der Weboberfläche oder in Home Assistant den Zähler wählen (oder „Automatisch
 erkennen“ lassen) und bei Bedarf MQTT eintragen (Broker, Port, Benutzer, Passwort, Topic → „MQTT übernehmen“, dann
-„MQTT aktiv“).
+„MQTT aktiv“). Die Zählerauswahl ist bei der Light-Firmware nach
+Protokoll statt nach Modell (SML, D0 sendet selbst, D0 mit Anfrage, D0 mit 300 Baud, Logarex LK13BE) – für die
+Auswertung zählt nur das, und die lange Modellliste ist dem ESP8266 zu groß.
 
 **Updates übers Netz** kommen komprimiert, damit sie auch in 1 MB passen: Der ESPHome Builder bzw. `esphome upload`
 komprimiert selbst; auf der Weboberfläche die Datei **`stromzaehler-esp8266.ota.bin.gz`** hochladen. Die CI prüft

@@ -14,7 +14,8 @@ packages:
   kern: !include ../pakete/kern.yaml
   zugang: !include ../pakete/firmware-zugang.yaml
   mqtt: !include ../pakete/mqtt.yaml
-  light: !include ../pakete/light.yaml        # muss das letzte Paket sein
+  light: !include ../pakete/light.yaml        # nach allen gemeinsamen Paketen
+  light_auswahl: !include ../pakete/light-auswahl.yaml   # kurze Zählerauswahl (ersetzt die lange)
 
 # WLAN ohne secrets: beim ersten Start (und wenn das WLAN nicht erreichbar ist) Hotspot "stromzaehler-xxxxxx",
 # Seite erscheint (sonst http://192.168.4.1/), eigenes WLAN wählen. Kein Improv per USB (UART gehört dem Lesekopf).

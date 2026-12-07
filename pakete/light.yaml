@@ -33,6 +33,17 @@ globals:
   - id: !extend h_ts
     restore_value: false
 
+# ---- Zählerauswahl: kurze Liste nach Protokoll ----
+# Die lange Modellliste (68 Einträge) baut der Webserver als ein großes JSON am Stück – das scheitert beim ESP8266
+# am Speicher (Absturz in select_all_json_generator, sobald sich die Webseite verbindet). Für die Auswertung zählt
+# ohnehin nur das Protokoll (zaehler/universal.h, waehlen()); die Texte müssen die Kennung "· SML", "· D0",
+# "· D0 Anfrage" bzw. "· D0 Anfrage 300" enthalten. Gespeichert wird die Nummer: nur hinten anfügen.
+# Ersetzen statt anhängen: hier die lange Liste entfernen, die kurze kommt aus light-auswahl.yaml (danach eingebunden)
+select:
+  - id: !extend zaehler_auswahl
+    options: !remove
+#   (kurze Liste: siehe light-auswahl.yaml)
+
 # ---- MQTT: sichtbar und kürzer ----
 switch:
   - id: !extend mqtt_aktiv
