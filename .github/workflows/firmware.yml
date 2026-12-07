@@ -70,6 +70,12 @@ jobs:
             if [ $((frei - g)) -lt 16384 ]; then echo "::warning::ESP8266: weniger als 16 KB Reserve für Updates übers Netz"; fi
           fi
           ls -l out
+          # ESP8266: firmware.elf zum Übersetzen der Adressen aus "Letzter Absturz" (nur Actions-Download, kein Release)
+          if [ "$BOARD" = esp8266 ]; then
+            mkdir -p elf
+            e=$(find "$AUSGABE" firmware -name firmware.elf 2>/dev/null | head -1)
+            if [ -n "$e" ]; then cp "$e" "elf/stromzaehler-$BOARD.elf"; ls -l elf; else echo "::warning::firmware.elf nicht gefunden"; fi
+          fi
 
       # Manifest für das Update aus dem Dashboard / Home Assistant (ESPHome update: http_request)
       - name: Manifest erzeugen
@@ -96,6 +102,15 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: out/*.bin
+
+      - name: ELF ablegen (ESP8266)
+        if: matrix.board == 'esp8266'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: elf-${{ matrix.board }}      # nicht stromzaehler-*: soll nicht ins Release
+          path: elf/*.elf
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Als Download im Actions-Lauf ablegen
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

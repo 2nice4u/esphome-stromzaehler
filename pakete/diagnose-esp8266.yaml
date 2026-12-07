@@ -1,10 +1,79 @@
-# Diagnose – Teil nur für den ESP8266 (wird von boards/hw/d1-mini-esp8266.yaml eingebunden, Rest: diagnose.yaml)
-# Der ESP8266 hat keinen Absturzbericht, kein Speicher-Minimum und keine Chip-Temperatur.
+# Diagnose – Teil nur für den ESP8266 (wird von boards/hw/esp8266.yaml eingebunden, Rest: diagnose.yaml)
+# Der ESP8266 hat kein Speicher-Minimum und keine Chip-Temperatur.
+#
+# Absturzbericht: Bei einer Exception oder einem Software-Watchdog merkt sich der ESP8266 Grund, Programmadresse
+# (PC) und einen kurzen Rückverfolgungspfad (BT) im RTC-Speicher; ESPHome gibt das nach dem Neustart einmal ins Log
+# aus (Tag "esp8266"). Hier wird es beim Start abgefangen und als "Letzter Absturz" angezeigt (Home Assistant,
+# Weboberfläche). Gespeichert wird nichts – der Bericht gilt bis zum nächsten Neustart. Die Adressen lassen sich mit
+# der firmware.elf aus dem Actions-Lauf (dev-latest) in Funktionsnamen übersetzen.
+
+esphome:
+  on_boot:
+    - priority: 600
+      then:
+        - lambda: |-
+            if (!esphome::esp8266::crash_handler_has_data()) return;
+            diag::absturz_text().clear();
+            diag::absturz_sammeln() = true;
+            esphome::esp8266::crash_handler_log();
+            diag::absturz_sammeln() = false;
+            std::string t = diag::absturz_text();
+            if (t.empty()) return;
+            // kompakt in einer Zeile (Home Assistant nimmt höchstens 255 Zeichen): "Soft WDT reset · PC 0x… · BT0 0x…"
+            std::string z;
+            size_t a = 0;
+            while (a < t.size()) {
+              size_t e = t.find('\n', a);
+              if (e == std::string::npos) e = t.size();
+              std::string zl = t.substr(a, e - a);
+              a = e + 1;
+              if (zl.rfind("Reason: ", 0) == 0) zl.erase(0, 8);
+              const size_t k = zl.find(": 0x");
+              if (k != std::string::npos) zl.erase(k, 1);          // "PC: 0x…" -> "PC 0x…"
+              if (zl.empty()) continue;
+              if (!z.empty()) z += " · ";
+              z += zl;
+            }
+            z = "${projekt_version} · " + z;
+            if (z.size() > 250) z.resize(250);
+            id(diag_absturz_kurz) = z;
+            // Ereignis: Grund und Programmadresse
+            const size_t pc = z.find("PC 0x");
+            char b[46];
+            snprintf(b, sizeof(b), "Absturz %s", pc != std::string::npos ? z.substr(pc, 13).c_str() : "(ohne Adresse)");
+            diag::neu(diag::L(id(diag_log)), 3, b);
+            ESP_LOGW("diagnose", "Letzter Absturz: %s", z.c_str());
+
+globals:
+  - id: diag_absturz_kurz       # nur im RAM: Bericht des letzten Absturzes (bis zum nächsten Neustart)
+    type: std::string
+    initial_value: '""'
+
+text_sensor:
+  - platform: template
+    id: diag_absturz_8266
+    name: "Letzter Absturz"
+    icon: mdi:bug-outline
+    entity_category: diagnostic
+    update_interval: 60s
+    lambda: |-
+      static bool gesendet = false;
+      if (gesendet) return {};
+      gesendet = true;
+      return id(diag_absturz_kurz).empty() ? std::string("keiner seit dem letzten Neustart") : id(diag_absturz_kurz);
+
+# Absturzbericht beim Start mitlesen (nur während diag::absturz_sammeln(), siehe on_boot)
+logger:
+  on_message:
+    - level: ERROR
+      then:
+        - lambda: |-
+            if (diag::absturz_sammeln() && tag != nullptr && strcmp(tag, "esp8266") == 0) diag::absturz_zeile(message);
 
 script:
-  # von "Diagnose zurücksetzen" (diagnose.yaml) aufgerufen – hier nichts zu tun
+  # von "Diagnose zurücksetzen" (diagnose.yaml) aufgerufen
   - id: diag_plattform_leeren
     then:
-      - logger.log:
-          level: DEBUG
-          format: "Diagnose zurückgesetzt"
+      - lambda: |-
+          id(diag_absturz_kurz) = "";
+          id(diag_absturz_8266).publish_state("keiner seit dem letzten Neustart");

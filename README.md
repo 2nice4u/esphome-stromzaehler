@@ -289,7 +289,7 @@ bei jedem Build, dass das Update noch hineinpasst.
 | Home Assistant (API), MQTT | ✓ (API unverschlüsselt, siehe unten) | ✓ (API verschlüsselt) |
 | Lesekopf-Test | ✓ (Knopf + Ergebnistext) | ✓ |
 | Geglättete Leistung | ✓ | ✓ |
-| Diagnose | Neustart-Grund, Neustarts, Netz-Abbrüche, Zähler-Lücke, Speicher, Loop-Zeit, letzte Ereignisse | zusätzlich Ereignisliste über Neustarts, Absturzbericht, Chip-Temperatur |
+| Diagnose | Neustart-Grund, Neustarts, Netz-Abbrüche, Zähler-Lücke, Speicher, Loop-Zeit, letzte Ereignisse, letzter Absturz (bis zum nächsten Neustart) | zusätzlich Ereignisliste über Neustarts, gespeicherter Absturzbericht, Chip-Temperatur |
 | Eigenes Dashboard, 7-Tage-Verlauf | – | ✓ |
 | Ortsnetz-Auslastung, PV-Erzeugung, Klima-Sensor | – | ✓ |
 | WLAN wechseln, Zugangsschutz | – (WLAN: Hotspot erscheint, wenn das alte nicht erreichbar ist) | ✓ |
@@ -297,7 +297,9 @@ bei jedem Build, dass das Update noch hineinpasst.
 
 Einträge, die die große Firmware nur im Dashboard zeigt, sind hier auch in Home Assistant zu sehen: MQTT-Einstellungen
 und „Lesekopf testen“ unter *Konfiguration*, „Lesekopf-Test Ergebnis“, „Letzte Ereignisse“, „Zähler-Rohdaten“ und
-„Lesekopf Pins“ unter *Diagnose*; „Lesekopf-Anschluss“ unter *Konfiguration*. „Werkseinstellungen“ und „Diagnose zurücksetzen“ sind in Home Assistant
+„Lesekopf Pins“ und „Letzter Absturz“ unter *Diagnose*; „Lesekopf-Anschluss“ unter *Konfiguration*.
+„Letzter Absturz“ zeigt nach einer Exception oder einem Watchdog-Neustart Grund, Programmadresse (PC) und
+Rückverfolgung (BT) – bitte bei Fehlermeldungen mitschicken. „Werkseinstellungen“ und „Diagnose zurücksetzen“ sind in Home Assistant
 ausgeblendet (dort bei Bedarf aktivieren), auf der Weboberfläche aber da.
 
 Home Assistant verbindet sich bei der Light-Firmware **unverschlüsselt** – mit Verschlüsselung (rund 47 KB mehr)
