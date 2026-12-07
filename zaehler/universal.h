@@ -174,9 +174,23 @@ inline int64_t sml_int(const SmlKnoten &k) {
 }
 
 // ---------------- Leser ----------------
+// Höchstgröße eines SML-Telegramms (wie empfangen). Beim ESP8266 kleiner: Die Puffer werden einmal beim Start in
+// dieser Größe angelegt und wachsen danach nie – beim Empfang wird kein Speicher angefordert (~16 kB Heap, ein
+// wachsender Puffer hatte dort den Heap zerstückelt bzw. einen Software-Watchdog in operator new ausgelöst).
+#ifdef USE_ESP8266
+static constexpr size_t SML_MAX = 1500;
+#else
+static constexpr size_t SML_MAX = 4000;
+#endif
+
 class Leser {
  public:
-  Leser() { werte_.leeren(); neu_wahl_(AUTO); }
+  Leser() {
+    puffer_.reserve(SML_MAX);
+    daten_.reserve(SML_MAX + 8);   // ohne Escape nie größer als empfangen; +8 für eingefügte 1b-Bytes
+    werte_.leeren();
+    neu_wahl_(AUTO);
+  }
 
   // Auswahl aus dem Dropdown, z. B. "Logarex LK13BE · SML", "Iskra MT174 · D0 Anfrage 300", "Automatisch erkennen"
   void waehlen(const std::string &option) {
@@ -330,8 +344,8 @@ class Leser {
       return false;
     }
     if (!im_telegramm_) return false;
+    if (puffer_.size() >= SML_MAX) { im_telegramm_ = false; fehler_(F_KEIN_ENDE); return false; }   // vor push_back: nie wachsen
     puffer_.push_back(c);
-    if (puffer_.size() > 4000) { im_telegramm_ = false; fehler_(F_KEIN_ENDE); return false; }
     if (ende_) {                                      // nach 1b1b1b1b 1a: Füllbyte-Zahl, CRC, CRC
       if (++ende_ < 4) return false;
       im_telegramm_ = false;

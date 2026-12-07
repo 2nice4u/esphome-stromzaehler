@@ -21,7 +21,9 @@
   ESPHome-Weboberfläche und Home Assistant. Gebaut für 1 MB Flash, Updates komprimiert (`.ota.bin.gz`).
   Auswahl „Lesekopf-Anschluss“: automatisch, D7/D8 (D1 mini) oder RX/TX (ESP-01S). Home Assistant verbindet sich
   unverschlüsselt (sonst passt das Update nicht in 1 MB). „Letzter Absturz“ zeigt nach einer Exception oder einem
-  Watchdog-Neustart Grund, Programmadresse und Rückverfolgung; die passende `firmware.elf` liegt im Actions-Lauf. Neue Dateien
+  Watchdog-Neustart Grund, Programmadresse und Rückverfolgung; die passende `firmware.elf` liegt im Actions-Lauf.
+  SML-Empfangspuffer beim ESP8266 fest reserviert (1500 Byte) statt wachsend – behebt einen Software-Watchdog beim
+  Telegrammempfang; neuer Sensor „Speicher Fragmentierung“. Neue Dateien
   `stromzaehler-esp8266.factory.bin` / `.ota.bin` / `.ota.bin.gz` in jedem Release.
 - **Eindeutiger Gerätename bei der fertigen Firmware:** Das Ende der MAC-Adresse wird angehängt, z. B.
   `stromzaehler-a1b2c3` (Hotspot, `…local`, Home Assistant). **Achtung beim Update:** Geräte heißen danach nicht mehr
