@@ -24,6 +24,8 @@ struct Messung {
   uint16_t loop_ms;
   int16_t chip_x10;       // °C × 10, -32768 = unbekannt
   uint32_t telegramme, fehler;
+  uint16_t glaett_s;      // Einstellung "Glättung" in s (0xFFFF = unbekannt)
+  uint8_t live_s;         // Einstellung "Sendeintervall Live-Werte" in s (0xFF = unbekannt)
   uint8_t phase;          // Schritt des Testplans (0 = kein Plan)
   uint8_t flags;          // 1 = Neustart erkannt, 2 = keine Antwort, 4 = Strom aus
 };
@@ -95,12 +97,17 @@ class Pruefling {
   }
 
   size_t log_anzahl() { std::lock_guard<std::mutex> l(m_); return log_n_; }
-  void log_leeren() { std::lock_guard<std::mutex> l(m_); log_n_ = 0; log_kopf_ = 0; neustarts_.clear(); }
+  void log_leeren() {
+    std::lock_guard<std::mutex> l(m_);
+    log_n_ = 0; log_kopf_ = 0; neustarts_.clear(); aenderungen_.clear();
+    par_ms_ = 0; par_erst_ = true;   // nächste Abfrage schreibt die Einstellungen wieder als Startzeile
+  }
   // letzter Absturzbericht des Prüflings (beim zuletzt erkannten Neustart gelesen)
   std::string absturz() { std::lock_guard<std::mutex> l(m_); return neustarts_.empty() ? std::string() : neustarts_.back().absturz; }
   // CSV in Stücken an fn(text) – Semikolon, deutsche Tabellenkalkulation
   template<typename F> void csv(F fn) {
-    fn("zeit_s;phase;laufzeit_s;antwort_ms;frei_kB;minimum_kB;block_kB;loop_ms;chip_C;telegramme;fehler;neustart;keine_antwort;strom_aus;grund;absturz\r\n");
+    fn("zeit_s;phase;laufzeit_s;antwort_ms;frei_kB;minimum_kB;block_kB;loop_ms;chip_C;telegramme;fehler;neustart;keine_antwort;strom_aus;"
+       "glaettung_s;live_s;einstellung;grund;absturz\r\n");
     size_t n, kopf;
     { std::lock_guard<std::mutex> l(m_); n = log_n_; kopf = log_kopf_; }
     char b[160];
@@ -113,6 +120,16 @@ class Pruefling {
                (unsigned) m.laufzeit, (unsigned) m.antwort_ms, (unsigned) m.frei_kb, (unsigned) m.min_kb, (unsigned) m.block_kb,
                (unsigned) m.loop_ms, chip, (unsigned) m.telegramme, (unsigned) m.fehler, (m.flags & 1) != 0, (m.flags & 2) != 0, (m.flags & 4) != 0);
       fn(b);
+      // Einstellungen: Werte in jeder Zeile (zuletzt bekannt), Änderungen nur in der Zeile, in der sie auffielen
+      char gl[8] = "", lv[8] = "";
+      if (m.glaett_s != 0xFFFF) snprintf(gl, sizeof(gl), "%u", (unsigned) m.glaett_s);
+      if (m.live_s != 0xFF) snprintf(lv, sizeof(lv), "%u", (unsigned) m.live_s);
+      std::string e;
+      {
+        std::lock_guard<std::mutex> l(m_);
+        for (auto &ae : aenderungen_) if (ae.zeit == m.zeit) { if (!e.empty()) e += ", "; e += csv_feld_(ae.text); }
+      }
+      fn(gl); fn(";"); fn(lv); fn(";"); fn(e.c_str()); fn(";");
       // Grund und Absturzbericht nur in der Zeile, in der der Neustart erkannt wurde
       std::string g, a;
       if (m.flags & 1) {
@@ -218,6 +235,8 @@ class Pruefling {
         if (wert_(z, "/sensor/Zähler Fehler", v)) fehler = (uint32_t) v;
         if (wert_(z, "/sensor/Bezug gesamt", v)) bezug = v;
         if (boot_warten) alter_ = wert_(z, "/sensor/Zählerdaten Alter", v) ? v : NAN;
+        // Einstellungen einmal pro Minute und direkt nach einem Neustart (schont kleine Prüflinge)
+        if (!par_ms_ || (m.flags & 1) || jetzt_ms() - par_ms_ >= 60000) einstellungen_lesen_(z, m.zeit);
         m.frei_kb = frei_kb; m.min_kb = min_kb; m.block_kb = block_kb; m.loop_ms = (uint16_t) std::min<uint32_t>(loop_ms, 65535);
         m.telegramme = telegramme; m.fehler = fehler;
         if (boot_warten) boot_pruefen_();
@@ -226,12 +245,50 @@ class Pruefling {
         m.flags |= 2;
         if (!strom_aus) ohne_antwort++;
       }
+      m.glaett_s = (uint16_t) par_glaett_.load();
+      m.live_s = (uint8_t) par_live_.load();
       {
         std::lock_guard<std::mutex> l(m_);
         if (log_max_) { log_[log_kopf_] = m; log_kopf_ = (log_kopf_ + 1) % log_max_; if (log_n_ < log_max_) log_n_++; }
       }
       const uint32_t dauer = jetzt_ms() - t_start;
       if (dauer < (uint32_t) takt * 1000) usleep((takt * 1000 - dauer) * 1000);
+    }
+  }
+
+  // Glättung, Live-Intervall, Zählerauswahl und Lesekopf-Anschluss lesen; Änderungen als Text merken.
+  // Fehlt ein Eintrag (z. B. Lesekopf-Anschluss am ESP32) oder antwortet der Prüfling nicht, bleibt der alte Wert.
+  void einstellungen_lesen_(const Ziel &z, uint32_t zeit) {
+    par_ms_ = std::max<uint32_t>(1, jetzt_ms());
+    double v;
+    int gl = par_glaett_, lv = par_live_;
+    if (wert_(z, "/number/Glättung", v) && v >= 0 && v < 65535) gl = (int) std::lround(v);
+    if (wert_(z, "/number/Sendeintervall Live-Werte", v) && v >= 0 && v < 255) lv = (int) std::lround(v);
+    Optionen o; o.timeout_ms = 5000;
+    std::string zs = zaehler_, an = anschluss_;
+    Antwort a = anfrage(z, "GET", url("/select/Zähler"), o);
+    if (a.code == 200) zs = json_text(a.body);
+    a = anfrage(z, "GET", url("/select/Lesekopf-Anschluss"), o);
+    if (a.code == 200) an = json_text(a.body);
+    auto zahl = [](int x, int leer) { return x == leer ? std::string("?") : std::to_string(x); };
+    std::string t;
+    auto dazu = [&](const std::string &s) { if (!t.empty()) t += ", "; t += s; };
+    std::lock_guard<std::mutex> l(m_);
+    if (par_erst_) {
+      t = "Start: Glättung " + zahl(gl, 0xFFFF) + " s, Live " + zahl(lv, 0xFF) + " s";
+      if (!zs.empty()) t += ", Zähler: " + zs;
+      if (!an.empty()) t += ", Anschluss: " + an;
+      par_erst_ = false;
+    } else {
+      if (gl != par_glaett_) dazu("Glättung " + zahl(par_glaett_, 0xFFFF) + "→" + zahl(gl, 0xFFFF) + " s");
+      if (lv != par_live_) dazu("Live " + zahl(par_live_, 0xFF) + "→" + zahl(lv, 0xFF) + " s");
+      if (zs != zaehler_) dazu("Zähler: " + zaehler_ + " → " + zs);
+      if (an != anschluss_) dazu("Anschluss: " + anschluss_ + " → " + an);
+    }
+    par_glaett_ = gl; par_live_ = lv; zaehler_ = zs; anschluss_ = an;
+    if (!t.empty()) {
+      if (aenderungen_.size() >= 500) aenderungen_.erase(aenderungen_.begin());
+      aenderungen_.push_back({zeit, t});
     }
   }
 
@@ -309,6 +366,12 @@ class Pruefling {
   std::string grund_, zyk_msg_;
   struct NeustartInfo { uint32_t zeit; std::string grund, absturz; };
   std::vector<NeustartInfo> neustarts_;   // erkannte Neustarts mit Grund und Absturzbericht (für die CSV)
+  struct Aenderung { uint32_t zeit; std::string text; };
+  std::vector<Aenderung> aenderungen_;    // geänderte Einstellungen des Prüflings (für die CSV)
+  std::atomic<int> par_glaett_{0xFFFF}, par_live_{0xFF};
+  std::string zaehler_, anschluss_;
+  std::atomic<uint32_t> par_ms_{0};
+  bool par_erst_ = true;
   // Feld für die CSV: Semikolon und Zeilenumbrüche ersetzen, damit die Tabelle nicht zerfällt
   static std::string csv_feld_(const std::string &t) {
     std::string o;

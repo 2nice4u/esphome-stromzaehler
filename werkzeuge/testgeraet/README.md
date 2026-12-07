@@ -11,7 +11,7 @@ Bedienung über ein eigenes Webinterface (offline vom ESP) oder Home Assistant.
 |---|---|
 | **Zähler-Simulator** | sendet über UART an den Lesekopf-Eingang des Prüflings: **SML** (9600 8N1, wie Logarex LK13BE), **D0 sendet selbst** (9600 7E1, wie eBZ DD3) oder **D0 Abfrage** (Modus C: beantwortet `/?!`, wechselt nach der Quittung auf 9600 Baud, Datenblock mit Prüfsumme). Fehlerarten: gut, crc, abgeschnitten, zufall, ohne_ende, escape, einheit, unbekannt, gross, **mix** und **pause** (= Lesekopf ab). Leistungsverlauf konstant, zufall, sinus oder sprünge – die Zählerstände laufen passend mit. |
 | **OpenDTU-Simulator** | eigener HTTP-Server auf Port 8080 (`/api/livedata/status`): ok, schlaeft, 500, 503, 401, kaputtes JSON, leer, fehlende Felder, riesig, langsam, tröpfeln, Abbruch, unplausibel, stumm – oder im Wechsel/zufällig. Läuft in einem eigenen Thread, langsame Antworten halten nichts auf. |
-| **Beobachter** | fragt den Prüfling über sein Webinterface ab (mit Web-Passwort, Digest): Laufzeit, Speicher frei/Minimum/größter Block, Loop-Zeit, Chip-Temperatur, Telegramme/Fehler, Zählerstand. Erkennt Neustarts samt Grund. Bis zu 20.000 Messungen im PSRAM, als CSV unter `http://<testgerät>:8080/protokoll.csv`. |
+| **Beobachter** | fragt den Prüfling über sein Webinterface ab (mit Web-Passwort, Digest): Laufzeit, Speicher frei/Minimum/größter Block, Loop-Zeit, Chip-Temperatur, Telegramme/Fehler, Zählerstand. Erkennt Neustarts samt Grund und Absturzbericht, merkt sich Einstellungen (Glättung, Live-Intervall, Zähler, Lesekopf-Anschluss). Bis zu 20.000 Messungen im PSRAM, als CSV unter `http://<testgerät>:8080/protokoll.csv`. |
 | **Belastung** | wie `esp-stresstest.sh`, nur vom Testgerät aus: bis 8 parallel, Art sanft/mix/fies, Profil konstant/steigend/Lastspitzen, Dauer. Zählt normale Anfragen, beantwortete, unbeantwortete, Serverfehler. Ändert nie eine Einstellung am Prüfling. |
 | **Testpläne** | Schnelltest (15 min), Zähler-Fehler, OpenDTU-Fehler, Belastung (20 min), Stromausfall (Zyklen), Dauertest (3 h, 6 h, 12 h). Ein Plan stellt alles selbst ein und bewertet am Ende: keine Neustarts, Speicher nach der Erholung wie in der Referenz, Hauptschleife nie über 3 s, Telegramme am Prüfling passend zu den gesendeten, bei Stromzyklen jedes Mal hochgekommen und Zählerstand nicht rückwärts. |
 | **Prüfling Strom** | MOSFET-/Optokoppler-Modul in der Versorgung des Prüflings: von Hand schalten oder automatisch N Zyklen „x s aus, y s an“. Nach einem Neustart des Testgeräts bekommt der Prüfling immer Strom. |
@@ -56,6 +56,13 @@ Anzahl „einheit“. Abgeschnittene Telegramme und Zufallsbytes verwirft der Pr
 Die CSV hat am Ende die Spalten **`grund`** und **`absturz`**: In der Zeile, in der ein Neustart erkannt wurde,
 stehen dort der „Neustart Grund“ des Prüflings und sein Absturzbericht (ESP8266-Light: „Letzter Absturz“, ESP32:
 „Diagnose Absturz“, volle Fassung). Zeilenumbrüche sind durch „ | “, Semikolons durch Kommas ersetzt.
+
+Davor stehen die Einstellungen des Prüflings: **`glaettung_s`** und **`live_s`** („Glättung“ und „Sendeintervall
+Live-Werte“) in jeder Zeile mit dem zuletzt bekannten Wert, **`einstellung`** nur dort, wo sich etwas geändert hat –
+z. B. `Live 5→1 s` oder `Zähler: Automatisch erkennen → Logarex LK13BE · SML`; die erste Zeile beginnt mit
+`Start: …`. Gelesen werden die Einstellungen einmal pro Minute und direkt nach jedem Neustart, eine Änderung taucht
+also spätestens nach einer Minute auf. Was der Prüfling nicht im Webinterface zeigt (beim ESP32 z. B. das
+Live-Intervall, „Lesekopf-Anschluss“ gibt es nur beim ESP8266), bleibt leer bzw. steht als „?“.
 
 ## Tests am PC
 
