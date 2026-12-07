@@ -36,7 +36,9 @@ interval:
           static bool erster = true;
           static uint32_t seit = 0, tlg_alt = 0, runden_alt = 0, zuletzt_ok = 0;
           // 0 = D7/D8 (UART0 auf GPIO13/GPIO15 umgelegt), 1 = RX/TX (GPIO3/GPIO1) – Umlegen: zaehler/universal.h
-          auto pins_text = [](int p) { return p == 0 ? "RX GPIO13 (D7) · TX GPIO15 (D8)" : "RX GPIO3 · TX GPIO1"; };
+          // Anzeige "Lesekopf Pins" mit der Beschriftung auf dem Board zuerst (beim D1 mini stehen keine GPIO-Nummern drauf)
+          auto pins_text = [](int p) { return p == 0 ? "Lesekopf TX → D7 (GPIO13) · RX → D8 (GPIO15)"
+                                                     : "Lesekopf TX → RX (GPIO3) · RX → TX (GPIO1)"; };
           static const bool klein = ESP.getFlashChipRealSize() <= 1048576;   // ESP-01/ESP-01S: nur RX/TX
           const uint32_t jetzt = millis();
           auto &L = zu::leser();

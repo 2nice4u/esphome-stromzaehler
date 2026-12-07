@@ -262,10 +262,12 @@ Dashboard. Eine Firmware für alle ESP8266 (gebaut für 1 MB Flash).
 | Lesekopf mit ESP-01S | RX (GPIO3) | TX (GPIO1) – fest verdrahtet |
 | D1 mini, schon an RX/TX angeschlossen (z. B. von Tasmota) | RX (GPIO3) | TX (GPIO1) |
 
-VCC → 3V3, GND → G. Automatisch: Die Firmware lauscht abwechselnd an beiden Pin-Paaren, bis Zählerdaten kommen,
+Auf dem D1 mini und dem NodeMCU stehen nur die Bezeichnungen **D7/D8** (bzw. **RX/TX**) aufgedruckt, keine
+GPIO-Nummern. VCC → 3V3, GND → G. Automatisch: Die Firmware lauscht abwechselnd an beiden Pin-Paaren, bis Zählerdaten kommen,
 und merkt sich das Paar (mit „Zähler: Automatisch erkennen“ dauert das im ungünstigsten Fall einige Minuten).
 Geräte mit 1 MB Flash (ESP-01S) nehmen nur RX/TX. Beim D1 mini ist D7/D8 zuverlässiger: RX/TX hängen dort auch am
-USB-Chip, gegen den nicht jeder Lesekopf ankommt. Welches Paar gerade gilt, zeigt „Lesekopf Pins“.
+USB-Chip, gegen den nicht jeder Lesekopf ankommt. Welches Paar gerade gilt, zeigt „Lesekopf Pins“ – mit der Beschriftung auf dem Board, z. B.
+„Lesekopf TX → D7 (GPIO13) · RX → D8 (GPIO15)“.
 
 Der ESP8266 hat nur einen vollwertigen seriellen Anschluss, und der gehört dem Lesekopf. Das Log gibt es deshalb nur
 übers WLAN (ESPHome-Logs bzw. Weboberfläche, nur Warnungen), nicht über USB.
