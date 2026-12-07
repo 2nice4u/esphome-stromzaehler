@@ -1,7 +1,8 @@
 # Light-Firmware für ESP8266 (Wemos D1 mini, NodeMCU, ESP-01S-Leseköpfe) – wird bei jedem Release gebaut.
 # Lesekopf am D1 mini an D7 (GPIO13, TX vom Kopf) / D8 (GPIO15), beim ESP-01S an RX/TX – ab Werk automatisch erkannt.
 # Ohne eigenes Dashboard, Ortsnetz, PV und Update von GitHub. Bedienung über die ESPHome-Weboberfläche
-# (http://<gerät>/) und Home Assistant: Zähler wählen oder automatisch erkennen, Lesekopf-Test, MQTT, Diagnose.
+# (http://<gerät>/) und Home Assistant: Zähler wählen oder automatisch erkennen, Lesekopf-Test, Diagnose.
+# Ohne MQTT (zu viel RAM für den ESP8266) – wer MQTT braucht, nimmt eine ESP32-Firmware.
 # Erster Start: Hotspot "stromzaehler-xxxxxx" öffnen und eigenes WLAN wählen.
 
 substitutions:
@@ -13,7 +14,6 @@ packages:
   zaehler: !include ../zaehler/universal.yaml
   kern: !include ../pakete/kern.yaml
   zugang: !include ../pakete/firmware-zugang.yaml
-  mqtt: !include ../pakete/mqtt.yaml
   light: !include ../pakete/light.yaml        # nach allen gemeinsamen Paketen
   light_auswahl: !include ../pakete/light-auswahl.yaml   # kurze Zählerauswahl (ersetzt die lange)
 

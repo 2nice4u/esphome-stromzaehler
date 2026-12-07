@@ -252,7 +252,9 @@ Firmware.
 Für die vielen D1 minis, die in Bastelkisten liegen, und für Leseköpfe mit aufgestecktem ESP-01S: dieselbe
 Zählerauswertung wie die große Firmware, aber ohne eigenes Dashboard. Bedient wird über die ESPHome-Weboberfläche
 (`http://stromzaehler-xxxxxx.local/`) und Home Assistant – einmal eingerichtet, schaut ohnehin kaum jemand mehr aufs
-Dashboard. Eine Firmware für alle ESP8266 (gebaut für 1 MB Flash).
+Dashboard. Eine Firmware für alle ESP8266 (gebaut für 1 MB Flash). **Ohne MQTT:** ESPHome legt für jeden Eintrag ein
+MQTT-Gegenstück fest im Speicher an (rund 4 kB, auch wenn MQTT aus ist) – zu viel für den ESP8266. Home Assistant
+läuft über die API; wer MQTT braucht, nimmt eine ESP32-Firmware.
 
 **Anschluss** (Auswahl „Lesekopf-Anschluss“, ab Werk **Automatisch erkennen**):
 
@@ -275,8 +277,7 @@ Der ESP8266 hat nur einen vollwertigen seriellen Anschluss, und der gehört dem 
 **Einrichten:** `stromzaehler-esp8266.factory.bin` per [web.esphome.io](https://web.esphome.io) flashen (beim
 ESP-01S mit einem USB-Adapter für ESP-01; Improv per USB gibt es hier nicht), Hotspot **stromzaehler-xxxxxx** öffnen und das
 eigene WLAN wählen. Danach auf der Weboberfläche oder in Home Assistant den Zähler wählen (oder „Automatisch
-erkennen“ lassen) und bei Bedarf MQTT eintragen (Broker, Port, Benutzer, Passwort, Topic → „MQTT übernehmen“, dann
-„MQTT aktiv“). Die Zählerauswahl ist bei der Light-Firmware nach
+erkennen“ lassen). Die Zählerauswahl ist bei der Light-Firmware nach
 Protokoll statt nach Modell (SML, D0 sendet selbst, D0 mit Anfrage, D0 mit 300 Baud, Logarex LK13BE) – für die
 Auswertung zählt nur das, und die lange Modellliste ist dem ESP8266 zu groß.
 
@@ -288,7 +289,8 @@ bei jedem Build, dass das Update noch hineinpasst.
 |---|---|---|
 | Zähler wählen / automatisch erkennen, SML und D0 (auch mit Anfrage) | ✓ | ✓ |
 | Ungültige Werte leer statt 0, Plausibilitätsprüfung, Tageswerte | ✓ | ✓ |
-| Home Assistant (API), MQTT | ✓ (API unverschlüsselt, siehe unten) | ✓ (API verschlüsselt) |
+| Home Assistant (API) | ✓ (unverschlüsselt, siehe unten) | ✓ (verschlüsselt) |
+| MQTT | – | ✓ |
 | Lesekopf-Test | ✓ (Knopf + Ergebnistext) | ✓ |
 | Geglättete Leistung | ✓ | ✓ |
 | Diagnose | Neustart-Grund, Speicher, Loop-Zeit, Telegramme/Fehler, letzter Absturz (bis zum nächsten Neustart) | zusätzlich Ereignisliste über Neustarts, gespeicherter Absturzbericht, Chip-Temperatur |
@@ -297,12 +299,12 @@ bei jedem Build, dass das Update noch hineinpasst.
 | WLAN wechseln, Zugangsschutz | – (WLAN: Hotspot erscheint, wenn das alte nicht erreichbar ist) | ✓ |
 | Update | komprimiert per Datei-Upload (`.ota.bin.gz`) oder ESPHome-OTA | zusätzlich auf Knopfdruck von GitHub |
 
-Einträge, die die große Firmware nur im Dashboard zeigt, sind hier auch in Home Assistant zu sehen: MQTT-Einstellungen,
+Einträge, die die große Firmware nur im Dashboard zeigt, sind hier auch in Home Assistant zu sehen:
 „Lesekopf testen“, „Lesekopf-Anschluss“ und „Sendeintervall Live-Werte“ unter *Konfiguration*, „Lesekopf-Test
 Ergebnis“ und „Letzter Absturz“ unter *Diagnose*. Weitere Diagnose-Werte (Rohdaten, Zähler-Status, Fehlerquote,
 Netz-Abbrüche, Ereignisliste u. a.) gibt es bei der Light-Firmware nicht nach außen – jeder Eintrag kostet den
 ESP8266 beim Verbinden von HA und Webseite Speicher. Das Sendeintervall (ab Werk 5 s, 1–60 s) legt fest, wie oft
-die Zählerwerte an Weboberfläche, Home Assistant und MQTT gehen („Leistung gesamt“ geht immer sofort raus) – ausgewertet wird trotzdem jedes Telegramm. Kürzer heißt mehr Last für den kleinen
+die Zählerwerte an Weboberfläche und Home Assistant gehen („Leistung gesamt“ geht immer sofort raus) – ausgewertet wird trotzdem jedes Telegramm. Kürzer heißt mehr Last für den kleinen
 ESP8266.
 „Letzter Absturz“ zeigt nach einer Exception oder einem Watchdog-Neustart Grund, Programmadresse (PC) und
 Rückverfolgung (BT) – bitte bei Fehlermeldungen mitschicken. „Werkseinstellungen“ und „Diagnose zurücksetzen“ sind in Home Assistant
@@ -313,8 +315,7 @@ passt ein Update übers Netz nicht mehr in 1 MB. Viel Schutz geht dabei nicht ve
 Passwort ohnehin für jeden im Heimnetz bedienbar. Wer das nicht möchte, nimmt einen ESP32.
 
 Speicher: Der ESP8266 hat für gespeicherte Einstellungen nur 512 Byte. Die Ereignisliste beginnt deshalb nach einem
-Neustart neu (der Neustart-Grund bleibt), und die MQTT-Felder sind kürzer (Broker und Passwort bis 40 Zeichen,
-Benutzer und Client-ID bis 24, Topic bis 32).
+Neustart neu (der Neustart-Grund bleibt).
 
 ## Selbst bauen mit dem ESPHome Builder (Home Assistant) – empfohlen
 

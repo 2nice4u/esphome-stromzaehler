@@ -1,8 +1,9 @@
 # Light-Firmware (ESP8266): Anpassungen gegenüber den gemeinsamen Paketen – als LETZTES Paket einbinden.
 #
 # Ohne eigenes Dashboard läuft die Bedienung über die ESPHome-Weboberfläche und Home Assistant. Dafür werden
-# Einträge sichtbar gemacht, die bei den ESP32-Firmwares nur das Dashboard zeigt (MQTT-Einstellungen,
-# Lesekopf-Test, Rohdaten, Zurücksetzen), und es gibt lesbare Texte statt JSON.
+# Einträge sichtbar gemacht, die bei den ESP32-Firmwares nur das Dashboard zeigt (Lesekopf-Test, Anschluss,
+# Sendeintervall), und es gibt lesbare Texte statt JSON. Ohne MQTT: ESPHome legt für jeden Eintrag ein
+# MQTT-Gegenstück fest im RAM an (rund 4 kB), auch wenn MQTT aus ist – für den ESP8266 zu viel.
 #
 # Gespeicherte Werte: ESPHome legt sie beim ESP8266 der Reihe nach in einem 512-Byte-Block ab. Kommt ein neuer
 # gespeicherter Wert hinzu oder ändert sich die Größe eines vorhandenen (z. B. max_length), verrutschen alle
@@ -10,7 +11,7 @@
 # setup_priority unter 250 (nach dem WLAN) anlegen und vorhandene nicht ändern.
 #
 # Speicher: Der ESP8266 hat für alle gespeicherten Einstellungen nur 512 Byte. Ereignisliste und 7-Tage-Verlauf
-# (beide nur fürs Dashboard) werden deshalb nicht gespeichert, die MQTT-Texte sind kürzer.
+# (beide nur fürs Dashboard) werden deshalb nicht gespeichert.
 
 # Ohne API-Verschlüsselung: Mit Verschlüsselung (+47 KB) passt ein Update übers Netz nicht mehr in 1 MB. Viel Schutz
 # ginge nicht verloren – die Weboberfläche ist ohne Passwort ohnehin für jeden im Heimnetz bedienbar.
@@ -44,42 +45,8 @@ select:
     options: !remove
 #   (kurze Liste: siehe light-auswahl.yaml)
 
-# ---- MQTT: sichtbar und kürzer ----
-switch:
-  - id: !extend mqtt_aktiv
-    internal: false
-    entity_category: config
-  - id: !extend mqtt_discovery
-    internal: false
-    entity_category: config
-
-text:
-  - id: !extend mqtt_broker
-    internal: false
-    entity_category: config
-    max_length: 40
-  - id: !extend mqtt_benutzer
-    internal: false
-    entity_category: config
-    max_length: 24
-  - id: !extend mqtt_passwort
-    internal: false
-    entity_category: config
-    max_length: 40
-  - id: !extend mqtt_client_id
-    internal: false
-    entity_category: config
-    max_length: 24
-  - id: !extend mqtt_topic
-    internal: false
-    entity_category: config
-    max_length: 32
-
 number:
-  - id: !extend mqtt_port
-    internal: false
-    entity_category: config
-  # Zählerwerte seltener senden: weniger Speicher und Last unter Belastung (Webseite, HA, MQTT)
+  # Zählerwerte seltener senden: weniger Speicher und Last unter Belastung (Webseite, HA)
   - id: !extend live_intervall
     internal: false
     entity_category: config
@@ -88,9 +55,6 @@ number:
     max_value: 60              # Ringpuffer beim ESP8266 nur 60 s (kern.yaml)
 
 button:
-  - id: !extend mqtt_uebernehmen
-    internal: false
-    entity_category: config
   - id: !extend lesekopf_testen
     internal: false
     entity_category: config
@@ -126,9 +90,6 @@ text_sensor:
     update_interval: 60s
   - id: !extend zaehler_modell_ts
     internal: true
-  - id: !extend mqtt_status
-    internal: false
-    entity_category: diagnostic
 
   # Lesekopf-Test lesbar: Lesekopf vom Zähler nehmen, Linse 1–2 cm vor einen Spiegel oder weißes Papier halten,
   # "Lesekopf testen" drücken. Der ESP sendet 32 Bytes über die Sende-LED und prüft, ob sie zurückkommen.

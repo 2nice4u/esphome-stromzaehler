@@ -17,7 +17,7 @@
 ### Neu
 
 - **Light-Firmware für ESP8266 (D1 mini, NodeMCU, Leseköpfe mit ESP-01S):** Zählerauswahl mit Automatik, SML und
-  D0, Home Assistant, MQTT, Lesekopf-Test und Diagnose – ohne eigenes Dashboard, Bedienung über die
+  D0, Home Assistant, Lesekopf-Test und Diagnose – ohne eigenes Dashboard, Bedienung über die
   ESPHome-Weboberfläche und Home Assistant. Gebaut für 1 MB Flash, Updates komprimiert (`.ota.bin.gz`).
   Auswahl „Lesekopf-Anschluss“: automatisch, D7/D8 (D1 mini) oder RX/TX (ESP-01S). Home Assistant verbindet sich
   unverschlüsselt (sonst passt das Update nicht in 1 MB). „Letzter Absturz“ zeigt nach einer Exception oder einem
@@ -38,6 +38,9 @@
 - ESP8266: 42 statt ~57 Einträge nach außen (Rohdaten, Zähler-Status, Zählermodell, Fehlerquote, Werte verworfen,
   Netz-Abbrüche, Zähler-Lücke, Neustarts, Fragmentierung, Letzte Ereignisse, Lesekopf Pins, Safe-Mode- und
   Zurücksetzen-Knopf intern) – der Zustandsabgleich mit HA brachte den ESP8266 sonst kurz nach dem Start zum Absturz.
+- ESP8266: **ohne MQTT** – ESPHome legt für jeden Eintrag ein MQTT-Gegenstück fest im RAM an (rund 4 kB, auch bei
+  ausgeschaltetem MQTT). Fest belegter Speicher 42,5 statt 48 kB, Firmware 50 kB kleiner. **Nach diesem Update das
+  WLAN einmal neu einrichten** (die gespeicherten MQTT-Einstellungen fallen weg, die Reihenfolge verschiebt sich).
 - SML-Auswertung ohne Speicheranforderungen pro Telegramm (fester Knoten-Vorrat statt Baum aus Einzelblöcken) –
   für alle Firmwares, Ergebnis unverändert. Neue Dateien
   `stromzaehler-esp8266.factory.bin` / `.ota.bin` / `.ota.bin.gz` in jedem Release.
