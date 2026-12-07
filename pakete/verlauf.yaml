@@ -1,0 +1,71 @@
+# 7-Tage-Verlauf (Bezug/Einspeisung je Tag) fürs Dashboard – kommt mit dashboard.yaml, nicht in der Light-Firmware.
+# Den Tagesabschluss löst kern.yaml aus (Script verlauf_tag, um Mitternacht oder bei verpassten Tagen).
+
+globals:
+  - id: h_imp               # Bezug der letzten 7 Tage, [0] = gestern
+    type: float[7]
+    restore_value: true
+    initial_value: "{NAN, NAN, NAN, NAN, NAN, NAN, NAN}"
+  - id: h_exp
+    type: float[7]
+    restore_value: true
+    initial_value: "{NAN, NAN, NAN, NAN, NAN, NAN, NAN}"
+  - id: h_ts                # Zeitstempel des jeweiligen Tages
+    type: uint32_t[7]
+    restore_value: true
+    initial_value: "{0, 0, 0, 0, 0, 0, 0}"
+
+script:
+  - id: !extend verlauf_tag
+    then:
+      - lambda: |-
+          const int k = tage < 1 ? 1 : (tage > 7 ? 7 : tage);
+          for (int i = 6; i >= k; i--) {
+            id(h_imp)[i] = id(h_imp)[i - k];
+            id(h_exp)[i] = id(h_exp)[i - k];
+            id(h_ts)[i]  = id(h_ts)[i - k];
+          }
+          const uint32_t jetzt = id(sntp_time).now().timestamp;
+          if (tage <= 1) {           // Mitternacht: gestern = Stand jetzt − Stand am Tagesbeginn
+            id(h_imp)[0] = (std::isnan(imp) || std::isnan(id(d0_imp))) ? NAN : imp - id(d0_imp);
+            id(h_exp)[0] = (std::isnan(exp) || std::isnan(id(d0_exp))) ? NAN : exp - id(d0_exp);
+            id(h_ts)[0]  = jetzt - 3600;   // = gestern
+          } else {                   // verpasste Tage ohne Wert
+            for (int i = 0; i < k; i++) {
+              id(h_imp)[i] = NAN;
+              id(h_exp)[i] = NAN;
+              id(h_ts)[i]  = jetzt - 86400u * (i + 1);
+            }
+          }
+      - component.update: verlauf
+
+text_sensor:
+  # 7-Tage-Verlauf als JSON fürs Dashboard (intern, nicht in Home Assistant)
+  - platform: template
+    id: verlauf
+    name: "Verlauf 7 Tage"
+    internal: true
+    update_interval: 60s
+    lambda: |-
+      std::string s = "{\"t\":[";
+      char b[24];
+      for (int i = 0; i < 7; i++) {
+        snprintf(b, sizeof(b), "%s%u", i ? "," : "", (unsigned) id(h_ts)[i]);
+        s += b;
+      }
+      s += "],\"i\":[";
+      for (int i = 0; i < 7; i++) {
+        float v = id(h_imp)[i];
+        if (std::isnan(v)) snprintf(b, sizeof(b), "%snull", i ? "," : "");
+        else snprintf(b, sizeof(b), "%s%.2f", i ? "," : "", v);
+        s += b;
+      }
+      s += "],\"e\":[";
+      for (int i = 0; i < 7; i++) {
+        float v = id(h_exp)[i];
+        if (std::isnan(v)) snprintf(b, sizeof(b), "%snull", i ? "," : "");
+        else snprintf(b, sizeof(b), "%s%.2f", i ? "," : "", v);
+        s += b;
+      }
+      s += "]}";
+      return s;

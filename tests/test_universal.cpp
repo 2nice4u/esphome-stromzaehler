@@ -155,8 +155,14 @@ int main() {
   { Leser L; L.waehlen("Logarex LK13BE · SML"); L.tick(t);
     CHECK(feed(L, datei("sml_einheit.bin"), t) == 1);
     CHECK(!L.werte().da[LEISTUNG] && L.werte().da[BEZUG] && L.verworfen == 1);
+    L.roh_abholen();   // ESP8266: Rohdaten-Text nur nach einer Abfrage
     CHECK(feed(L, datei("sml_unbekannt.bin"), t) == 0 && L.fehler_je[F_OHNE_WERTE] == 1);
-    CHECK(L.roh.find("1-0:96.50.1") != std::string::npos); }   // Rohdaten trotzdem sichtbar
+    CHECK(L.roh.find("1-0:96.50.1") != std::string::npos);   // Rohdaten trotzdem sichtbar
+#ifdef USE_ESP8266
+    const std::string alt = L.roh;
+    CHECK(feed(L, datei("sml_einheit.bin"), t) == 1 && L.roh == alt);   // ohne Abfrage kein neuer Text
+#endif
+  }
   // 17) millis()-Überlauf nach 49,7 Tagen: Abfragen, Baudwechsel und Zeitüberschreitungen laufen weiter
   { uint32_t tt = 0xFFFFFFFFu - 20000;           // 20 s vor dem Überlauf
     Leser L; L.waehlen("Iskra MT174 · D0 Anfrage 300"); L.tick(tt);

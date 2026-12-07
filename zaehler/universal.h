@@ -108,9 +108,11 @@ static constexpr size_t SML_KNOTEN_MAX = 1024;
 struct SmlKnoten {
   uint8_t typ = 0;
   uint8_t n = 0;           // Zahl der Kinder (Liste)
-  uint16_t len = 0;        // Länge des Werts in Byte
-  uint16_t off = 0;        // Wert: Position im Telegramm
-  uint16_t erstes = 0;     // Liste: Index des ersten Kinds im Vorrat
+  uint16_t len = 0;        // Länge des Werts in Byte (Liste: 0)
+  union {                  // ein Knoten ist entweder Wert oder Liste – nie beides (6 statt 8 Byte je Knoten)
+    uint16_t off = 0;      // Wert: Position im Telegramm
+    uint16_t erstes;       // Liste: Index des ersten Kinds im Vorrat
+  };
 };
 
 class SmlDatei {
@@ -266,7 +268,10 @@ class Leser {
   // Info
   std::string modell;      // Modellname aus der Auswahl (leer bei Automatisch)
   bool lk13_init = false;  // Logarex LK13BE: Init-Sequenz senden
-  std::string roh;         // letztes Telegramm lesbar (für Dashboard/Fehlersuche)
+  std::string roh;         // letztes Telegramm lesbar (für Dashboard/Fehlersuche) – lesen über roh_abholen()
+  // Beim ESP8266 wird der Text nicht bei jedem Telegramm gebaut (bis zu ~1 kB je Sekunde, zerstückelt den Heap),
+  // sondern nur für das nächste Telegramm nach einer Abfrage. Der angezeigte Text ist dort also eine Abfrage alt.
+  const std::string &roh_abholen() { roh_wunsch_ = true; return roh; }
   uint32_t auto_runden = 0;  // "Automatisch erkennen": wie oft alle Betriebsarten erfolglos durchprobiert wurden
   uint32_t telegramme = 0, fehler = 0, verworfen = 0, bytes_gesamt = 0;
   uint32_t fehler_je[F_ANZAHL] = {};
@@ -428,6 +433,7 @@ class Leser {
     w.leeren();
     double p_bez = NAN, p_lief = NAN;
     std::string r;
+    const bool rb = roh_bauen_();
     int anzahl = 0;
     for (size_t mi = 0; mi < f.anzahl; mi++) {
       const SmlKnoten &msg = f.nachricht(mi);
@@ -451,12 +457,12 @@ class Leser {
         if (val.typ == 5) v = (double) sml_int(f, val);
         else if (val.typ == 6) v = (double) sml_uint(f, val);
         else {
-          if (r.size() < ROH_MAX) { r += code; r += " = (Text)\n"; }
+          if (rb && r.size() < ROH_MAX) { r += code; r += " = (Text)\n"; }
           continue;
         }
         v *= std::pow(10.0, skal);
         if (einheit == 30) v /= 1000.0;   // Wh -> kWh
-        if (r.size() < ROH_MAX) {
+        if (rb && r.size() < ROH_MAX) {
           char z[80];
           snprintf(z, sizeof(z), "%s = %.4f %s\n", code, v, einheit_name_(einheit));
           r += z;
@@ -491,7 +497,7 @@ class Leser {
       }
     }
     if (!w.da[LEISTUNG] && !std::isnan(p_bez)) w.setzen(LEISTUNG, p_bez - (std::isnan(p_lief) ? 0.0 : p_lief));
-    roh = "SML-Telegramm (" + std::to_string(n + 16) + " Bytes):\n" + r;
+    if (rb) { roh = "SML-Telegramm (" + std::to_string(n + 16) + " Bytes):\n" + r; roh_wunsch_ = false; }
     if (anzahl == 0) { fehler_(F_OHNE_WERTE); return false; }   // nur unbekannte Codes: kein Erfolg
     werte_ = w;
     erfolg_(jetzt);
@@ -558,7 +564,9 @@ class Leser {
       neu_.leeren();
       tarif_[0] = tarif_[1] = tarif_[2] = tarif_[3] = NAN;
       p_bez_ = p_lief_ = p_saldo255_ = NAN;
-      roh_neu_ = z + "\n";
+      roh_d0_ = roh_bauen_();
+      roh_neu_.clear();
+      if (roh_d0_) roh_neu_ = z + "\n";
       im_telegramm_ = true;
       if (d0_zustand_ == D0_WARTE_KENNUNG) {
         // ACK: 0 <Baud> 0 = Datenauslesung. Baudzeichen der Kennung (5. Zeichen) nur im Schnell-Modus
@@ -574,7 +582,7 @@ class Leser {
       return false;
     }
     if (z[0] == '!') return d0_schluss_(jetzt);
-    if (roh_neu_.size() < ROH_MAX) roh_neu_ += z + "\n";
+    if (roh_d0_ && roh_neu_.size() < ROH_MAX) roh_neu_ += z + "\n";
     if (!im_telegramm_) { im_telegramm_ = true; neu_.leeren(); p_bez_ = p_lief_ = p_saldo255_ = NAN; tarif_[0] = tarif_[1] = tarif_[2] = tarif_[3] = NAN; }
     d0_zeile_(z);
     return false;
@@ -595,7 +603,7 @@ class Leser {
       if (uart.baud != 300) { baud_um_ = jetzt + 200; baud_ziel_ = 300; }
       naechste_abfrage_ = jetzt + abfrage_ms;
     }
-    roh = "D0-Telegramm verworfen (" + std::string(fehler_name(grund)) + "):\n" + roh_neu_;
+    if (roh_d0_) { roh = "D0-Telegramm verworfen (" + std::string(fehler_name(grund)) + "):\n" + roh_neu_; roh_wunsch_ = false; }
     fehler_(grund);
   }
 
@@ -618,7 +626,7 @@ class Leser {
     }
     bool irgendwas = false;
     for (int i = 0; i < FELDER; i++) irgendwas |= w.da[i];
-    roh = "D0-Telegramm:\n" + roh_neu_ + "!";
+    if (roh_d0_) { roh = "D0-Telegramm:\n" + roh_neu_ + "!"; roh_wunsch_ = false; }
     if (!irgendwas) { fehler_(F_OHNE_WERTE); return false; }
     werte_ = w;
     erfolg_(jetzt);
@@ -763,6 +771,14 @@ class Leser {
   bool im_telegramm_ = false;
   // D0
   std::string zeile_, kennung_, roh_neu_;
+#ifdef USE_ESP8266
+  static constexpr bool ROH_IMMER = false;
+#else
+  static constexpr bool ROH_IMMER = true;
+#endif
+  bool roh_wunsch_ = true;                // erstes Telegramm immer, danach nur nach roh_abholen()
+  bool roh_d0_ = true;                    // laufendes D0-Telegramm wird als Text mitgeschrieben
+  bool roh_bauen_() const { return ROH_IMMER || roh_wunsch_; }
   D0Zustand d0_zustand_ = D0_RUHE;
   uint32_t naechste_abfrage_ = 0, warte_seit_ = 0, baud_um_ = 0, baud_ziel_ = 300;
   double tarif_[4] = {NAN, NAN, NAN, NAN};

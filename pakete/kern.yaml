@@ -40,7 +40,7 @@ time:
     id: sntp_time
     timezone: Europe/Berlin
     on_time:
-      # Mitternacht: gestrigen Tag in den 7-Tage-Verlauf schieben
+      # Mitternacht: Tagesabschluss (gestern in den 7-Tage-Verlauf, falls vorhanden), "heute" neu zählen
       - seconds: 0
         minutes: 0
         hours: 0
@@ -48,18 +48,10 @@ time:
           - lambda: |-
               float imp = id(bezug_gesamt).has_state() ? id(bezug_gesamt).state : NAN;
               float exp = id(einsp_gesamt).has_state() ? id(einsp_gesamt).state : NAN;
-              for (int i = 6; i > 0; i--) {
-                id(h_imp)[i] = id(h_imp)[i - 1];
-                id(h_exp)[i] = id(h_exp)[i - 1];
-                id(h_ts)[i]  = id(h_ts)[i - 1];
-              }
-              id(h_imp)[0] = (std::isnan(imp) || std::isnan(id(d0_imp))) ? NAN : imp - id(d0_imp);
-              id(h_exp)[0] = (std::isnan(exp) || std::isnan(id(d0_exp))) ? NAN : exp - id(d0_exp);
-              id(h_ts)[0]  = id(sntp_time).now().timestamp - 3600;   // = gestern
+              id(verlauf_tag).execute(imp, exp, 1);   // läuft sofort, noch mit dem alten Tagesstart
               id(d0_imp) = imp;
               id(d0_exp) = exp;
               id(d0_tag) = zs_tag(id(sntp_time).now());
-          - component.update: verlauf
           - component.update: bezug_heute
           - component.update: einsp_heute
 
@@ -77,18 +69,6 @@ globals:
     type: float
     restore_value: true
     initial_value: "NAN"
-  - id: h_imp               # Bezug der letzten 7 Tage, [0] = gestern
-    type: float[7]
-    restore_value: true
-    initial_value: "{NAN, NAN, NAN, NAN, NAN, NAN, NAN}"
-  - id: h_exp
-    type: float[7]
-    restore_value: true
-    initial_value: "{NAN, NAN, NAN, NAN, NAN, NAN, NAN}"
-  - id: h_ts                # Zeitstempel des jeweiligen Tages
-    type: uint32_t[7]
-    restore_value: true
-    initial_value: "{0, 0, 0, 0, 0, 0, 0}"
   - id: d0_tag              # Tag (fortlaufende Nummer), zu dem d0_imp/d0_exp gehören
     type: uint32_t
     restore_value: true
@@ -219,35 +199,16 @@ text_sensor:
     update_interval: 3600s
     lambda: return {"${zaehler_modell}"};
 
-  # 7-Tage-Verlauf als JSON fürs Dashboard (intern, nicht in Home Assistant)
-  - platform: template
-    id: verlauf
-    name: "Verlauf 7 Tage"
-    internal: true
-    update_interval: 60s
-    lambda: |-
-      std::string s = "{\"t\":[";
-      char b[24];
-      for (int i = 0; i < 7; i++) {
-        snprintf(b, sizeof(b), "%s%u", i ? "," : "", (unsigned) id(h_ts)[i]);
-        s += b;
-      }
-      s += "],\"i\":[";
-      for (int i = 0; i < 7; i++) {
-        float v = id(h_imp)[i];
-        if (std::isnan(v)) snprintf(b, sizeof(b), "%snull", i ? "," : "");
-        else snprintf(b, sizeof(b), "%s%.2f", i ? "," : "", v);
-        s += b;
-      }
-      s += "],\"e\":[";
-      for (int i = 0; i < 7; i++) {
-        float v = id(h_exp)[i];
-        if (std::isnan(v)) snprintf(b, sizeof(b), "%snull", i ? "," : "");
-        else snprintf(b, sizeof(b), "%s%.2f", i ? "," : "", v);
-        s += b;
-      }
-      s += "]}";
-      return s;
+# Tagesabschluss für den 7-Tage-Verlauf. Hier ohne Wirkung – verlauf.yaml (kommt mit dem Dashboard) hängt das
+# eigentliche Verschieben an. So hat die Light-Firmware ohne Dashboard keinen Verlauf im Speicher.
+script:
+  - id: verlauf_tag
+    parameters:
+      imp: float               # Zählerstand Bezug jetzt (NAN bei verpassten Tagen)
+      exp: float
+      tage: int                # 1 = normaler Tagesabschluss, mehr = verpasste Tage (ohne Wert)
+    then:
+      - lambda: ""
 
 button:
   - platform: restart
@@ -271,21 +232,10 @@ interval:
           if (heute <= id(d0_tag)) return;
           uint32_t fehlt = heute - id(d0_tag);
           ESP_LOGI("verlauf", "Tageswechsel verpasst (%u Tag(e)) – Verlauf ohne Wert, heute neu ab jetzt", (unsigned) fehlt);
-          int k = fehlt > 7 ? 7 : (int) fehlt;
-          for (int i = 6; i >= k; i--) {
-            id(h_imp)[i] = id(h_imp)[i - k];
-            id(h_exp)[i] = id(h_exp)[i - k];
-            id(h_ts)[i]  = id(h_ts)[i - k];
-          }
-          for (int i = 0; i < k; i++) {
-            id(h_imp)[i] = NAN;
-            id(h_exp)[i] = NAN;
-            id(h_ts)[i]  = jetzt.timestamp - 86400u * (i + 1);
-          }
+          id(verlauf_tag).execute(NAN, NAN, fehlt > 7 ? 7 : (int) fehlt);
           id(d0_imp) = id(bezug_gesamt).has_state() ? id(bezug_gesamt).state : NAN;
           id(d0_exp) = id(einsp_gesamt).has_state() ? id(einsp_gesamt).state : NAN;
           id(d0_tag) = heute;
-      - component.update: verlauf
 
 number:
   - platform: template

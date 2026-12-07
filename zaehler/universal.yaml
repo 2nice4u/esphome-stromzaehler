@@ -254,7 +254,7 @@ text_sensor:
     internal: true
     update_interval: 15s
     lambda: |-
-      const std::string &r = zu::leser().roh;
+      const std::string &r = zu::leser().roh_abholen();
       return r.empty() ? std::string("(noch kein Telegramm)") : r;
 
   # Ergebnis des Lesekopf-Tests (nur fürs Dashboard)

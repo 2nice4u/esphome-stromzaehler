@@ -27,12 +27,6 @@ globals:
   - id: !extend diag_log
     restore_value: false
     type: uint32_t[114]        # 8 Ereignisse statt 20 (diagnose.h, N beim ESP8266)
-  - id: !extend h_imp
-    restore_value: false
-  - id: !extend h_exp
-    restore_value: false
-  - id: !extend h_ts
-    restore_value: false
 
 # ---- Zählerauswahl: kurze Liste nach Protokoll ----
 # Die lange Modellliste (68 Einträge) baut der Webserver als ein großes JSON am Stück – das scheitert beim ESP8266
@@ -122,26 +116,3 @@ text_sensor:
         snprintf(b, sizeof(b), "bereit – Lesekopf vor einen Spiegel halten und „Lesekopf testen“ drücken");
       return {std::string(b)};
 
-  # Die letzten Ereignisse als Text (neueste zuerst), z. B. "12:04 Netzwerk verbunden"
-  - platform: template
-    id: diag_text
-    name: "Letzte Ereignisse"
-    internal: true             # nur noch für das Log (siehe oben: weniger Einträge)
-    icon: mdi:format-list-bulleted
-    entity_category: diagnostic
-    update_interval: 5s
-    lambda: |-
-      const diag::Log &l = diag::L(id(diag_log));
-      std::string s;
-      for (int i = 0; i < l.anzahl && i < 4; i++) {
-        const diag::Ereignis &e = l.e[(l.kopf - 1 - i + 2 * diag::N) % diag::N];
-        char z[8] = "--:--";
-        if (e.t) { time_t t = e.t; struct tm tm; localtime_r(&t, &tm); strftime(z, sizeof(z), "%H:%M", &tm); }
-        if (!s.empty()) s += " · ";
-        s += z; s += " "; s += e.txt;
-        if (s.size() > 240) { s.resize(240); break; }
-      }
-      static std::string alt;
-      if (s == alt) return {};
-      alt = s;
-      return s.empty() ? std::string("noch keine Ereignisse") : s;

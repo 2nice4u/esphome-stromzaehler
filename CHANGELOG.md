@@ -43,6 +43,10 @@
   WLAN einmal neu einrichten** (die gespeicherten MQTT-Einstellungen fallen weg, die Reihenfolge verschiebt sich).
 - ESP8266: Netzwerk mit kleinen Paketen (536 statt 1460 Byte) und höchstens 4 wartende Live-Meldungen je offener
   Webseite – eine offene Weboberfläche kostete 8–10 kB und brachte den ESP8266 zum Absturz.
+- ESP8266: Rohdaten-Text nur noch nach einer Abfrage statt bei jedem Telegramm (weniger Speicherspitzen),
+  SML-Knoten kompakter, „Letzte Ereignisse“ und 7-Tage-Verlauf entfallen in der Light-Firmware (gab es dort nur
+  intern). Fest belegter Speicher 40,9 statt 42,5 kB. Der 7-Tage-Verlauf steckt jetzt in `pakete/verlauf.yaml` und
+  kommt mit dem Dashboard.
 - SML-Auswertung ohne Speicheranforderungen pro Telegramm (fester Knoten-Vorrat statt Baum aus Einzelblöcken) –
   für alle Firmwares, Ergebnis unverändert. Neue Dateien
   `stromzaehler-esp8266.factory.bin` / `.ota.bin` / `.ota.bin.gz` in jedem Release.
