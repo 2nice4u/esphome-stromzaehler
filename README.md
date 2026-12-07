@@ -186,7 +186,7 @@ RX0/TX0 verwenden, IO0 beim Einschalten auf GND (Lesekopf vorher abziehen).
 
 **Netzwerk einrichten:**
 - **WLAN-Boards:** Nach dem Start öffnet der ESP den Hotspot **stromzaehler-xxxxxx** (die sechs Zeichen sind das
-  Ende der MAC-Adresse, siehe unten). Mit dem Handy verbinden, die
+  Ende der MAC-Adresse, siehe unten), **Passwort `stromzaehler`**. Mit dem Handy verbinden, die
   Einrichtungsseite erscheint (sonst `http://192.168.4.1/`), eigenes WLAN wählen, Passwort eingeben. Alternativ
   direkt nach dem Flashen auf web.esphome.io über „Connect“ → WLAN einrichten (Improv). Ist das WLAN später nicht
   erreichbar, erscheint der Hotspot wieder.
@@ -277,7 +277,7 @@ Der ESP8266 hat nur einen vollwertigen seriellen Anschluss, und der gehört dem 
 übers WLAN (ESPHome-Logs bzw. Weboberfläche, nur Warnungen), nicht über USB.
 
 **Einrichten:** `stromzaehler-esp8266.factory.bin` per [web.esphome.io](https://web.esphome.io) flashen (beim
-ESP-01S mit einem USB-Adapter für ESP-01; Improv per USB gibt es hier nicht), Hotspot **stromzaehler-xxxxxx** öffnen und das
+ESP-01S mit einem USB-Adapter für ESP-01; Improv per USB gibt es hier nicht), Hotspot **stromzaehler-xxxxxx** öffnen (Passwort `stromzaehler`) und das
 eigene WLAN wählen. Danach auf der Weboberfläche oder in Home Assistant den Zähler wählen (oder „Automatisch
 erkennen“ lassen). Die Zählerauswahl ist bei der Light-Firmware nach
 Protokoll statt nach Modell (SML, D0 sendet selbst, D0 mit Anfrage, D0 mit 300 Baud, Logarex LK13BE) – für die
@@ -581,7 +581,7 @@ Netz aus der Liste wählen (oder „Anderes Netz“ für versteckte), Passwort, 
 - Klappt es nicht (falsches Passwort, zu schwach), verbindet er sich **automatisch wieder mit dem bisherigen Netz**.
 - Im neuen Netz bekommt er meist eine andere IP – dann das Dashboard über `<Gerätename>.local` öffnen.
 - Die Netzliste stammt von der Suche beim letzten Start.
-- Findet der ESP gar kein bekanntes Netz, öffnet er wie bisher den Hotspot zum Einrichten.
+- Findet der ESP gar kein bekanntes Netz, öffnet er wie bisher den Hotspot zum Einrichten (Passwort `stromzaehler`).
 
 ## Zugangsschutz
 
@@ -592,6 +592,9 @@ Enthalten in der fertigen Firmware; für eigene Builds `pakete/zugang.yaml` in d
   in Ordnung, ins Internet freigeben sollte man ihn nicht.
 - Geschützt sind Dashboard, ESPHome-Ansicht, REST-Aufrufe und Firmware-Upload im Browser. **Home Assistant und MQTT
   sind nicht betroffen.**
+- **Hotspot:** Die fertigen Firmwares öffnen ihn mit dem festen Passwort `stromzaehler`. Das hält Handys und
+  Vorbeigehende fern, ist aber kein echter Schutz – es steht ja hier. Eigene Builds nehmen `ap_password` aus den
+  secrets.
 - **Passwort vergessen?** In Home Assistant beim Gerät den Knopf **„Web-Zugang zurücksetzen“** drücken – danach ist
   der Schutz aus. Ohne Home Assistant: per USB neu flashen und die Werkseinstellungen wiederherstellen.
 
@@ -628,7 +631,7 @@ Die Köpfe kommen meist mit Tasmota. So kommt die Stromzähler-Firmware drauf:
 3. **Flashen:** in Chrome oder Edge [web.esphome.io](https://web.esphome.io) öffnen → *Connect* → Gerät wählen →
    *Install* → die `factory.bin` auswählen. Der C3 hat USB direkt im Chip und wird meist ohne Knopfdruck in den
    Flashmodus geschaltet.
-4. **Einrichten:** nach dem Neustart öffnet der ESP den Hotspot zum WLAN einrichten, danach das Dashboard aufrufen,
+4. **Einrichten:** nach dem Neustart öffnet der ESP den Hotspot zum WLAN einrichten (Passwort `stromzaehler`), danach das Dashboard aufrufen,
    unter **Einstellungen → Zähler** Zähler und **Lesekopf-Typ** wählen (Neustart) und mit dem **Lesekopf-Test**
    prüfen.
 

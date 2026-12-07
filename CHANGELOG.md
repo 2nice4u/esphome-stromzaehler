@@ -49,6 +49,8 @@
   kommt mit dem Dashboard.
 - ESP8266: Hinweiskasten oben auf der Weboberfläche mit Link zur neuesten Firmware-Datei, zu allen Versionen und
   zur Anleitung – auch ein fertig geflashtes Gerät findet so sein Update.
+- Fertige Firmwares (ESP32 und ESP8266): Hotspot mit festem Passwort **`stromzaehler`** statt offen (steht in der
+  README). Hält Handys und Vorbeigehende fern; kein echter Schutz.
 - SML-Auswertung ohne Speicheranforderungen pro Telegramm (fester Knoten-Vorrat statt Baum aus Einzelblöcken) –
   für alle Firmwares, Ergebnis unverändert. Neue Dateien
   `stromzaehler-esp8266.factory.bin` / `.ota.bin` / `.ota.bin.gz` in jedem Release.

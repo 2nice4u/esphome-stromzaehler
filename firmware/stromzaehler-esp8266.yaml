@@ -21,7 +21,10 @@ packages:
 # Seite erscheint (sonst http://192.168.4.1/), eigenes WLAN wählen. Kein Improv per USB (UART gehört dem Lesekopf).
 wifi:
   power_save_mode: none        # sonst reagiert die Weboberfläche ~1 s träge
-  ap: {}
+  ap:
+    # Hotspot mit festem Passwort (steht in der README): Handys verbinden sich nicht von selbst, Vorbeigehende kommen
+    # nicht ohne Weiteres an Einrichtung und Firmware-Upload. Kein echter Schutz gegen jemanden, der die Doku liest.
+    password: "stromzaehler"
 
 captive_portal:
 
