@@ -10,7 +10,7 @@
 # Das Passwort zeigt die Weboberfläche nie an (nur ********).
 
 substitutions:
-  mqtt_topic_vorgabe: ${name}  # Vorgabe für das Feld "Topic" im Dashboard
+  mqtt_topic_vorgabe: ""       # Vorgabe für das Feld "Topic" – leer = Gerätename (fertige Firmware: stromzaehler-a1b2c3)
 
 mqtt:
   id: mqtt_client
@@ -64,7 +64,7 @@ script:
           const std::string broker = id(mqtt_broker).state;
           std::string t = id(mqtt_topic).state;
           while (!t.empty() && (t.back() == '/' || t.back() == ' ')) t.pop_back();
-          if (t.empty()) t = "${name}";
+          if (t.empty()) t = App.get_name();   // leer = Gerätename (fertige Firmware: mit MAC-Ende)
           const std::string &pw = id(mqtt_passwort).state;
           const std::string &cid = id(mqtt_client_id).state;
           char port_s[8];

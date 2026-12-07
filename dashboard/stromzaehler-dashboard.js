@@ -371,7 +371,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
     <div class="row"><span class="lb">Port</span><input class="in" type="number" min="1" max="65535" data-mq="mqtt_port" style="max-width:110px" aria-label="Port"></div>
     <div class="row"><span class="lb">Benutzer</span><input class="in" type="text" data-mq="mqtt_benutzer" placeholder="optional" aria-label="Benutzer" autocomplete="off"></div>
     <div class="row"><span class="lb">Passwort</span><input class="in" type="password" data-mq="mqtt_passwort" placeholder="unverändert" aria-label="Passwort" autocomplete="new-password"></div>
-    <div class="row"><span class="lb">Topic</span><input class="in" type="text" data-mq="mqtt_topic" aria-label="Topic" autocomplete="off"></div>
+    <div class="row"><span class="lb">Topic</span><input class="in" type="text" data-mq="mqtt_topic" aria-label="Topic" autocomplete="off" placeholder="leer = Gerätename"></div>
     <div class="row"><span class="lb">Client-ID</span><input class="in" type="text" data-mq="mqtt_client_id" placeholder="Standard" aria-label="Client-ID" autocomplete="off"></div>
     <div class="row"><span class="lb">Home-Assistant-Discovery</span><button class="sw" role="switch" aria-checked="false" aria-label="Home-Assistant-Discovery" data-mq="mqtt_home_assistant_discovery"></button></div>
     <div class="hint" style="padding-left:0">Discovery nur einschalten, wenn Home Assistant das Gerät <b>nicht</b> schon über ESPHome hat – sonst erscheint jeder Sensor doppelt.</div>
@@ -456,7 +456,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
     </div>
     <details id="fw_bt" hidden><summary>Bitte testen</summary><div class="sm" id="fw_bt_t" style="margin-top:6px"></div></details>
     <div id="fw_reset" hidden style="margin-top:14px;padding-top:10px;border-top:1px solid var(--bd)">
-     <div class="sm mut" style="margin-bottom:6px">Werkseinstellungen löschen <b>alles</b>: WLAN, API-Schlüssel von Home Assistant, Zähler, Ortsnetz, MQTT und Verlauf. Danach startet der ESP mit dem Hotspot „stromzaehler“ neu.</div>
+     <div class="sm mut" style="margin-bottom:6px">Werkseinstellungen löschen <b>alles</b>: WLAN, API-Schlüssel von Home Assistant, Zähler, Ortsnetz, MQTT und Verlauf. Danach startet der ESP mit dem Hotspot „stromzaehler-…“ neu (Ende wie im Gerätenamen).</div>
      <button class="btn btn2" id="b_reset">Werkseinstellungen …</button>
      <span id="reset_frage" hidden><button class="btn btnrot" id="b_reset_ja">Ja, alles löschen</button> <button class="btn btn2" id="b_reset_nein">Abbrechen</button></span>
     </div>

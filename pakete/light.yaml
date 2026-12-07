@@ -7,6 +7,11 @@
 # Speicher: Der ESP8266 hat für alle gespeicherten Einstellungen nur 512 Byte. Ereignisliste und 7-Tage-Verlauf
 # (beide nur fürs Dashboard) werden deshalb nicht gespeichert, die MQTT-Texte sind kürzer.
 
+# Ohne API-Verschlüsselung: Mit Verschlüsselung (+47 KB) passt ein Update übers Netz nicht mehr in 1 MB. Viel Schutz
+# ginge nicht verloren – die Weboberfläche ist ohne Passwort ohnehin für jeden im Heimnetz bedienbar.
+api:
+  encryption: !remove
+
 globals:
   - id: !extend diag_log
     restore_value: false

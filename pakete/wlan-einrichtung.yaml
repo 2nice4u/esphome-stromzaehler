@@ -1,5 +1,5 @@
 # WLAN der fertigen Firmware – ohne secrets.
-# Erster Start: Hotspot "stromzaehler" öffnen, Seite erscheint (sonst http://192.168.4.1/),
+# Erster Start: Hotspot "stromzaehler-xxxxxx" öffnen (Ende der MAC-Adresse), Seite erscheint (sonst http://192.168.4.1/),
 # eigenes WLAN wählen. Alternativ per USB im Browser (Improv). Die Daten bleiben im ESP gespeichert.
 # Ist das WLAN später nicht erreichbar, erscheint der Hotspot wieder.
 

@@ -5,6 +5,11 @@
 # den Schlüssel). Entfernen lässt er sich nur mit "Werkseinstellungen" (Dashboard → Einstellungen → Firmware).
 # Dashboard und Datei-Upload in der Weboberfläche haben kein Passwort (siehe README).
 
+# Eindeutiger Name: das Ende der MAC-Adresse wird angehängt, z. B. stromzaehler-a1b2c3 (Hostname, .local, Hotspot,
+# Home Assistant) – so kommen sich zwei Geräte mit derselben fertigen Firmware im selben Netz nicht in die Quere.
+esphome:
+  name_add_mac_suffix: true
+
 api:
   reboot_timeout: 0s     # kein Neustart, wenn kein Home Assistant verbunden ist
   encryption: {}         # Schlüssel setzt Home Assistant beim ersten Verbinden

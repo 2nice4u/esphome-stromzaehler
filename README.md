@@ -185,14 +185,23 @@ Eine `secrets.yaml` braucht es dafür nicht.
 RX0/TX0 verwenden, IO0 beim Einschalten auf GND (Lesekopf vorher abziehen).
 
 **Netzwerk einrichten:**
-- **WLAN-Boards:** Nach dem Start öffnet der ESP den Hotspot **stromzaehler**. Mit dem Handy verbinden, die
+- **WLAN-Boards:** Nach dem Start öffnet der ESP den Hotspot **stromzaehler-xxxxxx** (die sechs Zeichen sind das
+  Ende der MAC-Adresse, siehe unten). Mit dem Handy verbinden, die
   Einrichtungsseite erscheint (sonst `http://192.168.4.1/`), eigenes WLAN wählen, Passwort eingeben. Alternativ
   direkt nach dem Flashen auf web.esphome.io über „Connect“ → WLAN einrichten (Improv). Ist das WLAN später nicht
   erreichbar, erscheint der Hotspot wieder.
 - **WT32-ETH01:** Netzwerkkabel einstecken, fertig (DHCP).
 
-Danach `http://stromzaehler.local/` (oder die IP aus dem Router) öffnen und unter **Einstellungen** Zähler und
+Danach `http://stromzaehler-xxxxxx.local/` (oder die IP aus dem Router) öffnen und unter **Einstellungen** Zähler und
 bei Bedarf Ortsnetz einstellen.
+
+**Gerätename:** Die fertige Firmware hängt das Ende der MAC-Adresse an, z. B. **`stromzaehler-a1b2c3`** – für den
+Hotspot, die Adresse `…local`, Home Assistant und das MQTT-Topic (wenn das Feld leer bleibt). So kommen sich mehrere
+Geräte im selben Netz nicht in die Quere. Die Endung steht auch auf der Einrichtungsseite und in der Router-Liste.
+In Home Assistant lässt sich das Gerät beliebig umbenennen; wer selbst baut, bestimmt den Namen in der eigenen YAML
+(`name:`), dort ohne Endung. Geräte, die vor 1.6 mit der fertigen Firmware eingerichtet wurden, heißen nach dem
+Update ebenfalls `stromzaehler-xxxxxx`: Home Assistant findet sie in der Regel von selbst wieder, Lesezeichen auf
+`http://stromzaehler.local/` müssen angepasst werden. Ein schon gespeichertes MQTT-Topic bleibt unverändert.
 
 **Home Assistant:** Das Gerät wird automatisch gefunden – einfach hinzufügen. Dabei erzeugt Home Assistant selbst
 einen Schlüssel und setzt ihn im Gerät; ab dann ist die Verbindung verschlüsselt und andere Programme im Netz
@@ -216,9 +225,9 @@ von GitHub, prüft die Prüfsumme und startet neu; Einstellungen und Verlauf ble
 Home Assistant unter *Einstellungen → Updates*. Installiert wird nie automatisch, nur auf Knopfdruck. Der ESP
 vertraut dabei den Dateien im Release dieses Repos (die Build-Bescheinigung kann er selbst nicht prüfen).
 
-**Update von Hand:** `http://stromzaehler.local/` → **ESPHome ↗** → Abschnitt „OTA Update“ → passende `.ota.bin`
+**Update von Hand:** `http://stromzaehler-xxxxxx.local/` → **ESPHome ↗** → Abschnitt „OTA Update“ → passende `.ota.bin`
 wählen → hochladen. Die Einstellungen bleiben erhalten. Mit ESPHome geht auch
-`esphome upload <yaml> --device stromzaehler.local --file stromzaehler-esp32dev.ota.bin`.
+`esphome upload <yaml> --device stromzaehler-xxxxxx.local --file stromzaehler-esp32dev.ota.bin`.
 
 **Firmware prüfen:** Jede `.bin` wird auf GitHub von der Action in diesem Repo gebaut. Dazu gibt es
 - `SHA256SUMS.txt` am Release: im Download-Ordner `sha256sum -c --ignore-missing SHA256SUMS.txt` – „OK“ heißt,
@@ -242,7 +251,7 @@ Firmware.
 
 Für die vielen D1 minis, die in Bastelkisten liegen, und für Leseköpfe mit aufgestecktem ESP-01S: dieselbe
 Zählerauswertung wie die große Firmware, aber ohne eigenes Dashboard. Bedient wird über die ESPHome-Weboberfläche
-(`http://stromzaehler.local/`) und Home Assistant – einmal eingerichtet, schaut ohnehin kaum jemand mehr aufs
+(`http://stromzaehler-xxxxxx.local/`) und Home Assistant – einmal eingerichtet, schaut ohnehin kaum jemand mehr aufs
 Dashboard. Eine Firmware für alle ESP8266 (gebaut für 1 MB Flash).
 
 **Anschluss** (Auswahl „Lesekopf-Anschluss“, ab Werk **Automatisch erkennen**):
@@ -262,7 +271,7 @@ Der ESP8266 hat nur einen vollwertigen seriellen Anschluss, und der gehört dem 
 übers WLAN (ESPHome-Logs bzw. Weboberfläche, nur Warnungen), nicht über USB.
 
 **Einrichten:** `stromzaehler-esp8266.factory.bin` per [web.esphome.io](https://web.esphome.io) flashen (beim
-ESP-01S mit einem USB-Adapter für ESP-01; Improv per USB gibt es hier nicht), Hotspot **stromzaehler** öffnen und das
+ESP-01S mit einem USB-Adapter für ESP-01; Improv per USB gibt es hier nicht), Hotspot **stromzaehler-xxxxxx** öffnen und das
 eigene WLAN wählen. Danach auf der Weboberfläche oder in Home Assistant den Zähler wählen (oder „Automatisch
 erkennen“ lassen) und bei Bedarf MQTT eintragen (Broker, Port, Benutzer, Passwort, Topic → „MQTT übernehmen“, dann
 „MQTT aktiv“).
@@ -275,7 +284,7 @@ bei jedem Build, dass das Update noch hineinpasst.
 |---|---|---|
 | Zähler wählen / automatisch erkennen, SML und D0 (auch mit Anfrage) | ✓ | ✓ |
 | Ungültige Werte leer statt 0, Plausibilitätsprüfung, Tageswerte | ✓ | ✓ |
-| Home Assistant (API), MQTT | ✓ | ✓ |
+| Home Assistant (API), MQTT | ✓ (API unverschlüsselt, siehe unten) | ✓ (API verschlüsselt) |
 | Lesekopf-Test | ✓ (Knopf + Ergebnistext) | ✓ |
 | Geglättete Leistung | ✓ | ✓ |
 | Diagnose | Neustart-Grund, Neustarts, Netz-Abbrüche, Zähler-Lücke, Speicher, Loop-Zeit, letzte Ereignisse | zusätzlich Ereignisliste über Neustarts, Absturzbericht, Chip-Temperatur |
@@ -288,6 +297,10 @@ Einträge, die die große Firmware nur im Dashboard zeigt, sind hier auch in Hom
 und „Lesekopf testen“ unter *Konfiguration*, „Lesekopf-Test Ergebnis“, „Letzte Ereignisse“, „Zähler-Rohdaten“ und
 „Lesekopf Pins“ unter *Diagnose*; „Lesekopf-Anschluss“ unter *Konfiguration*. „Werkseinstellungen“ und „Diagnose zurücksetzen“ sind in Home Assistant
 ausgeblendet (dort bei Bedarf aktivieren), auf der Weboberfläche aber da.
+
+Home Assistant verbindet sich bei der Light-Firmware **unverschlüsselt** – mit Verschlüsselung (rund 47 KB mehr)
+passt ein Update übers Netz nicht mehr in 1 MB. Viel Schutz geht dabei nicht verloren: Die Weboberfläche ist ohne
+Passwort ohnehin für jeden im Heimnetz bedienbar. Wer das nicht möchte, nimmt einen ESP32.
 
 Speicher: Der ESP8266 hat für gespeicherte Einstellungen nur 512 Byte. Die Ereignisliste beginnt deshalb nach einem
 Neustart neu (der Neustart-Grund bleibt), und die MQTT-Felder sind kürzer (Broker und Passwort bis 40 Zeichen,

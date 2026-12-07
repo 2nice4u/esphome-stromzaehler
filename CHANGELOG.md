@@ -9,6 +9,8 @@
   Automatisch erkennen“)? Bleiben MQTT-Einstellungen und Auswahl nach einem Neustart erhalten? Klappt ein Update mit
   der `.ota.bin.gz` auf der Weboberfläche? Wie viel „Speicher frei“ zeigt die Diagnose nach einem Tag?
 - **Lesekopf mit ESP-01S** (wer einen hat): Werte da, Update übers Netz klappt?
+- **Gerätename mit MAC-Ende:** Hotspot und Gerät heißen `stromzaehler-xxxxxx`? Nach dem Update eines bestehenden
+  Geräts: findet Home Assistant es wieder, bleiben die Einträge erhalten?
 - **Testversionen im Dashboard:** Einstellungen → Firmware → „Testversionen anbieten“ einschalten. Erscheint die Zeile
   „Testversion“ mit Datum? Klappt „Testversion installieren“ und danach „Zurück zu v1.5.0“?
 
@@ -17,8 +19,13 @@
 - **Light-Firmware für ESP8266 (D1 mini, NodeMCU, Leseköpfe mit ESP-01S):** Zählerauswahl mit Automatik, SML und
   D0, Home Assistant, MQTT, Lesekopf-Test und Diagnose – ohne eigenes Dashboard, Bedienung über die
   ESPHome-Weboberfläche und Home Assistant. Gebaut für 1 MB Flash, Updates komprimiert (`.ota.bin.gz`).
-  Auswahl „Lesekopf-Anschluss“: automatisch, D7/D8 (D1 mini) oder RX/TX (ESP-01S). Neue Dateien
+  Auswahl „Lesekopf-Anschluss“: automatisch, D7/D8 (D1 mini) oder RX/TX (ESP-01S). Home Assistant verbindet sich
+  unverschlüsselt (sonst passt das Update nicht in 1 MB). Neue Dateien
   `stromzaehler-esp8266.factory.bin` / `.ota.bin` / `.ota.bin.gz` in jedem Release.
+- **Eindeutiger Gerätename bei der fertigen Firmware:** Das Ende der MAC-Adresse wird angehängt, z. B.
+  `stromzaehler-a1b2c3` (Hotspot, `…local`, Home Assistant). **Achtung beim Update:** Geräte heißen danach nicht mehr
+  `stromzaehler` – Lesezeichen auf `http://stromzaehler.local/` anpassen; Home Assistant findet das Gerät in der Regel
+  von selbst wieder. Ein leeres MQTT-Topic nimmt jetzt den Gerätenamen (ein gespeichertes Topic bleibt).
 - Intern: ESP32-Teile der Diagnose (Absturzbericht, Speicher-Minimum, Chip-Temperatur) in `pakete/diagnose-esp32.yaml`,
   eingebunden über die Board-Dateien. Für die ESP32-Firmwares ändert sich nichts.
 
