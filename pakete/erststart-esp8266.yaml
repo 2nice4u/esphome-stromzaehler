@@ -1,0 +1,33 @@
+# Erster Start (nur ESP8266): Funk- und WLAN-Bereich des SDK am Ende des Flash einmal löschen.
+#
+# Wer von Tasmota (oder einer anderen Firmware mit anderer Flash-Größe) übers Netz umsteigt, hat dort noch Reste
+# stehen. Beim ersten Start stürzte die Light-Firmware dann im WLAN-Treiber ab (IllegalInstruction in lmacTxFrame)
+# und lief erst nach dem automatischen Neustart normal. Beim USB-Flashen mit „Flash löschen“ passiert das nicht.
+#
+# Gelöscht werden nur die letzten 16 KB des 1-MB-Bereichs (ESP.eraseConfig: Funk-Kalibrierung und WLAN-Daten des
+# SDK). Die eigenen Einstellungen (auch das WLAN) liegen davor und bleiben erhalten; das SDK kalibriert beim nächsten
+# Start neu. Ablauf: Markierung setzen und speichern, löschen, Neustart (~2 s). Nach Werkseinstellungen (auch 5×
+# Strom aus/an) fehlt die Markierung wieder – dann wird ebenfalls einmal gelöscht.
+
+globals:
+  # 0x5A7E0001 = Bereich ist gelöscht. setup_priority unter dem WLAN und hinter den übrigen gespeicherten Werten:
+  # wird hinten angelegt, nichts verrutscht.
+  - id: erststart_ok
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+    setup_priority: 70
+
+esphome:
+  on_boot:
+    - priority: 60               # nach dem Laden der Markierung (setup_priority 70)
+      then:
+        - lambda: |-
+            if (id(erststart_ok) == 0x5A7E0001u) return;
+            id(erststart_ok) = 0x5A7E0001u;
+            erststart_ok->update();                        // Markierung speichern …
+            global_preferences->sync();                    // … und sofort in den Flash (sonst Neustart-Schleife)
+            const bool ok = ESP.eraseConfig();
+            ESP_LOGW("erststart", "Erster Start: Funk-/WLAN-Bereich des SDK %s – Neustart", ok ? "gelöscht" : "nicht gelöscht");
+            delay(100);
+            ESP.restart();

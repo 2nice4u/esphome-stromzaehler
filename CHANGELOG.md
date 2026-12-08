@@ -21,6 +21,10 @@
   am 1. für die letzten 24 Monate (rollierend). CSV-Export nach Kalenderjahr, von–bis oder letzten 1–24 Monaten.
   Neue Einträge „Zählerstand Monatsanfang Bezug/Einspeisung“ für Home Assistant, auch in der Light-Firmware (beim
   ESP8266 hinter den WLAN-Daten gespeichert, nichts verrutscht).
+- **ESP8266, erster Start:** löscht einmal den Funk-/WLAN-Bereich des SDK am Ende des Flash und startet neu – nach
+  einem Umstieg von Tasmota übers Netz stürzte die Firmware sonst beim ersten Start im WLAN-Treiber ab. Eigene
+  Einstellungen bleiben erhalten; nach dem Update eines laufenden Geräts und nach Werkseinstellungen (auch 5× Strom
+  aus/an) gibt es diesen einen zusätzlichen Neustart ebenfalls.
 - **PV-Auswertung und Tageswerte (ESP32):** PV-Erzeugung am Monatsanfang mitgespeichert; Monatsübersicht und CSV mit
   Eigenverbrauch, Verbrauch ohne PV und „gespart durch PV“. Tageswerte (Bezug, Einspeisung, PV) der letzten 5 Jahre,
   abrufbar unter `/tage.csv`; CSV-Export im Dashboard wahlweise pro Tag.

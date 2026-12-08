@@ -12,6 +12,7 @@
 packages:
   diagnose_plattform: !include ../../pakete/diagnose-esp8266.yaml
   anschluss: !include ../../pakete/lesekopf-anschluss-esp8266.yaml
+  erststart: !include ../../pakete/erststart-esp8266.yaml   # SDK-Bereich beim ersten Start löschen (Umstieg von Tasmota)
 
 # Absturz-Ausgabe des Frameworks nicht auf den Lesekopf-UART schreiben (sonst überdeckt ein Watchdog die
 # eigentliche Ursache, siehe pakete/esp8266-ausgabe.h)

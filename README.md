@@ -322,7 +322,9 @@ Gerät bekommen hat.
 
 1. In Tasmota *Firmware-Upgrade* → *Upgrade durch Datei-Upload* → **`stromzaehler-esp8266.ota.bin.gz`** wählen und
    starten. Tasmota entpackt die Datei beim Flashen.
-2. Nach dem Neustart öffnet die Light-Firmware den Hotspot **stromzaehler-xxxxxx** (Passwort `stromzaehler`) – die
+2. Beim ersten Start räumt die Light-Firmware Reste der alten Firmware am Ende des Flash auf (Funk- und WLAN-Bereich
+   des Chips) und startet dafür einmal von selbst neu. Danach öffnet sie den Hotspot **stromzaehler-xxxxxx**
+   (Passwort `stromzaehler`) – die
    WLAN-Daten von Tasmota werden nicht übernommen (anderes Speicherformat). Eigenes WLAN eintragen, danach ist das
    Gerät unter `http://stromzaehler-xxxxxx.local/` erreichbar.
 3. Lesekopf-Anschluss und Zähler stehen ab Werk auf „Automatisch erkennen“ – ein Tasmota-Lesekopf an RX/GPIO3 wird
