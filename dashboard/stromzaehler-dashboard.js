@@ -262,6 +262,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric
 .mt .u{display:block;font-size:11px;color:var(--t2)}
 .mt tr.cur td{background:var(--tile)}
 .mt tr.sum td{font-weight:600;border-bottom:none}
+@media(max-width:520px){.mt.pv .stc{display:none}}
 @media(max-width:520px){.mt{font-size:12px}.mt th,.mt td{padding:4px 2px}.mt .eh{display:none}.mt .u{font-size:10px;white-space:normal}}
 .chip{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--ne);color:var(--t2);font-weight:600;margin-left:4px}
 .kog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -342,7 +343,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
   <div class="sm mut" id="mo_hint" style="margin:6px 0 0"></div>
   <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)">
    <b style="font-size:13px">CSV-Export</b>
-   <div class="exr"><select class="in" id="ex_art" aria-label="Zeitraum"><option value="jahr">Kalenderjahr</option><option value="bereich">Von – bis</option><option value="letzte">Letzte Monate</option></select>
+   <div class="exr"><select class="in" id="ex_res" aria-label="Auflösung" style="width:120px"><option value="monate">pro Monat</option><option value="tage">pro Tag</option></select><select class="in" id="ex_art" aria-label="Zeitraum"><option value="jahr">Kalenderjahr</option><option value="bereich">Von – bis</option><option value="letzte">Letzte Monate</option></select>
     <span id="ex_jahr_w"><select class="in" id="ex_jahr" aria-label="Jahr" style="width:100px"></select></span>
     <span id="ex_ber_w" hidden><select class="in" id="ex_von" aria-label="von" style="width:120px"></select> – <select class="in" id="ex_bis" aria-label="bis" style="width:120px"></select></span>
     <span id="ex_n_w" hidden><input class="in" type="number" id="ex_n" min="1" max="24" value="12" style="width:70px" aria-label="Anzahl Monate"> <span class="mut">Monate</span></span>
@@ -812,13 +813,19 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       let j = null;
       try { j = T.monate ? JSON.parse(T.monate) : null; } catch (_) { j = null; }
       if (!j || !j.k || !j.k[0]) return [];
-      const st = j.k.map((k, n) => ({ ym: Math.floor(k / 32), tag: k % 32, i: j.i[n], e: j.e[n] }));
+      const st = j.k.map((k, n) => ({ ym: Math.floor(k / 32), tag: k % 32, i: j.i[n], e: j.e[n], p: j.p ? j.p[n] : null, pa: j.pa ? j.pa[n] : 0 }));
       return st.map((s, n) => {
         const lauf = n === 0, nx = lauf ? null : st[n - 1];
-        const ende = lauf ? { i: S.bezug_gesamt, e: S.einspeisung_gesamt, tag: 0 } : (nx.ym === s.ym + 1 ? nx : null);
+        const pvJetzt = pvAn() && isNum(S.pv_gesamt) ? S.pv_gesamt : null;
+        const ende = lauf ? { i: S.bezug_gesamt, e: S.einspeisung_gesamt, p: pvJetzt, tag: 0 } : (nx.ym === s.ym + 1 ? nx : null);
         const diff = (a, b) => isNum(a) && isNum(b) && a >= b - 0.001 ? a - b : null;
-        return { ym: s.ym, zi: s.i, ze: s.e, ab: s.tag > 1 ? s.tag : 0, lauf, bisNach: ende && !lauf && ende.tag > 1 ? ende.tag : 0,
-          b: ende ? diff(ende.i, s.i) : null, e: ende ? diff(ende.e, s.e) : null };
+        const m = { ym: s.ym, zi: s.i, ze: s.e, zp: s.p, ab: s.tag > 1 ? s.tag : 0, lauf, bisNach: ende && !lauf && ende.tag > 1 ? ende.tag : 0,
+          b: ende ? diff(ende.i, s.i) : null, e: ende ? diff(ende.e, s.e) : null, pv: ende ? diff(ende.p, s.p) : null,
+          pvAb: s.pa > 1 && s.pa > (s.tag > 1 ? s.tag : 0) ? s.pa : 0 };
+        // Eigenverbrauch und Verbrauch ohne PV nur, wenn PV denselben Zeitraum abdeckt wie der Zähler
+        m.eigen = isNum(m.pv) && isNum(m.e) && !m.pvAb ? Math.max(0, m.pv - m.e) : null;
+        m.haus = isNum(m.eigen) && isNum(m.b) ? m.b + m.eigen : null;
+        return m;
       });
     }
     // Kosten eines Monats: je Tag der gültige Tarif (anteilig bei Wechsel), Grundpreis je Tag = Monatspreis / Tage
@@ -834,7 +841,8 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       }
       if (!n) return null;
       ap /= n; ev /= n;
-      return { k: m.b * ap / 100 + gp, v: isNum(m.e) ? m.e * ev / 100 : null, ap, ev, gp, wechsel: benutzt.size > 1 };
+      return { k: m.b * ap / 100 + gp, v: isNum(m.e) ? m.e * ev / 100 : null, ap, ev, gp, wechsel: benutzt.size > 1,
+        g: isNum(m.eigen) ? m.eigen * ap / 100 : null };      // gespart durch PV-Eigenverbrauch
     }
     // Kosten eines einzelnen Tages (Bezug kWh, Datum als Unix-Zeit) inkl. Grundpreis-Anteil
     function tagKosten(kwh, ts, tl) {
@@ -871,7 +879,9 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
         kach(n7 ? 'Letzte ' + n7 + ' Tage' : '7 Tage', n7 ? sieben : null, n7 ? 'ohne heute' : '') +
         kach('Dieser Monat', km && km.k, m0 && isNum(m0.b) ? num(m0.b, 1) + ' kWh' + (m0.ab ? ' · ab ' + m0.ab + '.' : ' · bis jetzt') : '') +
         kach('Vormonat', kv && kv.k, vm && isNum(vm.b) ? num(vm.b, 1) + ' kWh' + (vm.ab ? ' · ab ' + vm.ab + '.' : '') : 'noch keine Daten') +
-        kach('Vergütung Monat', km && km.v, m0 && isNum(m0.e) ? num(m0.e, 1) + ' kWh eingespeist' : ''));
+        (km && isNum(km.g)
+          ? kach('Gespart durch PV', km.g + (km.v || 0), num(m0.eigen, 1) + ' kWh selbst genutzt' + (km.v ? ' · Vergütung ' + euro(km.v) : ''))
+          : kach('Vergütung Monat', km && km.v, m0 && isNum(m0.e) ? num(m0.e, 1) + ' kWh eingespeist' : '')));
       const zs = (a, b) => isNum(a) ? num(a, 2) + (isNum(b) ? ' → ' + num(b, 2) : '') + ' kWh' : '–';
       setText('ko_zs', m0 ? (m0.ab ? 'am ' + m0.ab + '. ' : 'am 1. ') + zs(m0.zi, S.bezug_gesamt) : zs(S.bezug_gesamt));
       show('ko_zse_r', m0 && isNum(m0.ze));
@@ -884,14 +894,17 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       const ms = monateLesen(), tl = tarifeLesen(T.tarife);
       show('c_mo', !!E.monate && ms.length > 0);
       if ($('c_mo').hidden) return;
+      const mitPv = ms.some(m => isNum(m.pv));
       const zeilen = ms.map(m => {
         const k = monatKosten(m, tl);
+        const pvz = !mitPv ? '' : `<td>${isNum(m.pv) ? num(m.pv, 1) + '<span class="eh"> kWh</span>' : '–'}${isNum(m.eigen) ? `<span class="u">eigen ${num(m.eigen, 1)}${k && isNum(k.g) ? ' · ' + euro(k.g) : ''}</span>` : m.pvAb ? `<span class="u">ab ${m.pvAb}.</span>` : ''}</td>`;
         const notiz = [m.lauf ? 'bis jetzt' : '', m.ab ? 'ab ' + m.ab + '.' : '', m.bisNach ? 'bis ' + m.bisNach + '. ' + MONK[(ymMon(m.ym) + 1) % 12] : ''].filter(Boolean).join(' · ');
         const ksub = k ? ct(k.ap) + (k.wechsel ? ' · anteilig' : '') + (isNum(k.v) && k.v > 0 ? ' · −' + euro(k.v) : '') : (tl.length ? '' : 'kein Tarif');
-        return `<tr${m.lauf ? ' class="cur"' : ''}><td>${ymKurz(m.ym)}${notiz ? `<span class="u">${notiz}</span>` : ''}</td><td>${num(m.zi, 2)}${isNum(m.ze) ? `<span class="u">Einsp. ${num(m.ze, 2)}</span>` : ''}</td>` +
-          `<td>${isNum(m.b) ? num(m.b, 1) + '<span class="eh"> kWh</span>' : '–'}</td><td>${isNum(m.e) ? num(m.e, 1) + '<span class="eh"> kWh</span>' : '–'}</td><td>${k ? euro(k.k) : '–'}${ksub ? `<span class="u">${ksub}</span>` : ''}</td></tr>`;
+        return `<tr${m.lauf ? ' class="cur"' : ''}><td>${ymKurz(m.ym)}${notiz ? `<span class="u">${notiz}</span>` : ''}</td><td class="stc">${num(m.zi, 2)}${isNum(m.ze) ? `<span class="u">Einsp. ${num(m.ze, 2)}</span>` : ''}</td>` +
+          `<td>${isNum(m.b) ? num(m.b, 1) + '<span class="eh"> kWh</span>' : '–'}</td><td>${isNum(m.e) ? num(m.e, 1) + '<span class="eh"> kWh</span>' : '–'}</td>${pvz}<td>${k ? euro(k.k) : '–'}${ksub ? `<span class="u">${ksub}</span>` : ''}</td></tr>`;
       }).join('');
-      setHTML('mo_tab', `<tr><th>Monat</th><th>Stand am 1.</th><th>Bezug</th><th>Einsp.</th><th>Kosten</th></tr>${zeilen}`);
+      $('mo_tab').classList.toggle('pv', mitPv);
+      setHTML('mo_tab', `<tr><th>Monat</th><th class="stc">Stand am 1.</th><th>Bezug</th><th>Einsp.</th>${mitPv ? '<th title="PV-Erzeugung; darunter selbst genutzt und was das gespart hat">PV</th>' : ''}<th>Kosten</th></tr>${zeilen}`);
       const erst = ms[ms.length - 1];
       setText('mo_hint', 'Zählerstände in kWh · Kosten inkl. Grundpreis, Einspeisevergütung darunter · aufgezeichnet seit ' + ymKurz(erst.ym) +
         (erst.ab ? ' (' + erst.ab + '.)' : '') + ', bis zu 24 Monate');
@@ -921,41 +934,99 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       const a = $('ex_art').value;
       show('ex_jahr_w', a === 'jahr'); show('ex_ber_w', a === 'bereich'); show('ex_n_w', a === 'letzte');
     }
-    function csvExport() {
-      const ms = monateLesen(), tl = tarifeLesen(T.tarife);
-      if (!ms.length) return;
-      const nach = {}; ms.forEach(m => { nach[m.ym] = m; });
+    // Zeitraum aus der Export-Auswahl: [von, bis] als Monatszahlen, dazu ein Teil für den Dateinamen
+    function exportZeitraum() {
       const a = $('ex_art').value, jetzt = jetztYm();
+      const mm = ym => ymJahr(ym) + '-' + String(ymMon(ym) + 1).padStart(2, '0');
       let von, bis, name;
       if (a === 'jahr') { const j = +$('ex_jahr').value; von = j * 12; bis = j * 12 + 11; name = String(j); }
-      else if (a === 'bereich') { von = +$('ex_von').value; bis = +$('ex_bis').value; if (von > bis) [von, bis] = [bis, von]; name = ymJahr(von) + '-' + String(ymMon(von) + 1).padStart(2, '0') + '_bis_' + ymJahr(bis) + '-' + String(ymMon(bis) + 1).padStart(2, '0'); }
+      else if (a === 'bereich') { von = +$('ex_von').value; bis = +$('ex_bis').value; if (von > bis) [von, bis] = [bis, von]; name = mm(von) + '_bis_' + mm(bis); }
       else { const n = Math.min(24, Math.max(1, parseInt($('ex_n').value, 10) || 12)); bis = jetzt; von = jetzt - n + 1; name = 'letzte_' + n + '_monate'; }
-      bis = Math.min(bis, jetzt);
-      const z = (v, d) => isNum(v) ? Number(v).toFixed(d).replace('.', ',') : '';
-      const kopf = ['Monat', 'Zählerstand Bezug am 1. (kWh)', 'Zählerstand Einspeisung am 1. (kWh)', 'Bezug (kWh)', 'Einspeisung (kWh)',
-        'Arbeitspreis (ct/kWh)', 'Grundpreis (€)', 'Vergütung (ct/kWh)', 'Kosten (€)', 'Vergütung (€)', 'Hinweis'];
-      const zeilen = [kopf];
-      let sb = 0, se = 0, sk = 0, sv = 0, n = 0;
-      for (let ym = von; ym <= bis; ym++) {
-        const m = nach[ym];
-        if (!m) { zeilen.push([ymLang(ym), '', '', '', '', '', '', '', '', '', 'keine Daten']); continue; }
-        const k = monatKosten(m, tl);
-        const hin = [m.lauf ? 'bis jetzt' : '', m.ab ? 'ab ' + m.ab + '. (Aufzeichnung begonnen)' : '', m.bisNach ? 'Folgemonat erst am ' + m.bisNach + '. gemerkt' : '',
-          k && k.wechsel ? 'Tarifwechsel, anteilig nach Tagen' : '', !isNum(m.b) ? 'Folgemonat fehlt' : ''].filter(Boolean).join(', ');
-        zeilen.push([ymLang(ym), z(m.zi, 2), z(m.ze, 2), z(m.b, 2), z(m.e, 2), k ? z(k.ap, 2) : '', k ? z(k.gp, 2) : '', k ? z(k.ev, 2) : '',
-          k ? z(k.k, 2) : '', k && isNum(k.v) ? z(k.v, 2) : '', hin]);
-        if (isNum(m.b)) { sb += m.b; n++; } if (isNum(m.e)) se += m.e; if (k) { sk += k.k; if (isNum(k.v)) sv += k.v; }
-      }
-      zeilen.push(['Summe', '', '', z(sb, 2), z(se, 2), '', '', '', z(sk, 2), z(sv, 2), n + (n === 1 ? ' Monat' : ' Monate') + ' mit Daten']);
+      return { von, bis: Math.min(bis, jetzt), name };
+    }
+    const csvZahl = (v, d) => isNum(v) ? Number(v).toFixed(d).replace('.', ',') : '';
+    function csvSpeichern(zeilen, datei) {
       const feld = v => /[;"\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
       const csv = '﻿' + zeilen.map(r => r.map(feld).join(';')).join('\r\n') + '\r\n';
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
       const l = document.createElement('a');
-      l.href = url; l.download = 'stromzaehler-monate-' + name + '.csv';
+      l.href = url; l.download = datei;
       document.body.appendChild(l); l.click(); l.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
-      $('ex_fb').textContent = '✓ ' + (bis - von + 1) + ' Monate exportiert';
-      $('ex_fb').style.color = 'var(--gr)';
+    }
+    const exMeldung = (t, farbe) => { $('ex_fb').textContent = t; $('ex_fb').style.color = farbe; };
+    function csvExport() {
+      if ($('ex_res').value === 'tage') return csvTage();
+      const ms = monateLesen(), tl = tarifeLesen(T.tarife);
+      if (!ms.length) return;
+      const nach = {}; ms.forEach(m => { nach[m.ym] = m; });
+      const zr = exportZeitraum(), z = csvZahl, { bis, name } = zr;
+      const von = Math.max(zr.von, Math.min(...ms.map(m => m.ym)));        // keine leeren Monate vor Aufzeichnungsbeginn
+      if (von > bis) { exMeldung('Für diesen Zeitraum gibt es keine Monatswerte.', 'var(--or)'); return; }
+      const pv = ms.some(m => isNum(m.pv));
+      const kopf = ['Monat', 'Zählerstand Bezug am 1. (kWh)', 'Zählerstand Einspeisung am 1. (kWh)', 'Bezug (kWh)', 'Einspeisung (kWh)']
+        .concat(pv ? ['PV-Erzeugung (kWh)', 'Eigenverbrauch PV (kWh)', 'Verbrauch ohne PV (kWh)'] : [])
+        .concat(['Arbeitspreis (ct/kWh)', 'Grundpreis (€)', 'Vergütung (ct/kWh)', 'Kosten (€)', 'Vergütung (€)'])
+        .concat(pv ? ['Gespart durch PV (€)'] : []).concat(['Hinweis']);
+      const zeilen = [kopf];
+      const leer = n => Array(n).fill('');
+      const sum = { b: 0, e: 0, p: 0, ei: 0, h: 0, k: 0, v: 0, g: 0 }; let n = 0;
+      for (let ym = von; ym <= bis; ym++) {
+        const m = nach[ym];
+        if (!m) { zeilen.push([ymLang(ym)].concat(leer(kopf.length - 2), ['keine Daten'])); continue; }
+        const k = monatKosten(m, tl);
+        const hin = [m.lauf ? 'bis jetzt' : '', m.ab ? 'ab ' + m.ab + '. (Aufzeichnung begonnen)' : '', m.bisNach ? 'Folgemonat erst am ' + m.bisNach + '. gemerkt' : '',
+          m.pvAb ? 'PV erst ab ' + m.pvAb + '.' : '', k && k.wechsel ? 'Tarifwechsel, anteilig nach Tagen' : '', !isNum(m.b) ? 'Folgemonat fehlt' : ''].filter(Boolean).join(', ');
+        zeilen.push([ymLang(ym), z(m.zi, 2), z(m.ze, 2), z(m.b, 2), z(m.e, 2)]
+          .concat(pv ? [z(m.pv, 2), z(m.eigen, 2), z(m.haus, 2)] : [])
+          .concat([k ? z(k.ap, 2) : '', k ? z(k.gp, 2) : '', k ? z(k.ev, 2) : '', k ? z(k.k, 2) : '', k && isNum(k.v) ? z(k.v, 2) : ''])
+          .concat(pv ? [k && isNum(k.g) ? z(k.g, 2) : ''] : []).concat([hin]));
+        if (isNum(m.b)) { sum.b += m.b; n++; } if (isNum(m.e)) sum.e += m.e;
+        if (isNum(m.pv)) sum.p += m.pv; if (isNum(m.eigen)) sum.ei += m.eigen; if (isNum(m.haus)) sum.h += m.haus;
+        if (k) { sum.k += k.k; if (isNum(k.v)) sum.v += k.v; if (isNum(k.g)) sum.g += k.g; }
+      }
+      zeilen.push(['Summe', '', '', z(sum.b, 2), z(sum.e, 2)].concat(pv ? [z(sum.p, 2), z(sum.ei, 2), z(sum.h, 2)] : [])
+        .concat(['', '', '', z(sum.k, 2), z(sum.v, 2)]).concat(pv ? [z(sum.g, 2)] : []).concat([n + (n === 1 ? ' Monat' : ' Monate') + ' mit Daten']));
+      csvSpeichern(zeilen, 'stromzaehler-monate-' + name + '.csv');
+      exMeldung('✓ ' + (bis - von + 1) + ' Monate exportiert', 'var(--gr)');
+    }
+    // Tageswerte vom ESP (/tage.csv, pakete/tage.h) holen und mit Kosten und PV-Auswertung ergänzen
+    async function csvTage() {
+      exMeldung('Tageswerte werden geladen …', 'var(--t2)');
+      let text;
+      try {
+        const r = await fetch('/tage.csv', { cache: 'no-store' });
+        if (!r.ok) throw new Error(r.status === 401 ? 'kein Zugriff (Passwort?)' : r.status === 404 ? 'diese Firmware speichert noch keine Tageswerte' : 'HTTP ' + r.status);
+        text = await r.text();
+      } catch (err) { exMeldung('Fehler: ' + err.message, 'var(--rd)'); return; }
+      const tl = tarifeLesen(T.tarife), z = csvZahl;
+      const zahl = x => x === '' || x == null ? null : parseFloat(x.replace(',', '.'));
+      const { von, bis, name } = exportZeitraum();
+      const tage = text.replace(/^﻿/, '').split(/\r?\n/).slice(1).filter(Boolean).map(l => {
+        const f = l.split(';');
+        return { d: f[0], b: zahl(f[1]), e: zahl(f[2]), p: zahl(f[3]), h: f[4] || '' };
+      }).filter(t => { const ym = +t.d.slice(0, 4) * 12 + (+t.d.slice(5, 7) - 1); return ym >= von && ym <= bis; });
+      if (!tage.length) { exMeldung('Für diesen Zeitraum gibt es noch keine Tageswerte (sie beginnen mit dem ersten Tag dieser Version).', 'var(--or)'); return; }
+      const pv = tage.some(t => isNum(t.p));
+      const kopf = ['Datum', 'Wochentag', 'Bezug (kWh)', 'Einspeisung (kWh)'].concat(pv ? ['PV-Erzeugung (kWh)', 'Eigenverbrauch PV (kWh)', 'Verbrauch ohne PV (kWh)'] : [])
+        .concat(['Arbeitspreis (ct/kWh)', 'Kosten inkl. Grundpreis-Anteil (€)', 'Vergütung (€)']).concat(pv ? ['Gespart durch PV (€)'] : []).concat(['Hinweis']);
+      const zeilen = [kopf];
+      const sum = { b: 0, e: 0, p: 0, ei: 0, h: 0, k: 0, v: 0, g: 0 };
+      for (const t of tage) {
+        const y = +t.d.slice(0, 4), mo = +t.d.slice(5, 7) - 1, d = +t.d.slice(8, 10);
+        const tar = tarifAm(tl, tagNr(y, mo, d)), D = new Date(y, mo + 1, 0).getDate();
+        const eigen = isNum(t.p) && isNum(t.e) ? Math.max(0, t.p - t.e) : null, haus = isNum(eigen) && isNum(t.b) ? t.b + eigen : null;
+        const k = tar && isNum(t.b) ? t.b * tar.ap / 100 + tar.gp / D : null, v = tar && isNum(t.e) ? t.e * tar.ev / 100 : null;
+        const g = tar && isNum(eigen) ? eigen * tar.ap / 100 : null;
+        const hin = !isNum(t.b) ? 'kein Wert (Gerät war über Mitternacht aus)' : t.h ? 'unvollständig oder nachgetragen (Start, Ausfall)' : '';
+        zeilen.push([`${String(d).padStart(2, '0')}.${String(mo + 1).padStart(2, '0')}.${y}`, WD[new Date(y, mo, d).getDay()], z(t.b, 2), z(t.e, 2)]
+          .concat(pv ? [z(t.p, 2), z(eigen, 2), z(haus, 2)] : []).concat([tar ? z(tar.ap, 2) : '', z(k, 2), z(v, 2)]).concat(pv ? [z(g, 2)] : []).concat([hin]));
+        [['b', t.b], ['e', t.e], ['p', t.p], ['ei', eigen], ['h', haus], ['k', k], ['v', v], ['g', g]].forEach(([n, x]) => { if (isNum(x)) sum[n] += x; });
+      }
+      zeilen.push(['Summe', ''].concat([z(sum.b, 2), z(sum.e, 2)]).concat(pv ? [z(sum.p, 2), z(sum.ei, 2), z(sum.h, 2)] : [])
+        .concat(['', z(sum.k, 2), z(sum.v, 2)]).concat(pv ? [z(sum.g, 2)] : []).concat([tage.length + ' Tage']));
+      csvSpeichern(zeilen, 'stromzaehler-tage-' + name + '.csv');
+      exMeldung('✓ ' + tage.length + ' Tage exportiert', 'var(--gr)');
     }
 
     // Tarife bearbeiten (Einstellungen): lokale Liste, gespeichert wird mit "Speichern"

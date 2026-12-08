@@ -1,0 +1,34 @@
+# Tageswerte der letzten 5 Jahre (Bezug, Einspeisung, PV) fürs Dashboard – kommt mit dashboard.yaml, nur ESP32.
+# Speicher und Abruf unter /tage.csv: tage.h. Den Tagesabschluss löst kern.yaml aus (Script verlauf_tag).
+
+esphome:
+  includes:
+    - tage.h
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: tage::abruf_anmelden();
+
+script:
+  - id: !extend verlauf_tag
+    then:
+      - lambda: |-
+          auto jetzt = id(sntp_time).now();
+          if (!jetzt.is_valid()) return;
+          const float v[3] = {
+            id(bezug_gesamt).has_state() ? id(bezug_gesamt).state : NAN,
+            id(einsp_gesamt).has_state() ? id(einsp_gesamt).state : NAN,
+            id(pv_stand)};
+          tage::abschluss(zs_tag(jetzt), v);
+
+interval:
+  - interval: 20s
+    then:
+      - lambda: |-
+          auto jetzt = id(sntp_time).now();
+          if (!jetzt.is_valid()) return;
+          const float v[3] = {
+            id(bezug_gesamt).has_state() ? id(bezug_gesamt).state : NAN,
+            id(einsp_gesamt).has_state() ? id(einsp_gesamt).state : NAN,
+            id(pv_stand)};
+          tage::pruefen(zs_tag(jetzt), v);

@@ -152,6 +152,11 @@ script:
       - component.update: haus_leistung
 
 interval:
+  # PV-Gesamtertrag für Monats- und Tageswerte bereitstellen (kern.yaml, monate.yaml, tage.yaml)
+  - interval: 10s
+    then:
+      - lambda: |-
+          id(pv_stand) = id(pv_st) == "aus" ? NAN : id(pv_tot);
   # Hausverbrauch bei jedem neuen Zählerwert neu berechnen – so oft wie „Leistung jetzt“ (mit dem letzten PV-Wert)
   - interval: 250ms
     then:

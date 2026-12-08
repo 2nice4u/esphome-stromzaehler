@@ -16,6 +16,24 @@ globals:
     type: uint32_t[24]
     restore_value: true
     initial_value: "{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0}"
+  # PV-Gesamtertrag am Monatsanfang (NAN = keine PV-Quelle) und Tag, ab dem er gilt (0 = ab dem 1.; PV kann später
+  # eingerichtet worden sein als der Zähler)
+  - id: m0_pv
+    type: float
+    restore_value: true
+    initial_value: "NAN"
+  - id: m0_pv_ab
+    type: uint8_t
+    restore_value: true
+    initial_value: "0"
+  - id: m_pv
+    type: float[24]
+    restore_value: true
+    initial_value: "{NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN}"
+  - id: m_pv_ab
+    type: uint8_t[24]
+    restore_value: true
+    initial_value: "{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0}"
 
 script:
   # Monatswechsel: bisherigen Monatsanfang (monat0) vorn in die Liste, der älteste fällt raus
@@ -26,12 +44,33 @@ script:
             id(m_imp)[i] = id(m_imp)[i - 1];
             id(m_exp)[i] = id(m_exp)[i - 1];
             id(m_kennung)[i] = id(m_kennung)[i - 1];
+            id(m_pv)[i] = id(m_pv)[i - 1];
+            id(m_pv_ab)[i] = id(m_pv_ab)[i - 1];
           }
           id(m_imp)[0] = id(monat0)[0];
           id(m_exp)[0] = id(monat0)[1];
           id(m_kennung)[0] = (uint32_t) id(monat0)[2];
-      - delay: 100ms               # kern.yaml setzt danach den neuen Monatsanfang
+          id(m_pv)[0] = id(m0_pv);
+          id(m_pv_ab)[0] = id(m0_pv_ab);
+  # nach kern.yaml (neuer Monatsanfang gesetzt): PV-Stand dazu, dann ans Dashboard
+  - id: !extend monat_setzen
+    then:
+      - lambda: |-
+          id(m0_pv) = id(pv_stand);
+          id(m0_pv_ab) = (uint8_t) (kennung % 32);
       - component.update: monate
+
+interval:
+  # PV erst im laufenden Monat eingerichtet (oder beim Monatswechsel nicht erreichbar): ab heute mitzählen
+  - interval: 20s
+    then:
+      - lambda: |-
+          auto jetzt = id(sntp_time).now();
+          if (!jetzt.is_valid() || id(monat0)[2] == 0 || !std::isnan(id(m0_pv)) || std::isnan(id(pv_stand))) return;
+          if ((uint32_t) id(monat0)[2] / 32u != zs_monat(jetzt)) return;   // Monatswechsel steht noch aus
+          id(m0_pv) = id(pv_stand);
+          id(m0_pv_ab) = jetzt.day_of_month <= 1 ? 1 : jetzt.day_of_month;
+          id(monate).update();
 
 text:
   # Tarife fürs Dashboard: "JJJJMMTT,Arbeitspreis ct/kWh,Grundpreis €/Monat,Vergütung ct/kWh;…" (bis 8 Einträge)
@@ -53,7 +92,7 @@ text_sensor:
     internal: true
     update_interval: 120s
     lambda: |-
-      std::string k = "{\"k\":[", i = "],\"i\":[", e = "],\"e\":[";
+      std::string k = "{\"k\":[", i = "],\"i\":[", e = "],\"e\":[", p = "],\"p\":[", pa = "],\"pa\":[";
       char b[20];
       auto zahl = [&](std::string &s, float v, bool erst) {
         if (std::isnan(v)) snprintf(b, sizeof(b), "%snull", erst ? "" : ",");
@@ -63,9 +102,13 @@ text_sensor:
       snprintf(b, sizeof(b), "%u", (unsigned) id(monat0)[2]); k += b;
       zahl(i, id(monat0)[0], true);
       zahl(e, id(monat0)[1], true);
+      zahl(p, id(m0_pv), true);
+      snprintf(b, sizeof(b), "%u", (unsigned) id(m0_pv_ab)); pa += b;
       for (int n = 0; n < 24 && id(m_kennung)[n]; n++) {
         snprintf(b, sizeof(b), ",%u", (unsigned) id(m_kennung)[n]); k += b;
         zahl(i, id(m_imp)[n], false);
         zahl(e, id(m_exp)[n], false);
+        zahl(p, id(m_pv)[n], false);
+        snprintf(b, sizeof(b), ",%u", (unsigned) id(m_pv_ab)[n]); pa += b;
       }
-      return k + i + e + "]}";
+      return k + i + e + p + pa + "]}";

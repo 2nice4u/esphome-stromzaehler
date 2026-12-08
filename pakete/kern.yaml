@@ -96,6 +96,10 @@ globals:
     restore_value: true
     initial_value: "{NAN, NAN, 0}"
     setup_priority: 80
+  - id: pv_stand            # PV-Gesamtertrag (kWh) für Monats- und Tageswerte, NAN = keine PV-Quelle (setzt pv.yaml)
+    type: float
+    restore_value: false
+    initial_value: "NAN"
   - id: zaehler_last_ms     # letzte Zählerdaten (millis), 0 = noch keine
     type: uint32_t
     restore_value: false

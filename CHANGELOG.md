@@ -21,6 +21,9 @@
   am 1. für die letzten 24 Monate (rollierend). CSV-Export nach Kalenderjahr, von–bis oder letzten 1–24 Monaten.
   Neue Einträge „Zählerstand Monatsanfang Bezug/Einspeisung“ für Home Assistant, auch in der Light-Firmware (beim
   ESP8266 hinter den WLAN-Daten gespeichert, nichts verrutscht).
+- **PV-Auswertung und Tageswerte (ESP32):** PV-Erzeugung am Monatsanfang mitgespeichert; Monatsübersicht und CSV mit
+  Eigenverbrauch, Verbrauch ohne PV und „gespart durch PV“. Tageswerte (Bezug, Einspeisung, PV) der letzten 5 Jahre,
+  abrufbar unter `/tage.csv`; CSV-Export im Dashboard wahlweise pro Tag.
 - **Light-Firmware für ESP8266 (D1 mini, NodeMCU, Leseköpfe mit ESP-01S):** Zählerauswahl mit Automatik, SML und
   D0, Home Assistant, Lesekopf-Test und Diagnose – ohne eigenes Dashboard, Bedienung über die
   ESPHome-Weboberfläche und Home Assistant. Gebaut für 1 MB Flash, Updates komprimiert (`.ota.bin.gz`).

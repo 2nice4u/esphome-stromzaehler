@@ -446,12 +446,19 @@ bleiben unangetastet. Die kurze GitHub-Variante von oben geht am PC genauso.
 - **Kosten:** heute, gestern, letzte 7 Tage, dieser Monat, Vormonat und die Einspeisevergütung des Monats, dazu
   der Zählerstand am Monatsanfang und jetzt. Kosten mit Grundpreis-Anteil. Erscheint, sobald unter Einstellungen
   ein Tarif eingetragen ist.
-- **Monate:** je Monat Zählerstand am 1., Bezug, Einspeisung und Kosten mit dem Tarif, der galt. Der ESP merkt sich
-  die Zählerstände am Monatsanfang der letzten 24 Monate (rollierend), beginnend mit dem Monat, in dem diese
-  Version zum ersten Mal läuft. Darunter die Tarifliste und der **CSV-Export**: Kalenderjahr, von–bis (z. B. Dez.
-  bis Dez.) oder die letzten 1–24 Monate. Die Datei öffnet sich direkt in Excel, LibreOffice oder Google Tabellen
-  (Semikolon, Dezimalkomma) und eignet sich für eigene Diagramme. War der ESP am 1. um Mitternacht aus, merkt er
-  den Stand, sobald er wieder läuft – die Tabelle und die CSV weisen darauf hin.
+- **Monate:** je Monat Zählerstand am 1., Bezug, Einspeisung, mit PV-Quelle die PV-Erzeugung samt Eigenverbrauch
+  und Ersparnis, und Kosten mit dem Tarif, der galt. Der ESP merkt sich die Zählerstände am Monatsanfang der letzten
+  24 Monate (rollierend), beginnend mit dem Monat, in dem diese Version zum ersten Mal läuft. War der ESP am 1. um
+  Mitternacht aus, merkt er den Stand, sobald er wieder läuft – Tabelle und CSV weisen darauf hin.
+- **Tageswerte:** Zusätzlich speichert der ESP um Mitternacht Bezug, Einspeisung und PV-Erzeugung des Tages, für die
+  letzten **5 Jahre** (rollierend, rund 11 kB). Abrufbar unter `http://<gerät>/tage.csv` (mit Web-Passwort, falls
+  gesetzt). War der ESP über Mitternacht aus, bleibt der Tag leer und der nächste Wert ist als „unvollständig“
+  markiert.
+- **CSV-Export** (Karte Monate): pro Monat oder pro Tag, für ein Kalenderjahr, von–bis (z. B. Dez. bis Dez.) oder
+  die letzten 1–24 Monate. Spalten: Bezug, Einspeisung, mit PV zusätzlich PV-Erzeugung, Eigenverbrauch
+  (= PV − Einspeisung) und Verbrauch ohne PV (= Bezug + Eigenverbrauch), dazu Tarif, Kosten, Vergütung und „gespart
+  durch PV“ (Eigenverbrauch × Arbeitspreis). Die Datei öffnet sich direkt in Excel, LibreOffice oder Google Tabellen
+  (Semikolon, Dezimalkomma); dort lassen sich mit „Einfügen → Diagramm“ eigene Auswertungen bauen.
 - **Ortsnetz:** Ampeln für Gesamt und L1–L3 (normal / erhöht / hoch), Speicherempfehlung, Status, Statistik des
   letzten Sendeintervalls und ein Link zur Karte auf ortsnetz-auslastung.de.
 - **Klima:** Temperatur, Luftfeuchte und Luftdruck mit Tiefst- und Höchstwert samt Uhrzeit, Taupunkt mit Abstand.
