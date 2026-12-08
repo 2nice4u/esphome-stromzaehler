@@ -334,7 +334,8 @@ vollem Tasmota reicht das nicht. Dann wie bei Tasmota-Updates üblich in zwei Sc
 (D1 mini, NodeMCU) geht es direkt.
 
 **Zurück zu Tasmota:** auf der ESPHome-Weboberfläche unter *OTA Update* eine Tasmota-Datei hochladen (ESPHome nimmt beim
-ESP8266 ebenfalls `.bin.gz` an). Mit 4 MB direkt `tasmota.bin.gz` bzw. `tasmota-sensors.bin.gz` (mit SML-Skript);
+ESP8266 ebenfalls `.bin.gz` an). Mit 4 MB direkt die gewünschte Tasmota-Datei (für einen Lesekopf eine Version mit Scripting und SML, die
+nicht zu den Standard-Dateien gehört);
 mit 1 MB erst `tasmota-minimal.bin.gz` und danach aus Tasmota heraus die volle Version. Je nachdem, was noch im Flash
 steht, startet Tasmota mit den alten Einstellungen oder mit seinem eigenen Hotspot `tasmota-…` (Adresse
 `192.168.4.1`).
