@@ -612,7 +612,7 @@ im Klartext im HA-Verlauf auf. Am ESP8266 höchstens 16 Zeichen Benutzer und 24 
   secrets.
 - **Passwort vergessen?** In Home Assistant beim Gerät den Knopf **„Web-Zugang zurücksetzen“** drücken – danach ist
   der Schutz aus. Ohne Home Assistant: **5× Strom aus und wieder an**, jeweils innerhalb von 10 s nach dem vorigen
-  Einschalten (z. B. Stecker ziehen, stecken, kurz warten, bis die LED blinkt, wieder ziehen …). Dann setzt sich die
+  Einschalten (z. B. Stecker ziehen, stecken, 2–3 s warten, wieder ziehen …). Dann setzt sich die
   fertige Firmware auf Werkseinstellungen zurück – WLAN, Einstellungen und Web-Passwort sind weg – und öffnet den
   Hotspot `stromzaehler-xxxxxx` (Passwort `stromzaehler`). Ein Neustart über die Weboberfläche oder ein Update zählt
   dabei nicht mit, nur echtes Aus- und Einschalten. Als letzter Ausweg bleibt USB.
