@@ -26,8 +26,8 @@ Web-Dashboard direkt auf dem ESP und optionaler Teilnahme an
 
 ## Was du brauchst
 
-- einen ESP32 (siehe Boards) – oder für die [Light-Firmware](#light-firmware-für-esp8266-d1-mini-esp-01s) einen
-  ESP8266 (Wemos D1 mini, NodeMCU, Lesekopf mit ESP-01S) – und einen IR-Lesekopf mit TTL-Ausgang für 3,3 V (z. B. „Hichi“ oder ähnliche)
+- einen ESP32 (siehe Boards) – oder für die [Light-Firmware](#light-firmware-für-esp8266) einen
+  ESP8266 (Wemos D1 mini mit ESP8266, NodeMCU, Lesekopf mit ESP-01S) – und einen IR-Lesekopf mit TTL-Ausgang für 3,3 V (z. B. „Hichi“ oder ähnliche)
 - [ESPHome](https://esphome.io/) 2026.11 oder neuer (ESPHome-Dashboard in Home Assistant oder `pip install esphome`)
 
 ### Boards
@@ -177,7 +177,7 @@ Eine `secrets.yaml` braucht es dafür nicht.
 | Wemos D1 mini ESP32 | `stromzaehler-d1-mini-esp32.factory.bin` | `stromzaehler-d1-mini-esp32.ota.bin` |
 | ESP32-C3 | `stromzaehler-esp32-c3.factory.bin` | `stromzaehler-esp32-c3.ota.bin` |
 | WT32-ETH01 | `stromzaehler-wt32-eth01.factory.bin` | `stromzaehler-wt32-eth01.ota.bin` |
-| ESP8266 (D1 mini, NodeMCU, ESP-01S), [Light](#light-firmware-für-esp8266-d1-mini-esp-01s) | `stromzaehler-esp8266.factory.bin` | `stromzaehler-esp8266.ota.bin.gz` |
+| ESP8266 (D1 mini mit ESP8266, NodeMCU, ESP-01S), [Light](#light-firmware-für-esp8266) | `stromzaehler-esp8266.factory.bin` | `stromzaehler-esp8266.ota.bin.gz` |
 
 **Erstes Flashen:** ESP per USB anschließen, in Chrome/Chromium/Edge [web.esphome.io](https://web.esphome.io) öffnen →
 „Connect“ → „Install“ → die passende `.factory.bin` wählen. Oder mit esptool:
@@ -247,7 +247,11 @@ fertige Firmware. Die Einstellungen bleiben dabei erhalten; in Home Assistant da
 eigenen `secrets.yaml` eintragen. Update aus dem Dashboard und Werkseinstellungen gibt es nur in der fertigen
 Firmware.
 
-## Light-Firmware für ESP8266 (D1 mini, ESP-01S)
+## Light-Firmware für ESP8266
+
+Für **Wemos D1 mini mit ESP8266**, NodeMCU, Leseköpfe mit ESP-01S und andere ESP8266/ESP8285 mit mindestens 1 MB
+Flash. Nicht zu verwechseln mit dem **Wemos D1 mini ESP32** (gleiche Form, aber ESP32): der bekommt die große
+Firmware `stromzaehler-d1-mini-esp32`. Erkennbar am Chip-Aufdruck – „ESP8266EX“ bzw. „ESP-12F“ oder „ESP32-WROOM“.
 
 Für die vielen D1 minis, die in Bastelkisten liegen, und für Leseköpfe mit aufgestecktem ESP-01S: dieselbe
 Zählerauswertung wie die große Firmware, aber ohne eigenes Dashboard. Bedient wird über die ESPHome-Weboberfläche
@@ -262,9 +266,9 @@ und 1 s Sendeintervall bei 12–16 kB.
 
 | Gerät | Lesekopf TX → | Lesekopf RX → |
 |---|---|---|
-| Wemos D1 mini / NodeMCU (empfohlen) | D7 (GPIO13) | D8 (GPIO15) |
+| Wemos D1 mini (ESP8266) / NodeMCU (empfohlen) | D7 (GPIO13) | D8 (GPIO15) |
 | Lesekopf mit ESP-01S | RX (GPIO3) | TX (GPIO1) – fest verdrahtet |
-| D1 mini, schon an RX/TX angeschlossen (z. B. von Tasmota) | RX (GPIO3) | TX (GPIO1) |
+| D1 mini (ESP8266), schon an RX/TX angeschlossen (z. B. von Tasmota) | RX (GPIO3) | TX (GPIO1) |
 
 Auf dem D1 mini und dem NodeMCU stehen nur die Bezeichnungen **D7/D8** (bzw. **RX/TX**) aufgedruckt, keine
 GPIO-Nummern. VCC → 3V3, GND → G. Automatisch: Die Firmware lauscht abwechselnd an beiden Pin-Paaren, bis Zählerdaten kommen,

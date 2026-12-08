@@ -1,4 +1,4 @@
-# Light-Firmware für ESP8266 (Wemos D1 mini, NodeMCU, ESP-01S-Leseköpfe) – wird bei jedem Release gebaut.
+# Light-Firmware für ESP8266 (Wemos D1 mini mit ESP8266 – nicht D1 mini ESP32 –, NodeMCU, ESP-01S-Leseköpfe) – wird bei jedem Release gebaut.
 # Lesekopf am D1 mini an D7 (GPIO13, TX vom Kopf) / D8 (GPIO15), beim ESP-01S an RX/TX – ab Werk automatisch erkannt.
 # Ohne eigenes Dashboard, Ortsnetz, PV und Update von GitHub. Bedienung über die ESPHome-Weboberfläche
 # (http://<gerät>/) und Home Assistant: Zähler wählen oder automatisch erkennen, Lesekopf-Test, Diagnose.

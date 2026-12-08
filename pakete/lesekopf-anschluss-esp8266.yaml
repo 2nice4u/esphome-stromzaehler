@@ -22,11 +22,11 @@ select:
     optimistic: true
     restore_value: true
     initial_option: "Automatisch erkennen"
-    options:                     # nur hinten anfügen (gespeichert wird die Nummer)
+    options:                     # nur hinten anfügen (gespeichert wird die Nummer – Texte ändern ist ok)
       - "Automatisch erkennen"
-      - "Wemos D1 mini / NodeMCU · D7/D8 (GPIO13/GPIO15)"
+      - "Wemos D1 mini (ESP8266) / NodeMCU · D7/D8 (GPIO13/GPIO15)"
       - "ESP-01S-Lesekopf · RX/TX (GPIO3/GPIO1)"
-      - "D1 mini an RX/TX · GPIO3/GPIO1"
+      - "D1 mini (ESP8266) an RX/TX · GPIO3/GPIO1"
 
 interval:
   - interval: 1s

@@ -49,7 +49,11 @@
   kommt mit dem Dashboard.
 - ESP8266: Hinweiskasten oben auf der Weboberfläche mit Link zur neuesten Firmware-Datei, zu allen Versionen und
   zur Anleitung – auch ein fertig geflashtes Gerät findet so sein Update. Die Weboberfläche kommt dafür wieder aus dem Internet
-  (`local: false`, wie bei den meisten ESPHome-Geräten) statt eingebaut – Firmware rund 26 KB kleiner.
+  (`local: false`, wie bei den meisten ESPHome-Geräten) statt eingebaut – Firmware rund 26 KB kleiner. Der Kasten fragt
+  GitHub nach dem neuesten Release und zeigt dessen Version mit Direktlink – oder, solange es keine ESP8266-Datei
+  gibt, einen Hinweis auf die Testversion.
+- Klarere Namen: „Wemos D1 mini (ESP8266)“ für die Light-Firmware, „Wemos D1 mini ESP32“ für die große Firmware
+  (README, Auswahl „Lesekopf-Anschluss“; die gespeicherte Auswahl bleibt).
 - Fertige Firmwares (ESP32 und ESP8266): Hotspot mit festem Passwort **`stromzaehler`** statt offen (steht in der
   README). Hält Handys und Vorbeigehende fern; kein echter Schutz.
 - SML-Auswertung ohne Speicheranforderungen pro Telegramm (fester Knoten-Vorrat statt Baum aus Einzelblöcken) –
