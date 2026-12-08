@@ -24,6 +24,9 @@
 - **Versionsnummer der Testversion:** dev-latest heißt jetzt nach dem neuesten Release, z. B.
   `1.6.0-beta1.dev.20261208.3577cf5` („Stand nach beta1“, statt `1.6.0-dev.…`). Kopfzeile und Firmware-Bereich zeigen
   kurz „v1.6.0-beta1 · Test vom 08.12.2026“, die volle Nummer im Tooltip. Der Update-Vergleich kennt beide Schreibweisen.
+- **Version beim Eigenbau automatisch:** `pakete/version.yaml` wird nach jedem Release von einer Action auf
+  „<neuestes Release>.dev“ gesetzt. Neuer Eintrag **„Firmware gebaut“** (Zeitpunkt des Baus, auch in HA) – im
+  Dashboard unter Firmware als „· gebaut 08.12.2026 20:15“; unterscheidet auch selbst gebaute Stände.
 - **ESP8266, erster Start:** löscht einmal den Funk-/WLAN-Bereich des SDK am Ende des Flash und startet neu – nach
   einem Umstieg von Tasmota übers Netz stürzte die Firmware sonst beim ersten Start im WLAN-Treiber ab. Eigene
   Einstellungen bleiben erhalten; nach dem Update eines laufenden Geräts und nach Werkseinstellungen (auch 5× Strom

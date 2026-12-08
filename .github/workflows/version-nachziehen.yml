@@ -1,0 +1,48 @@
+name: Version nachziehen
+
+# Nach einem veröffentlichten Release (auch Beta/RC): pakete/version.yaml auf dev auf "<neuestes Release>.dev" setzen,
+# damit selbst gebaute Firmware (Pakete von GitHub/dev) die richtige Versionsbasis zeigt. Maßgeblich ist das nach
+# Version neueste Tag (Beta/RC vor der fertigen Version, -test zählt nicht) – ein später veröffentlichtes älteres
+# Release (z. B. 1.5.1 nach 1.6.0-beta1) ändert also nichts. Ein mit GITHUB_TOKEN gepushter Commit löst keine
+# weiteren Workflows aus (keine Schleife, kein neuer dev-latest-Bau).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: version-nachziehen
+  cancel-in-progress: false
+
+jobs:
+  nachziehen:
+    name: version.yaml auf dev
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write          # nur für den einen Commit auf dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          fetch-depth: 0       # alle Tags
+
+      - name: Version setzen
+        run: |
+          tag=$(git -c versionsort.suffix=-alpha -c versionsort.suffix=-beta -c versionsort.suffix=-rc \
+                  tag -l 'v[0-9]*' --sort=-v:refname | grep -v -- '-test' | head -1)
+          v="${tag#v}"
+          case "$v" in ''|*[!0-9A-Za-z.-]*) echo "Kein gültiges Release-Tag: $tag"; exit 1;; esac
+          neu="$v.dev"
+          alt=$(sed -n 's/^ *projekt_version: *"\([^"]*\)".*/\1/p' pakete/version.yaml | head -1)
+          echo "bisher: $alt  neu: $neu"
+          if [ "$alt" = "$neu" ]; then echo "Nichts zu tun."; exit 0; fi
+          sed -i "s/^\( *projekt_version: *\)\"[^\"]*\"/\1\"$neu\"/" pakete/version.yaml
+          grep -q "projekt_version: \"$neu\"" pakete/version.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pakete/version.yaml
+          git commit -m "Version für Eigenbau: $neu (nach $tag)"
+          git push origin HEAD:dev

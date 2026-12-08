@@ -1529,6 +1529,10 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       if (x.datum && y.datum) return x.datum !== y.datum ? x.datum > y.datum : String(a) !== String(b);
       return !!x.datum && x.nach;                                  // Teststand nach dem Release ist neuer als das Release
     };
+    // Zeitpunkt des Baus (Eintrag „Firmware gebaut“, ISO-Zeit) als „ · gebaut 08.12.2026 20:15“
+    const gebaut = () => { const d = T.firmware_gebaut ? new Date(T.firmware_gebaut) : null;
+      return d && !isNaN(d) ? ' · gebaut ' + d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' +
+        d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : ''; };
     // Teststand kurz: 1.6.0-beta1.dev.20261208.3577cf5 → 1.6.0-beta1 · Test vom 08.12.2026 (voller Stand im Tooltip)
     const kurzVer = v => { const l = verLesen(v); if (!l.datum) return String(v || '');
       return l.basis + ' · Test vom ' + l.datum.slice(6, 8) + '.' + l.datum.slice(4, 6) + '.' + l.datum.slice(0, 4); };
@@ -1676,7 +1680,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       show('sub_fw', hasUpd || hasReset || eigen);
       if (eigen) {
         ghPruefen();
-        setText('fw_ist', 'v' + kurzVer(fwVersion));
+        setText('fw_ist', 'v' + kurzVer(fwVersion) + gebaut());
         setHidden('fw_r_upd', false);
         let txt = '<span class="mut">prüfe …</span>';
         if (GH.stand === 'ok') txt = neuer(GH.tag, fwVersion)
@@ -1733,7 +1737,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       const BOARDS = { 'esp32dev': 'ESP32-DevKit', 'd1-mini-esp32': 'Wemos D1 mini ESP32', 'esp32-c3': 'ESP32-C3', 'wt32-eth01': 'WT32-ETH01' };
       const ver = fwVersion ? 'v' + kurzVer(fwVersion) : (UPD.current ? 'v' + kurzVer(UPD.current) : '–');
       const brd = T.firmware_board ? ' · ' + (BOARDS[T.firmware_board] || T.firmware_board) : '';
-      setText('fw_ist', ver + brd);
+      setText('fw_ist', ver + brd + gebaut());
       const fwTitel = (devDatum(fwVersion) ? 'Stand ' + fwVersion + '\n' : '') + (T.firmware_board ? 'Firmware für ' + (BOARDS[T.firmware_board] || T.firmware_board) + ' – Updates kommen aus manifest-' + T.firmware_board + '.json' : '');
       if ($('fw_ist').title !== fwTitel) $('fw_ist').title = fwTitel;
       setHidden('fw_reset', !hasReset);

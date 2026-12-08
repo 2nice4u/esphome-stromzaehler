@@ -1,0 +1,5 @@
+# Versionsbasis für selbst gebaute Firmware – wird nach jedem Release automatisch gesetzt
+# (.github/workflows/version-nachziehen.yml: neuestes Release + ".dev"). Bitte nicht von Hand ändern.
+# Fertige Firmwares setzen die Version beim Bau selbst (Release = Tag, Testversion = Tag + .dev.<Datum>.<Commit>).
+substitutions:
+  projekt_version: "1.6.0-beta1.dev"

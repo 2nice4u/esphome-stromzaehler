@@ -3,14 +3,9 @@
 #   bezug_gesamt, einsp_gesamt (kWh), leistung_gesamt (W),
 #   p_l1..p_l3 (W), u_l1..u_l3 (V), netz_f (Hz)  – fehlende Werte bleiben einfach leer
 
-substitutions:
-  # Version für selbst gebaute Firmware (Pakete von GitHub/dev). Fertige Firmwares setzen sie beim Bau selbst:
-  # Release = Tag (v1.6.0-beta1 -> 1.6.0-beta1), Testversion dev-latest = neuestes Tag + .dev.<Datum>.<Commit>.
-  # Nach jedem Release anpassen: "<neuestes Release>.dev".
-  projekt_version: "1.6.0-beta1.dev"
-
 # Diagnose (Neustart-Grund, Speicher, Loop-Zeit, Ereignisprotokoll) – eigenes Paket neben dieser Datei
 packages:
+  version: !include version.yaml           # projekt_version (wird nach jedem Release automatisch gesetzt)
   diagnose: !include diagnose.yaml
 
 esphome:
@@ -309,6 +304,25 @@ text_sensor:
     entity_category: diagnostic
     update_interval: 3600s
     lambda: return {"${projekt_version}"};
+  # Zeitpunkt des Baus – unterscheidet auch selbst gebaute Stände (ESPHome kennt ihn beim Übersetzen)
+  - platform: template
+    name: "Firmware gebaut"
+    icon: mdi:hammer-wrench
+    entity_category: diagnostic
+    device_class: timestamp
+    update_interval: 3600s
+    lambda: |-
+      // ohne gmtime/strftime (kostet beim ESP8266 ~1 kB RAM): Tage seit 1970 -> Datum (H. Hinnant)
+      const uint32_t t = (uint32_t) App.get_build_time();
+      const int32_t z = (int32_t) (t / 86400) + 719468, era = z / 146097;
+      const uint32_t doe = z - era * 146097, yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+      const uint32_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100), mp = (5 * doy + 2) / 153;
+      const unsigned d = doy - (153 * mp + 2) / 5 + 1, m = mp < 10 ? mp + 3 : mp - 9;
+      const int y = (int) yoe + era * 400 + (m <= 2);
+      const uint32_t s = t % 86400;
+      char b[32];
+      snprintf(b, sizeof(b), "%04d-%02u-%02uT%02u:%02u:%02u+00:00", y, m, d, (unsigned) (s / 3600), (unsigned) (s / 60 % 60), (unsigned) (s % 60));
+      return {b};
 
   - platform: template
     id: zaehler_modell_ts

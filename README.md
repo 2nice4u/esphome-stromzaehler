@@ -824,7 +824,7 @@ normaler Lage 0 %, nach Netzwerkausfällen alles ohne Neustart wieder da, Einste
 | Zähler-Status | Protokoll, Fehlerquote, Telegramme, Fehler mit Grund, verworfene Werte; während „Automatisch erkennen“ was gerade probiert wird (nur Universal) |
 | Zähler erkannt | aus dem Telegramm: Hersteller und Zählernummer (SML, z. B. „Logarex (LOG) · 1 LOG 00 6517 1486“) bzw. Typ (D0) (nur Universal) |
 | Zähler Fehlerquote | % verworfener Telegramme der letzten 1000 – z. B. für eine Warnung, wenn der Lesekopf abfällt |
-| Zählermodell, Projektversion, Laufzeit, WLAN-Signal | Diagnose |
+| Zählermodell, Projektversion, Firmware gebaut, Laufzeit, WLAN-Signal | Diagnose (Firmware gebaut = Zeitpunkt des Baus, unterscheidet auch selbst gebaute Stände) |
 | Temperatur, Luftfeuchte, Luftdruck, Taupunkt, Klimasensor | nur mit Klima-Paket |
 | PV Leistung, PV heute, PV gesamt, Hausverbrauch, Eigenverbrauch heute | nur mit eingerichteter PV-Quelle |
 | Web-Zugang zurücksetzen | Knopf: Zugangsschutz aufheben (falls das Passwort vergessen ist) |
