@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cctype>
 #include <cstring>
 #include <map>
 #include <string>
@@ -222,6 +223,23 @@ inline uint16_t crc_schritt(uint16_t c, uint8_t b) {
   return c;
 }
 
+// Herstellerkürzel (FLAG-ID, DIN 43863-5 bzw. Kennung "/XXX…" bei D0) → Name. Unbekannte Kürzel bleiben leer.
+inline const char *hersteller_name(const char *f) {
+  static const char *const T[][2] = {
+    {"APA", "Apator"}, {"DZG", "DZG"}, {"EBZ", "eBZ"}, {"EFR", "EFR"}, {"ELS", "Elster"}, {"EMH", "EMH"},
+    {"ESY", "EasyMeter"}, {"HAG", "Hager"}, {"HLY", "Holley"}, {"ISK", "Iskraemeco"}, {"ITF", "Itron"},
+    {"KAM", "Kamstrup"}, {"KFM", "Kaifa"}, {"LGZ", "Landis+Gyr"}, {"LOG", "Logarex"}, {"SAG", "Sagemcom"},
+    {"ZPA", "ZPA"},
+  };
+  for (auto &e : T) if (strncmp(f, e[0], 3) == 0) return e[1];
+  return "";
+}
+// "Logarex (LOG)" bzw. "Hersteller XYZ"
+inline std::string hersteller_text(const char *f) {
+  const char *n = hersteller_name(f);
+  return *n ? std::string(n) + " (" + std::string(f, 3) + ")" : "Hersteller " + std::string(f, 3);
+}
+
 class Leser {
  public:
   Leser() {
@@ -282,6 +300,9 @@ class Leser {
 
   // Info
   std::string modell;      // Modellname aus der Auswahl (leer bei Automatisch)
+  // Aus dem Telegramm erkannter Zähler, z. B. "Logarex (LOG) · 1 LOG 00 6517 1486" (SML: Server-ID) oder
+  // "Logarex (LOG) · LK13BE803039" (D0: Kennungszeile). Leer, solange nichts erkannt ist.
+  std::string erkannt_text;
   bool lk13_init = false;  // Logarex LK13BE: Init-Sequenz senden
   std::string roh;         // letztes Telegramm lesbar (für Dashboard/Fehlersuche) – lesen über roh_abholen()
   // Beim ESP8266 wird der Text nicht bei jedem Telegramm gebaut (bis zu ~1 kB je Sekunde, zerstückelt den Heap),
@@ -469,6 +490,7 @@ class Leser {
       if (sml_uint(f, f.kind(body, 0)) != 0x0701) continue;   // GetListResponse
       const SmlKnoten &glr = f.kind(body, 1);
       if (glr.typ != 7 || glr.n < 5) continue;
+      sml_server_id_(f, f.kind(glr, 1));
       const SmlKnoten &liste = f.kind(glr, 4);
       for (size_t ei = 0; ei < liste.n; ei++) {
         const SmlKnoten &e = f.kind(liste, ei);
@@ -530,6 +552,22 @@ class Leser {
     return true;
   }
 
+  // Server-ID (DIN 43863-5): [0] Kennung, [1] Sparte, [2..4] Herstellerkürzel, [5] Fabrikationsblock,
+  // [6..9] Fabrikationsnummer → "Hersteller · 1 LOG 00 6517 1486"
+  void sml_server_id_(const SmlDatei &f, const SmlKnoten &k) {
+    if (k.len < 10) return;
+    const uint8_t *b = f.wert(k);
+    const uint8_t *x = b + (k.len - 10);   // manche Zähler setzen Bytes davor; die Nummer steht immer am Ende
+    for (int i = 2; i < 5; i++) if (x[i] < 'A' || x[i] > 'Z') return;
+    const char fl[4] = {(char) x[2], (char) x[3], (char) x[4], 0};
+    const uint32_t nr = ((uint32_t) x[6] << 24) | ((uint32_t) x[7] << 16) | ((uint32_t) x[8] << 8) | x[9];
+    char z[64];
+    snprintf(z, sizeof(z), " · %u %s %02u %04u %04u", (unsigned) (x[1] % 10), fl, (unsigned) (x[5] % 100),
+             (unsigned) (nr / 10000 % 10000), (unsigned) (nr % 10000));
+    std::string t = hersteller_text(fl) + z;
+    if (t != erkannt_text) erkannt_text = t;
+  }
+
   static const char *einheit_name_(uint8_t e) {
     switch (e) {
       case 27: return "W";
@@ -587,6 +625,15 @@ class Leser {
     if (z.empty()) return false;
     if (z[0] == '/') {                     // Kennung: neues Telegramm
       kennung_ = z;
+      // "/LOG5LK13BE803039": Herstellerkürzel, Baudzeichen, Typ/Kennung des Zählers
+      if (z.size() >= 6 && isupper((unsigned char) z[1]) && isupper((unsigned char) z[2]) && isalpha((unsigned char) z[3])) {
+        char fl[4] = {z[1], z[2], (char) toupper((unsigned char) z[3]), 0};
+        std::string rest = z.substr(5);
+        while (!rest.empty() && (rest[0] == '\\' || rest[0] == '@' || rest[0] == ' ')) rest.erase(0, rest[0] == '\\' ? 2 : 1);
+        while (!rest.empty() && (rest.back() == ' ' || rest.back() == '\r')) rest.pop_back();
+        std::string t = hersteller_text(fl) + (rest.empty() ? "" : " · " + rest.substr(0, 32));
+        if (t != erkannt_text) erkannt_text = t;
+      }
       neu_.leeren();
       tarif_[0] = tarif_[1] = tarif_[2] = tarif_[3] = NAN;
       p_bez_ = p_lief_ = p_saldo255_ = NAN;

@@ -333,6 +333,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
    <div class="sub" id="sub_me" style="--sacc:var(--me)" hidden>
     <div class="subh"><span style="color:var(--me)">${ic(P.meter, 16)}</span>Zähler</div>
     <select class="in full" id="me_sel" aria-label="Zähler auswählen"></select>
+    <div class="row" id="me_erk_r" hidden style="margin-top:6px"><span class="lb">Erkannt</span><span id="me_erk" title="Aus dem Telegramm: Hersteller und Zählernummer (SML) bzw. Typ (D0)">–</span></div>
     <div class="sm mut" id="me_stat" style="margin-top:8px">–</div>
     <div class="row" id="me_typ_r" hidden><span class="lb">Lesekopf-Typ</span><select class="in" id="me_typ" aria-label="Lesekopf-Typ" title="Selbst verkabelter Lesekopf oder fertiger WLAN-Lesekopf mit eingebautem ESP32-C3 – nach der Auswahl startet der ESP neu"></select></div>
     <div class="hint" id="me_typ_h" hidden style="margin:-2px 0 6px"></div>
@@ -835,6 +836,8 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
         return `<span class="fq" style="--fq:${f}" title="Anteil verworfener Telegramme der letzten ${n}">Fehlerquote ${q} %</span>`;
       });
       setHTML('me_stat', st.join('<br>'));
+      setHidden('me_erk_r', !T.zaehler_erkannt);
+      setText('me_erk', T.zaehler_erkannt || '–');
       if (T.zaehler_rohdaten != null) setText('me_raw', String(T.zaehler_rohdaten));
     }
 

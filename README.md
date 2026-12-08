@@ -749,7 +749,8 @@ normaler Lage 0 %, nach Netzwerkausfällen alles ohne Neustart wieder da, Einste
 | Regelabweichung | mittlere Abweichung von 0 W in den letzten 30 s, nur wenn die Leistung um 0 pendelt (Nulleinspeisung) – zum Beurteilen der Regelung, nicht zum Regeln; im Dashboard „Ausgeglichen · Regelabweichung ±… W“ |
 | Zählerdaten Alter | Sekunden seit den letzten Zählerdaten (Diagnose) |
 | Zähler | Auswahl des Zählers (nur Universal) |
-| Zähler-Status | Protokoll, Fehlerquote, Telegramme, Fehler mit Grund, verworfene Werte (nur Universal) |
+| Zähler-Status | Protokoll, Fehlerquote, Telegramme, Fehler mit Grund, verworfene Werte; während „Automatisch erkennen“ was gerade probiert wird (nur Universal) |
+| Zähler erkannt | aus dem Telegramm: Hersteller und Zählernummer (SML, z. B. „Logarex (LOG) · 1 LOG 00 6517 1486“) bzw. Typ (D0) (nur Universal) |
 | Zähler Fehlerquote | % verworfener Telegramme der letzten 1000 – z. B. für eine Warnung, wenn der Lesekopf abfällt |
 | Zählermodell, Projektversion, Laufzeit, WLAN-Signal | Diagnose |
 | Temperatur, Luftfeuchte, Luftdruck, Taupunkt, Klimasensor | nur mit Klima-Paket |

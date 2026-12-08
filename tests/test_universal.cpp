@@ -182,6 +182,18 @@ int main() {
     // D0-Push ohne "!": Pausenerkennung über den Überlauf
     Leser P; P.waehlen("eBZ DD3 OD · D0"); uint32_t tp = 0xFFFFFFFFu - 500; P.tick(tp);
     feed(P, ebz.substr(0, ebz.find("!\r\n")), tp); tp += 2000; CHECK(P.tick(tp)); }
+  // Zählererkennung: SML-Server-ID und D0-Kennung
+  { Leser L; uint32_t t = 0; L.waehlen("x · SML");
+    CHECK(feed(L, datei("sml.bin"), t) >= 1 && L.erkannt_text == "Landis+Gyr (LGZ) · 1 LGZ 00 5152 4694");
+    Leser D; D.waehlen("x · D0");
+    feed(D, "/LOG5LK13BE803039\r\n\r\n1-0:1.8.0*255(001234.5678*kWh)\r\n!\r\n", t);
+    CHECK(D.erkannt_text == "Logarex (LOG) · LK13BE803039");
+    Leser E; E.waehlen("x · D0");
+    feed(E, "/ISk5\\2MT174-0001\r\n\r\n1-0:1.8.0*255(001234.5678*kWh)\r\n!\r\n", t);
+    CHECK(E.erkannt_text == "Iskraemeco (ISK) · MT174-0001");
+    Leser X; X.waehlen("x · D0");
+    feed(X, "/XYZ5ABC\r\n\r\n1-0:1.8.0*255(001234.5678*kWh)\r\n!\r\n", t);
+    CHECK(X.erkannt_text == "Hersteller XYZ · ABC"); }
   // Automatisch erkennen: Suchanzeige und Fund
   { Leser L; L.waehlen("Automatisch erkennen"); uint32_t t = 1000; L.tick(t);
     std::string st = L.status(t + 3000);

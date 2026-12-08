@@ -260,6 +260,17 @@ interval:
           b = !b;
 
 text_sensor:
+  # Aus dem Telegramm erkannt: Hersteller und Zählernummer (SML) bzw. Typ (D0)
+  - platform: template
+    id: zaehler_erkannt
+    name: "Zähler erkannt"
+    icon: mdi:card-account-details-outline
+    entity_category: diagnostic
+    update_interval: 60s
+    lambda: |-
+      const std::string &t = zu::leser().erkannt_text;
+      if (t.empty()) return {};
+      return t;
   - platform: template
     id: zaehler_status
     name: "Zähler-Status"

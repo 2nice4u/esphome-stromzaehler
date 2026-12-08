@@ -52,6 +52,9 @@
   (`local: false`, wie bei den meisten ESPHome-Geräten) statt eingebaut – Firmware rund 26 KB kleiner. Der Kasten fragt
   GitHub nach dem neuesten Release und zeigt dessen Version mit Direktlink – oder, solange es keine ESP8266-Datei
   gibt, einen Hinweis auf die Testversion.
+- **Zählererkennung:** „Zähler erkannt“ zeigt Hersteller und Zählernummer aus dem Telegramm – bei SML aus der
+  Server-ID (z. B. „Logarex (LOG) · 1 LOG 00 6517 1486“, wie auf dem Typenschild), bei D0 aus der Kennungszeile
+  (z. B. „Iskraemeco (ISK) · MT174-0001“). Im Dashboard unter Einstellungen → Zähler, in HA als Diagnose-Eintrag.
 - **Spitzenleistung:** „Spitzenleistung Bezug heute“ und „… Einspeisung heute“ (W), um Mitternacht zurückgesetzt.
   Im Dashboard eine Karte mit Uhrzeit und dem Vortag; die Kacheln füllen sich wie Balken zum direkten Vergleich.
 - **Regelabweichung:** zeigt, wie gut eine Nulleinspeisung um 0 W regelt (mittlere Abweichung der letzten 30 s,
