@@ -1676,7 +1676,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       show('sub_fw', hasUpd || hasReset || eigen);
       if (eigen) {
         ghPruefen();
-        setText('fw_ist', 'v' + fwVersion);
+        setText('fw_ist', 'v' + kurzVer(fwVersion));
         setHidden('fw_r_upd', false);
         let txt = '<span class="mut">prüfe …</span>';
         if (GH.stand === 'ok') txt = neuer(GH.tag, fwVersion)
