@@ -197,6 +197,15 @@ RX0/TX0 verwenden, IO0 beim Einschalten auf GND (Lesekopf vorher abziehen).
 Danach `http://stromzaehler-xxxxxx.local/` (oder die IP aus dem Router) öffnen und unter **Einstellungen** Zähler und
 bei Bedarf Ortsnetz einstellen.
 
+> **Wo ist das Gerät nach der Einrichtung?** Anders als bei Tasmota zeigt die Einrichtungsseite keine neue IP und
+> leitet nicht weiter: ESPHome schaltet den Hotspot ab, sobald das Heim-WLAN verbunden ist, und das Handy verliert die
+> Seite. Das Gerät heißt aber genau wie der Hotspot – aus dem Hotspot `stromzaehler-a1b2c3` wird
+> **`http://stromzaehler-a1b2c3.local/`** (Handy wieder ins Heim-WLAN; am PC klappt `.local` fast immer, am Handy
+> je nach Browser). Sonst die IP in der Geräteliste des Routers suchen; Home Assistant meldet das Gerät von selbst.
+> **Mit IP-Anzeige:** über [web.esphome.io](https://web.esphome.io) per USB einrichten („Connect“ → WLAN einrichten) –
+> danach zeigt die Seite „Gerät besuchen“ mit der Adresse (nicht bei der Light-Firmware, deren USB-Anschluss gehört
+> dem Lesekopf).
+
 **Gerätename:** Die fertige Firmware hängt das Ende der MAC-Adresse an, z. B. **`stromzaehler-a1b2c3`** – für den
 Hotspot, die Adresse `…local`, Home Assistant und das MQTT-Topic (wenn das Feld leer bleibt). So kommen sich mehrere
 Geräte im selben Netz nicht in die Quere. Die Endung steht auch auf der Einrichtungsseite und in der Router-Liste.
@@ -293,7 +302,8 @@ Der ESP8266 hat nur einen vollwertigen seriellen Anschluss, und der gehört dem 
 
 **Einrichten:** `stromzaehler-esp8266.factory.bin` per [web.esphome.io](https://web.esphome.io) flashen (beim
 ESP-01S mit einem USB-Adapter für ESP-01; Improv per USB gibt es hier nicht), Hotspot **stromzaehler-xxxxxx** öffnen (Passwort `stromzaehler`) und das
-eigene WLAN wählen. Danach auf der Weboberfläche oder in Home Assistant den Zähler wählen (oder „Automatisch
+eigene WLAN wählen. Die Weboberfläche ist danach unter `http://stromzaehler-xxxxxx.local/` erreichbar (gleicher
+Name wie der Hotspot, sonst IP aus dem Router). Dort oder in Home Assistant den Zähler wählen (oder „Automatisch
 erkennen“ lassen). Was die Suche gerade probiert, zeigt „Zähler-Status“, z. B. „Suche: D0 Anfrage 300 · noch 52 s ·
 Runde 2 · 0 Bytes empfangen“ – kommen gar keine Bytes an, sitzt der Lesekopf nicht richtig oder an den falschen Pins.
 Eine Runde durch alle Protokolle dauert gut 2 Minuten, die Suche läuft so lange weiter, bis etwas gefunden ist. Die Zählerauswahl ist bei der Light-Firmware nach
