@@ -17,6 +17,14 @@ api:
 ota:
   - platform: esphome
 
+# Notausgang ohne USB und ohne Home Assistant: 5× Strom aus und wieder an, jeweils innerhalb von 10 s nach dem
+# vorigen Einschalten → Werkseinstellungen (WLAN, Einstellungen, Web-Passwort weg), danach Hotspot.
+# Nach dem WLAN eingeordnet (setup_priority), damit beim ESP8266 die gespeicherten WLAN-Daten an ihrem Platz bleiben.
+factory_reset:
+  resets_required: 5
+  max_delay: 10s
+  setup_priority: 90
+
 button:
   # Löscht alle Einstellungen (WLAN, API-Schlüssel, Zähler, Ortsnetz, MQTT, Verlauf) und startet neu.
   # Nur im Dashboard (mit Sicherheitsabfrage), nicht in Home Assistant.

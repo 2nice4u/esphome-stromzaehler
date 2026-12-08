@@ -14,7 +14,9 @@ packages:
   zaehler: !include ../zaehler/universal.yaml
   kern: !include ../pakete/kern.yaml
   zugang: !include ../pakete/firmware-zugang.yaml
+  webschutz: !include ../pakete/zugang.yaml
   light: !include ../pakete/light.yaml        # nach allen gemeinsamen Paketen
+  webschutz_light: !include ../pakete/zugang-light.yaml
   light_auswahl: !include ../pakete/light-auswahl.yaml   # kurze Zählerauswahl (ersetzt die lange)
 
 # WLAN ohne secrets: beim ersten Start (und wenn das WLAN nicht erreichbar ist) Hotspot "stromzaehler-xxxxxx",

@@ -598,7 +598,10 @@ Netz aus der Liste wählen (oder „Anderes Netz“ für versteckte), Passwort, 
 ## Zugangsschutz
 
 Dashboard und Web-Server lassen sich mit Benutzer und Passwort schützen: **Einstellungen → Zugang**. Ab Werk aus.
-Enthalten in der fertigen Firmware; für eigene Builds `pakete/zugang.yaml` in die Vorlage aufnehmen.
+Enthalten in der fertigen Firmware; für eigene Builds `pakete/zugang.yaml` in die Vorlage aufnehmen. Bei der
+**Light-Firmware (ESP8266)** stellt man es auf der ESPHome-Weboberfläche oder in Home Assistant ein: **„Web Benutzer“**
+(leer = kein Schutz) und **„Web Passwort ändern“** – das Feld zeigt danach nur „gesetzt“, das Passwort taucht nicht
+im Klartext im HA-Verlauf auf. Am ESP8266 höchstens 16 Zeichen Benutzer und 24 Zeichen Passwort.
 
 - Anmeldung per Digest – das Passwort geht nicht im Klartext übers Netz. Der ESP kann kein HTTPS: im eigenen Netz
   in Ordnung, ins Internet freigeben sollte man ihn nicht.
@@ -608,7 +611,11 @@ Enthalten in der fertigen Firmware; für eigene Builds `pakete/zugang.yaml` in d
   Vorbeigehende fern, ist aber kein echter Schutz – es steht ja hier. Eigene Builds nehmen `ap_password` aus den
   secrets.
 - **Passwort vergessen?** In Home Assistant beim Gerät den Knopf **„Web-Zugang zurücksetzen“** drücken – danach ist
-  der Schutz aus. Ohne Home Assistant: per USB neu flashen und die Werkseinstellungen wiederherstellen.
+  der Schutz aus. Ohne Home Assistant: **5× Strom aus und wieder an**, jeweils innerhalb von 10 s nach dem vorigen
+  Einschalten (z. B. Stecker ziehen, stecken, kurz warten, bis die LED blinkt, wieder ziehen …). Dann setzt sich die
+  fertige Firmware auf Werkseinstellungen zurück – WLAN, Einstellungen und Web-Passwort sind weg – und öffnet den
+  Hotspot `stromzaehler-xxxxxx` (Passwort `stromzaehler`). Ein Neustart über die Weboberfläche oder ein Update zählt
+  dabei nicht mit, nur echtes Aus- und Einschalten. Als letzter Ausweg bleibt USB.
 
 ## Fertige WLAN-Leseköpfe mit ESP32-C3
 

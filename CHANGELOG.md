@@ -52,6 +52,11 @@
   (`local: false`, wie bei den meisten ESPHome-Geräten) statt eingebaut – Firmware rund 26 KB kleiner. Der Kasten fragt
   GitHub nach dem neuesten Release und zeigt dessen Version mit Direktlink – oder, solange es keine ESP8266-Datei
   gibt, einen Hinweis auf die Testversion.
+- **Reset ohne USB:** Fertige Firmwares (ESP32 und ESP8266) setzen sich nach **5× Strom aus/an** (jeweils innerhalb
+  von 10 s) auf Werkseinstellungen zurück und öffnen den Hotspot – Notausgang, wenn das Web-Passwort vergessen ist
+  oder man an einen ESP-01S-Lesekopf nicht mit USB herankommt.
+- **Light-Firmware mit Web-Passwort:** „Web Benutzer“ und „Web Passwort ändern“ auf der ESPHome-Weboberfläche bzw. in
+  HA, Knopf „Web-Zugang zurücksetzen“ in HA. Gespeicherte WLAN-Daten bleiben beim Update erhalten.
 - **Zählererkennung:** „Zähler erkannt“ zeigt Hersteller und Zählernummer aus dem Telegramm – bei SML aus der
   Server-ID (z. B. „Logarex (LOG) · 1 LOG 00 6517 1486“, wie auf dem Typenschild), bei D0 aus der Kennungszeile
   (z. B. „Iskraemeco (ISK) · MT174-0001“). Im Dashboard unter Einstellungen → Zähler, in HA als Diagnose-Eintrag.
