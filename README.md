@@ -57,8 +57,10 @@ Für Spannung, Frequenz und Werte je Phase braucht man die **PIN vom Messstellen
 oder in Home Assistant (Eintrag **Zähler**) ausgewählt. Gilt sofort, ohne neues Flashen.
 
 - **Automatisch erkennen** (Voreinstellung): probiert nacheinander SML, D0 (sendet selbst), D0 auf Anfrage mit
-  Baudwechsel und D0 auf Anfrage mit 300 Baud, bis gültige Daten kommen. Bleiben die Daten 2 Minuten aus,
-  beginnt die Suche von vorn. Bis ein Zähler mit Anfrage gefunden ist, kann es gut 2 Minuten dauern.
+  Baudwechsel und D0 auf Anfrage mit 300 Baud, bis gültige Daten kommen (eine Runde gut 2 Minuten, danach von
+  vorn). Ist etwas gefunden, stellt sich die Auswahl „Zähler“ auf den passenden allgemeinen Eintrag (z. B. „anderer
+  SML-Zähler · SML“) – so ist er nach einem Neustart sofort aktiv. Wechselt später der Zähler, wieder „Automatisch
+  erkennen“ wählen. Was die Suche gerade probiert, zeigt „Zähler-Status“.
 - **Modell wählen:** stellt die Schnittstelle direkt passend ein und übernimmt den Modellnamen für
   ortsnetz-auslastung.de.
 - **SML:** CRC-geprüft, Skalierfaktor und Einheit aus dem Telegramm. Ein Wert wird nur übernommen, wenn die
@@ -262,18 +264,16 @@ läuft über die API; wer MQTT braucht, nimmt eine ESP32-Firmware. Getestet: Mit
 Speicherblock immer wieder auf 2–3 kB und der ESP8266 stürzte ab – ohne MQTT bleibt er auch mit offener Weboberfläche
 und 1 s Sendeintervall bei 12–16 kB.
 
-**Anschluss** (Auswahl „Lesekopf-Anschluss“, ab Werk **Automatisch erkennen**):
+**Anschluss** (Auswahl „Lesekopf-Anschluss“):
 
-| Gerät | Lesekopf TX → | Lesekopf RX → |
-|---|---|---|
-| Wemos D1 mini (ESP8266) / NodeMCU (empfohlen) | D7 (GPIO13) | D8 (GPIO15) |
-| Lesekopf mit ESP-01S | RX (GPIO3) | TX (GPIO1) – fest verdrahtet |
-| D1 mini (ESP8266), schon an RX/TX angeschlossen (z. B. von Tasmota) | RX (GPIO3) | TX (GPIO1) |
+| Auswahl | Lesekopf TX → | Lesekopf RX → | für |
+|---|---|---|---|
+| **D7/D8 · GPIO13/GPIO15** (ab Werk) | D7 (GPIO13) | D8 (GPIO15) | Wemos D1 mini (ESP8266), NodeMCU – empfohlen |
+| **RX/TX · GPIO3/GPIO1** | RX (GPIO3) | TX (GPIO1) | Lesekopf mit ESP-01S, ESP8285, oder D1 mini/NodeMCU an RX/TX (z. B. von Tasmota) |
 
 Auf dem D1 mini und dem NodeMCU stehen nur die Bezeichnungen **D7/D8** (bzw. **RX/TX**) aufgedruckt, keine
-GPIO-Nummern. VCC → 3V3, GND → G. Automatisch: Die Firmware lauscht abwechselnd an beiden Pin-Paaren, bis Zählerdaten kommen,
-und merkt sich das Paar (mit „Zähler: Automatisch erkennen“ dauert das im ungünstigsten Fall einige Minuten).
-Geräte mit 1 MB Flash (ESP-01S) nehmen nur RX/TX. Beim D1 mini ist D7/D8 zuverlässiger: RX/TX hängen dort auch am
+GPIO-Nummern. VCC → 3V3, GND → G. Geräte mit 1 MB Flash (ESP-01S, die meisten ESP8285) nehmen immer RX/TX – die
+Auswahl stellt sich dort beim Start selbst darauf. Beim D1 mini ist D7/D8 zuverlässiger: RX/TX hängen dort auch am
 USB-Chip, gegen den nicht jeder Lesekopf ankommt. Welches Paar gerade gilt, zeigt „Lesekopf Pins“ – mit der Beschriftung auf dem Board, z. B.
 „Lesekopf TX → D7 (GPIO13) · RX → D8 (GPIO15)“.
 
@@ -283,7 +283,9 @@ Der ESP8266 hat nur einen vollwertigen seriellen Anschluss, und der gehört dem 
 **Einrichten:** `stromzaehler-esp8266.factory.bin` per [web.esphome.io](https://web.esphome.io) flashen (beim
 ESP-01S mit einem USB-Adapter für ESP-01; Improv per USB gibt es hier nicht), Hotspot **stromzaehler-xxxxxx** öffnen (Passwort `stromzaehler`) und das
 eigene WLAN wählen. Danach auf der Weboberfläche oder in Home Assistant den Zähler wählen (oder „Automatisch
-erkennen“ lassen). Die Zählerauswahl ist bei der Light-Firmware nach
+erkennen“ lassen). Was die Suche gerade probiert, zeigt „Zähler-Status“, z. B. „Suche: D0 Anfrage 300 · noch 52 s ·
+Runde 2 · 0 Bytes empfangen“ – kommen gar keine Bytes an, sitzt der Lesekopf nicht richtig oder an den falschen Pins.
+Eine Runde durch alle Protokolle dauert gut 2 Minuten, die Suche läuft so lange weiter, bis etwas gefunden ist. Die Zählerauswahl ist bei der Light-Firmware nach
 Protokoll statt nach Modell (SML, D0 sendet selbst, D0 mit Anfrage, D0 mit 300 Baud, Logarex LK13BE) – für die
 Auswertung zählt nur das, und die lange Modellliste ist dem ESP8266 zu groß.
 

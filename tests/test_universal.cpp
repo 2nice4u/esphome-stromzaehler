@@ -182,6 +182,16 @@ int main() {
     // D0-Push ohne "!": Pausenerkennung über den Überlauf
     Leser P; P.waehlen("eBZ DD3 OD · D0"); uint32_t tp = 0xFFFFFFFFu - 500; P.tick(tp);
     feed(P, ebz.substr(0, ebz.find("!\r\n")), tp); tp += 2000; CHECK(P.tick(tp)); }
+  // Automatisch erkennen: Suchanzeige und Fund
+  { Leser L; L.waehlen("Automatisch erkennen"); uint32_t t = 1000; L.tick(t);
+    std::string st = L.status(t + 3000);
+    CHECK(L.sucht() && st.find("Suche: ") == 0 && st.find("noch 12 s") != std::string::npos
+          && st.find("Runde 1") != std::string::npos && st.find("0 Bytes") != std::string::npos);
+    Modus m = D0_300;
+    CHECK(!L.fund_abholen(m));
+    CHECK(feed(L, datei("sml_einheit.bin"), t) == 1 && !L.sucht());
+    CHECK(L.fund_abholen(m) && m == SML && !L.fund_abholen(m));   // nur einmal
+    CHECK(L.status(t).find("erkannt: ") == 0); }
   std::cout << (fails ? "TESTS FEHLGESCHLAGEN: " : "alle Tests ok ") << fails << "\n";
   return fails != 0;
 }

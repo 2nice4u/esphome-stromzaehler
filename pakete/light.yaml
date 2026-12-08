@@ -89,9 +89,10 @@ sensor:
 text_sensor:
   # Weniger Einträge = weniger Last beim Zustandsabgleich mit HA und beim Verbinden der Webseite (jeder Eintrag
   # wird dabei auf einmal geschickt). Diese bleiben intern – Werte laufen weiter, nur nicht nach außen.
+  # Zähler-Status sichtbar: zeigt während "Automatisch erkennen", was gerade probiert wird. Aktualisiert alle 5 s,
+  # solange gesucht wird, sonst alle 30 s (siehe interval unten).
   - id: !extend zaehler_status
-    internal: true
-    update_interval: 30s
+    update_interval: never
   - id: !extend zaehler_rohdaten
     update_interval: 60s
   - id: !extend zaehler_modell_ts
@@ -128,3 +129,13 @@ text_sensor:
         snprintf(b, sizeof(b), "bereit – Lesekopf vor einen Spiegel halten und „Lesekopf testen“ drücken");
       return {std::string(b)};
 
+interval:
+  - interval: 5s
+    then:
+      - lambda: |-
+          static uint32_t zuletzt = 0;
+          const uint32_t jetzt = millis();
+          if (zu::leser().sucht() || zuletzt == 0 || jetzt - zuletzt >= 30000) {
+            zuletzt = jetzt;
+            id(zaehler_status).update();
+          }

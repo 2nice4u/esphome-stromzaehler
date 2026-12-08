@@ -149,6 +149,27 @@ select:
           ESP_LOGI("zaehler", "Auswahl: %s -> %s", x.c_str(), zu::modus_name(zu::leser().gewaehlt()));
 
 interval:
+  # "Automatisch erkennen" hat etwas gefunden: Auswahl "Zähler" auf den passenden allgemeinen Eintrag stellen
+  # ("SML-Zähler · SML", "anderer D0-Zähler … · D0 Anfrage 300" usw.) – so ist der Fund nach einem Neustart gleich aktiv.
+  # Wechselt der Zähler später, wieder "Automatisch erkennen" wählen.
+  - interval: 1s
+    then:
+      - lambda: |-
+          zu::Modus m;
+          if (!zu::leser().fund_abholen(m)) return;
+          const char *endung = m == zu::SML ? " · SML" : m == zu::D0_PUSH ? " · D0"
+                             : m == zu::D0_SCHNELL ? " · D0 Anfrage" : " · D0 Anfrage 300";
+          const size_t el = strlen(endung);
+          auto *s = id(zaehler_auswahl);
+          for (size_t i = 0; i < s->size(); i++) {
+            const char *o = s->option_at(i);
+            const size_t ol = strlen(o);
+            if (ol < el || strcmp(o + ol - el, endung) != 0) continue;
+            if (!strstr(o, "SML-Zähler") && !strstr(o, "D0-Zähler")) continue;   // nur allgemeine Einträge
+            ESP_LOGI("zaehler", "Automatisch erkannt: %s – Auswahl auf \"%s\" gestellt", zu::modus_name(m), o);
+            s->make_call().set_index(i).perform();
+            break;
+          }
   # Schnittstelle lesen, Anfragen senden, Baudrate umstellen
   - interval: 10ms
     then:

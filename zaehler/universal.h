@@ -259,6 +259,13 @@ class Leser {
   const Werte &werte() const { return werte_; }
   Modus aktiv() const { return aktiv_; }
   Modus gewaehlt() const { return gewaehlt_; }
+  bool sucht() const { return gewaehlt_ == AUTO && !erkannt_; }
+  // "Automatisch erkennen" hat eine Betriebsart gefunden: einmal true mit der Betriebsart (danach false), damit die
+  // Auswahl "Zähler" auf den Fund gestellt werden kann – so ist er nach einem Neustart gleich aktiv
+  bool fund_abholen(Modus &m) {
+    if (!fund_) return false;
+    fund_ = false; m = aktiv_; return true;
+  }
 
   // Ausgaben an den Aufrufer
   std::string ausgabe;     // jetzt senden, danach leeren
@@ -287,6 +294,16 @@ class Leser {
     char b[320];
     std::string m = modus_name(aktiv_);
     if (gewaehlt_ == AUTO) m = (erkannt_ ? "erkannt: " : "suche: ") + m;
+    if (sucht() && !start_offen_) {
+      // Suche läuft: was gerade probiert wird, wie lange noch, und ob überhaupt etwas ankommt
+      const uint32_t lauf = jetzt - phase_start_, dauer = auto_dauer_(aktiv_);
+      const uint32_t rest = lauf < dauer ? (dauer - lauf + 999) / 1000 : 0;
+      const uint32_t n = bytes_gesamt - phase_bytes_;
+      snprintf(b, sizeof(b), "Suche: %s · noch %u s · Runde %u · %u Bytes empfangen%s", modus_name(aktiv_),
+               (unsigned) rest, (unsigned) auto_runden + 1, (unsigned) n,
+               n == 0 ? " (kommt nichts an: Lesekopf ausrichten, Pins prüfen)" : "");
+      return b;
+    }
     if (telegramme_ok_ms_ == 0)
       snprintf(b, sizeof(b), "%s · noch kein gültiges Telegramm (%u Bytes empfangen)", m.c_str(), (unsigned) bytes_gesamt);
     else
@@ -358,6 +375,7 @@ class Leser {
     bcc_aktiv_ = bcc_naechstes_ = bcc_ende_ = false;
     d0_zustand_ = D0_RUHE;
     phase_start_ = jetzt;
+    phase_bytes_ = bytes_gesamt;
     naechste_abfrage_ = jetzt + 1500;   // erste Anfrage kurz nach dem Umschalten
     baud_um_ = 0;
   }
@@ -368,7 +386,7 @@ class Leser {
     telegramme++;
     telegramme_ok_ms_ = jetzt;
     fenster_(false);
-    if (gewaehlt_ == AUTO) erkannt_ = true;
+    if (gewaehlt_ == AUTO && !erkannt_) { erkannt_ = true; fund_ = true; }
   }
 
   // ---------- SML ----------
@@ -755,7 +773,8 @@ class Leser {
   };
 
   Modus gewaehlt_ = AUTO, aktiv_ = SML;
-  bool erkannt_ = false;
+  bool erkannt_ = false, fund_ = false;
+  uint32_t phase_bytes_ = 0;   // bytes_gesamt beim Wechsel der Betriebsart (Anzeige während der Suche)
   bool start_offen_ = true;
   int auto_idx_ = 0;
   uint32_t phase_start_ = 0, telegramme_ok_ms_ = 0, letztes_byte_ = 0;
@@ -799,6 +818,7 @@ inline bool Leser::tick(uint32_t jetzt) {
   if (start_offen_) {
     start_offen_ = false;
     phase_start_ = jetzt;
+    phase_bytes_ = bytes_gesamt;
     naechste_abfrage_ = jetzt + 1500;
   }
   // verzögerter Baudwechsel (nach dem ACK bzw. nach dem Telegramm)

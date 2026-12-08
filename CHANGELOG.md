@@ -52,6 +52,12 @@
   (`local: false`, wie bei den meisten ESPHome-Geräten) statt eingebaut – Firmware rund 26 KB kleiner. Der Kasten fragt
   GitHub nach dem neuesten Release und zeigt dessen Version mit Direktlink – oder, solange es keine ESP8266-Datei
   gibt, einen Hinweis auf die Testversion.
+- **„Automatisch erkennen“ übernimmt den Fund:** Ist das Protokoll gefunden, stellt sich die Auswahl „Zähler“ auf
+  den passenden allgemeinen Eintrag – nach einem Neustart ist er sofort aktiv statt neu zu suchen. „Zähler-Status“
+  zeigt während der Suche, was gerade probiert wird, wie lange noch, welche Runde und wie viele Bytes ankommen
+  (0 Bytes = Lesekopf/Pins prüfen). In der Light-Firmware ist „Zähler-Status“ dafür wieder sichtbar.
+- ESP8266: „Lesekopf-Anschluss“ nur noch **D7/D8** (ab Werk) oder **RX/TX** – die automatische Pin-Suche entfällt.
+  Geräte mit 1 MB Flash nehmen immer RX/TX. Wer bisher RX/TX gewählt hatte, stellt es einmal neu ein.
 - Klarere Namen: „Wemos D1 mini (ESP8266)“ für die Light-Firmware, „Wemos D1 mini ESP32“ für die große Firmware
   (README, Auswahl „Lesekopf-Anschluss“; die gespeicherte Auswahl bleibt).
 - Fertige Firmwares (ESP32 und ESP8266): Hotspot mit festem Passwort **`stromzaehler`** statt offen (steht in der
