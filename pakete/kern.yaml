@@ -73,6 +73,19 @@ globals:
     type: uint32_t
     restore_value: true
     initial_value: "0"
+  # Spitzenleistung: [0] Bezug heute, [1] Einspeisung heute, [2] Bezug gestern, [3] Einspeisung gestern (W, NAN = keine)
+  - id: spitzen_w
+    type: float[4]
+    restore_value: true
+    initial_value: "{NAN, NAN, NAN, NAN}"
+  - id: spitzen_ts          # Zeitpunkte dazu (Unix-Zeit, 0 = keiner)
+    type: uint32_t[4]
+    restore_value: true
+    initial_value: "{0, 0, 0, 0}"
+  - id: spitzen_tag         # Tag (fortlaufende Nummer), zu dem "heute" gehört
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
   - id: zaehler_last_ms     # letzte Zählerdaten (millis), 0 = noch keine
     type: uint32_t
     restore_value: false
@@ -161,6 +174,66 @@ sensor:
       gesendet = millis();
       return v;
 
+  # ---- Regelabweichung: wie gut eine Nulleinspeisung um 0 W regelt ----
+  # Mittlere Abweichung von 0 W über die letzten 30 s (1 Wert je Sekunde). Nur wenn die Leistung tatsächlich um 0
+  # pendelt (Mittel höchstens ±50 W, kein Wert über 500 W) – sonst leer. Wird nicht zum Regeln benutzt, nur zur
+  # Beurteilung (z. B. ±10 W = regelt sauber, ±80 W = schwingt).
+  - platform: template
+    id: regelabweichung
+    name: "Regelabweichung"
+    icon: mdi:target
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    state_class: measurement
+    update_interval: 1s
+    lambda: |-
+      static constexpr int N = 30;
+      static float r[N];
+      static uint8_t pos = 0, n = 0;
+      static uint32_t gesendet = 0;
+      const uint32_t jetzt = millis(), last = id(zaehler_last_ms);
+      if (last == 0 || jetzt - last > 10000 || !id(leistung_gesamt).has_state() || std::isnan(id(leistung_gesamt).state)) n = 0;
+      else { r[pos] = id(leistung_gesamt).state; pos = (pos + 1) % N; if (n < N) n++; }
+      if (gesendet && jetzt - gesendet < 10000) return {};        // alle 10 s senden
+      gesendet = jetzt;
+      if (n < 10) return NAN;
+      float s = 0, sa = 0, ma = 0;
+      for (int i = 0; i < n; i++) { s += r[i]; sa += fabsf(r[i]); if (fabsf(r[i]) > ma) ma = fabsf(r[i]); }
+      if (fabsf(s / n) > 50.0f || ma > 500.0f) return NAN;        // regelt nicht um 0 W
+      return sa / n;
+
+  # ---- Spitzenleistung heute (höchster Bezug / höchste Einspeisung), um Mitternacht zurückgesetzt ----
+  - platform: template
+    id: spitze_bezug
+    name: "Spitzenleistung Bezug heute"
+    icon: mdi:arrow-collapse-up
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    update_interval: 10s
+    filters:
+      - delta: 1.0
+    lambda: |-
+      const float v = id(spitzen_w)[0];
+      if (std::isnan(v)) return {};
+      return v;
+  - platform: template
+    id: spitze_einsp
+    name: "Spitzenleistung Einspeisung heute"
+    icon: mdi:arrow-collapse-up
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    update_interval: 10s
+    filters:
+      - delta: 1.0
+    lambda: |-
+      const float v = id(spitzen_w)[1];
+      if (std::isnan(v)) return {};
+      return v;
+
   # ---- Diagnose ----
   - platform: template
     id: daten_alter
@@ -220,6 +293,29 @@ button:
     entity_category: config
 
 interval:
+  # Spitzenleistung mitschreiben: jede Sekunde der aktuelle Wert, Tageswechsel über die Tagesnummer (klappt auch,
+  # wenn der ESP um Mitternacht aus war – dann gibt es für "gestern" nur einen Wert, wenn gestern der Vortag war)
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto jetzt = id(sntp_time).now();
+          if (!jetzt.is_valid()) return;
+          const uint32_t tag = zs_tag(jetzt);
+          auto &w = id(spitzen_w);
+          auto &t = id(spitzen_ts);
+          if (tag != id(spitzen_tag)) {
+            const bool vortag = id(spitzen_tag) != 0 && tag == id(spitzen_tag) + 1;
+            w[2] = vortag ? w[0] : NAN; t[2] = vortag ? t[0] : 0;
+            w[3] = vortag ? w[1] : NAN; t[3] = vortag ? t[1] : 0;
+            w[0] = w[1] = NAN; t[0] = t[1] = 0;
+            id(spitzen_tag) = tag;
+          }
+          const uint32_t last = id(zaehler_last_ms);
+          if (last == 0 || millis() - last > 10000 || !id(leistung_gesamt).has_state()) return;
+          const float p = id(leistung_gesamt).state;
+          if (std::isnan(p)) return;
+          if (p > 0 && (std::isnan(w[0]) || p > w[0])) { w[0] = p; t[0] = jetzt.timestamp; }
+          if (p < 0 && (std::isnan(w[1]) || -p > w[1])) { w[1] = -p; t[1] = jetzt.timestamp; }
   # War das Gerät um Mitternacht aus (Neustart, Update, Stromausfall), fehlt der Tagesabschluss:
   # verpasste Tage ohne Wert in den Verlauf schieben und "heute" ab jetzt neu zählen.
   - interval: 20s

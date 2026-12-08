@@ -52,6 +52,10 @@
   (`local: false`, wie bei den meisten ESPHome-Geräten) statt eingebaut – Firmware rund 26 KB kleiner. Der Kasten fragt
   GitHub nach dem neuesten Release und zeigt dessen Version mit Direktlink – oder, solange es keine ESP8266-Datei
   gibt, einen Hinweis auf die Testversion.
+- **Spitzenleistung:** „Spitzenleistung Bezug heute“ und „… Einspeisung heute“ (W), um Mitternacht zurückgesetzt.
+  Im Dashboard eine Karte mit Uhrzeit und dem Vortag; die Kacheln füllen sich wie Balken zum direkten Vergleich.
+- **Regelabweichung:** zeigt, wie gut eine Nulleinspeisung um 0 W regelt (mittlere Abweichung der letzten 30 s,
+  nur solange die Leistung um 0 pendelt). Im Dashboard steht dann „Ausgeglichen · Regelabweichung ±… W“.
 - **„Automatisch erkennen“ übernimmt den Fund:** Ist das Protokoll gefunden, stellt sich die Auswahl „Zähler“ auf
   den passenden allgemeinen Eintrag – nach einem Neustart ist er sofort aktiv statt neu zu suchen. „Zähler-Status“
   zeigt während der Suche, was gerade probiert wird, wie lange noch, welche Runde und wie viele Bytes ankommen

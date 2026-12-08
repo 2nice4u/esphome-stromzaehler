@@ -40,6 +40,21 @@ script:
       - component.update: verlauf
 
 text_sensor:
+  # Spitzenleistung heute und gestern mit Uhrzeit als JSON fürs Dashboard (intern)
+  - platform: template
+    id: spitzen_json
+    name: "Spitzen"
+    internal: true
+    update_interval: 10s
+    lambda: |-
+      char b[160];
+      auto f = [](float v, char *o) { if (std::isnan(v)) strcpy(o, "null"); else snprintf(o, 12, "%.0f", v); };
+      char w[4][12];
+      for (int i = 0; i < 4; i++) f(id(spitzen_w)[i], w[i]);
+      const auto &t = id(spitzen_ts);
+      snprintf(b, sizeof(b), "{\"w\":[%s,%s,%s,%s],\"t\":[%u,%u,%u,%u]}", w[0], w[1], w[2], w[3],
+               (unsigned) t[0], (unsigned) t[1], (unsigned) t[2], (unsigned) t[3]);
+      return std::string(b);
   # 7-Tage-Verlauf als JSON fürs Dashboard (intern, nicht in Home Assistant)
   - platform: template
     id: verlauf

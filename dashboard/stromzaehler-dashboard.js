@@ -189,6 +189,12 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .sub .row .lb .ic{color:var(--sacc)}
 .num{width:52px;text-align:right;font-variant-numeric:tabular-nums}
 .bars{display:flex;gap:6px;height:124px;align-items:flex-end;margin-top:6px}
+.spg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.spk{position:relative;overflow:hidden;border-radius:10px;padding:8px 11px;background:var(--tile);border:1px solid transparent}
+.spk>i{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--c) 30%,var(--tile))}
+.spk.g{border-color:color-mix(in srgb,var(--c) 55%,transparent)}.spk.g>i{background:color-mix(in srgb,var(--c) 14%,var(--tile))}
+.spk>div{position:relative}.spk .sv{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}.spk.g .sv{font-size:15px}
+.spk .sl{font-size:12px;color:var(--c)}.spk .sz{font-size:11px;color:var(--t2)}
 .bars>div{flex:1;display:flex;gap:2px;height:100%;min-width:0}
 .bars .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
 .bars .col span{font-size:10px;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -281,7 +287,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
    <a class="lnk" href="/?esphome" title="ESPHome-Oberfläche: alle Einträge, Logs, Firmware-Upload">ESPHome ${ic(P.ext, 14)}</a></span>
  </div>
  <div class="kpis" id="kpis" hidden>
-  <div class="kpi pk" id="k_p" style="--acc:var(--gy)" hidden><div class="kl">Leistung jetzt</div><div class="kv"><span id="k_pv">–</span> <small id="k_pu">W</small></div><div class="pkt" id="k_ps" role="img" aria-label="kein Fluss"><span id="k_ps2">${FLUSS}</span><span id="k_ps3" style="display:none">${FLUSS3}</span></div></div>
+  <div class="kpi pk" id="k_p" style="--acc:var(--gy)" hidden><div class="kl" id="k_pl">Leistung jetzt</div><div class="kv"><span id="k_pv">–</span> <small id="k_pu">W</small></div><div class="pkt" id="k_ps" role="img" aria-label="kein Fluss"><span id="k_ps2">${FLUSS}</span><span id="k_ps3" style="display:none">${FLUSS3}</span></div></div>
   ${kpi('k_sol', '--pv', 'PV jetzt', '--pv', 'W')}
   ${kpi('k_hv', '--hs', 'Hausverbrauch', '--t1', 'W')}
   ${kpi('k_i', '--bl', 'Heute bezogen', '--bl', 'kWh')}
@@ -300,6 +306,10 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
   <div class="sm mut" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px"><span><span style="color:var(--bl)">${ic(P.down, 14)}</span>Bezug <span style="color:var(--gr)">${ic(P.up, 14)}</span>Einspeisung</span><span>alle Angaben in kWh</span></div>
   <div class="bars" id="bars"></div><div class="bl" id="blab"></div>
   <div id="hsum"></div>`)}
+ ${card('c_sp', '--bl', 'activity', 'Spitzenleistung', `
+  <div class="spg" id="sp_h"></div>
+  <div class="spg" id="sp_g" style="margin-top:8px"></div>
+  <div class="sm mut" style="margin-top:8px">Wird um Mitternacht zurückgesetzt</div>`)}
  </div>
  <div class="spalte" id="col_r">
  ${card('c_on', '--on', 'pin', 'Ortsnetz', `
@@ -592,6 +602,10 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
         $('k_pv').textContent = (w < 0 ? '−' : '') + Math.abs(Math.round(w)).toLocaleString('de-DE');   // immer in W
         $('k_pv').style.color = col(w);
         $('k_p').style.setProperty('--acc', col(w));
+        // Nulleinspeisung regelt um 0 W: "Ausgeglichen" mit Regelabweichung statt nur der springenden Zahl
+        const ra = fresh('regelabweichung') ? S.regelabweichung : null;
+        setText('k_pl', isNum(ra) ? 'Ausgeglichen · Regelabweichung ±' + Math.round(ra) + ' W' : 'Leistung jetzt');
+        $('k_pl').title = isNum(ra) ? 'Die Leistung pendelt um 0 W (Nulleinspeisung). Regelabweichung: mittlere Abweichung von 0 W in den letzten 30 s.' : '';
         // Fluss: Richtung nach Vorzeichen, je mehr Leistung, desto schneller (0,35 s … 3 s pro Schritt)
         const txt = (pvAn() ? 'PV → Haus · ' : '') + (w < 0 ? 'Einspeisung · Haus → Netz' : w > 0 ? 'Bezug · Netz → Haus' : 'kein Fluss mit dem Netz');
         const ps = $('k_ps');
@@ -695,6 +709,28 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
         : '');
     }
 
+
+    // Spitzenleistung heute/gestern (pakete/verlauf.yaml, Text "Spitzen"); Kacheln füllen sich wie Balken:
+    // je Richtung bekommt der höhere Wert von heute und gestern die volle Breite
+    function renderSpitzen() {
+      let sp = null;
+      try { sp = T.spitzen ? JSON.parse(T.spitzen) : null; } catch (_) { sp = null; }
+      const w = sp && sp.w || [], t = sp && sp.t || [];
+      show('c_sp', merk('sp', w.some(isNum)));
+      if ($('c_sp').hidden) return;
+      const uhr = ts => ts ? new Date(ts * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' : '';
+      const kw = v => isNum(v) ? (v >= 1000 ? num(v / 1000, 2) + ' kW' : Math.round(v) + ' W') : '–';
+      const breite = (v, a, b) => isNum(v) ? Math.round(v / Math.max(a || 0, b || 0, 1) * 100) : 0;
+      const kachel = (i, j, c, pfeil, text, gestern) => {
+        const v = w[i], an = w[j];
+        if (!gestern) return `<div class="spk" style="--c:var(${c})"><i style="width:${breite(v, v, an)}%"></i><div><div class="sl">${ic(P[pfeil], 13)} ${text}</div><div class="sv">${kw(v)}</div><div class="sz">${uhr(t[i]) || '&nbsp;'}</div></div></div>`;
+        const d = isNum(v) && isNum(an) ? an - v : null;
+        const dt = isNum(d) ? 'heute ' + (d >= 0 ? '+' : '−') + kw(Math.abs(d)) : '&nbsp;';
+        return `<div class="spk g" style="--c:var(${c})"><i style="width:${breite(v, v, an)}%"></i><div><div class="sz">Gestern</div><div class="sv">${kw(v)} <span class="sz">${uhr(t[i]).replace(' Uhr', '')}</span></div><div class="sz">${dt}</div></div></div>`;
+      };
+      setHTML('sp_h', kachel(0, 2, '--bl', 'down', 'Bezug heute') + kachel(1, 3, '--gr', 'up', 'Einspeisung heute'));
+      setHTML('sp_g', kachel(2, 0, '--bl', 'down', '', true) + kachel(3, 1, '--gr', 'up', '', true));
+    }
 
     // ---------- Zähler (nur Universal-Firmware) ----------
     let meSig = '';
@@ -1725,7 +1761,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     }, true);
     document.addEventListener('change', e => { if (istSel(e)) { pauseBis = 0; e.target.blur(); schedule(); } }, true);
     document.addEventListener('focusout', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
-    function render() { renderKpi(); renderPhases(); renderHistory(); renderMeter(); renderMqtt(); renderPv(); renderWlan(); renderZugang(); renderFirmware(); renderDiagnose(); renderOrtsnetz(); renderKlima(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
+    function render() { renderKpi(); renderPhases(); renderHistory(); renderSpitzen(); renderMeter(); renderMqtt(); renderPv(); renderWlan(); renderZugang(); renderFirmware(); renderDiagnose(); renderOrtsnetz(); renderKlima(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
     function schedule() {
       if (pend) return;
       pend = true;

@@ -36,6 +36,14 @@ uart:
   rx_buffer_size: 768
 
 globals:
+  # Spitzenleistung beim ESP8266 nicht speichern (sonst verschieben sich die gespeicherten Werte/WLAN-Daten);
+  # nach einem Neustart beginnt "heute" neu
+  - id: !extend spitzen_w
+    restore_value: false
+  - id: !extend spitzen_ts
+    restore_value: false
+  - id: !extend spitzen_tag
+    restore_value: false
   - id: !extend diag_log
     restore_value: false
     type: uint32_t[114]        # 8 Ereignisse statt 20 (diagnose.h, N beim ESP8266)

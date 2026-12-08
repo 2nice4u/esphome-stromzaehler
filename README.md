@@ -745,6 +745,8 @@ normaler Lage 0 %, nach Netzwerkausfällen alles ohne Neustart wieder da, Einste
 | Leistung geglättet, Glättung | gleitender Mittelwert und dessen Fenster in s |
 | Leistung L1–L3, Spannung L1–L3, Netzfrequenz | soweit der Zähler sie liefert |
 | Bezug heute / Einspeisung heute | seit 0:00 (bleibt über Neustarts erhalten; erst nach dem Zeitabgleich) |
+| Spitzenleistung Bezug heute / Einspeisung heute | höchster Wert seit 0:00 in W (ESP32: bleibt über Neustarts erhalten, ESP8266: beginnt nach einem Neustart neu); im Dashboard mit Uhrzeit und dem Vortag |
+| Regelabweichung | mittlere Abweichung von 0 W in den letzten 30 s, nur wenn die Leistung um 0 pendelt (Nulleinspeisung) – zum Beurteilen der Regelung, nicht zum Regeln; im Dashboard „Ausgeglichen · Regelabweichung ±… W“ |
 | Zählerdaten Alter | Sekunden seit den letzten Zählerdaten (Diagnose) |
 | Zähler | Auswahl des Zählers (nur Universal) |
 | Zähler-Status | Protokoll, Fehlerquote, Telegramme, Fehler mit Grund, verworfene Werte (nur Universal) |
