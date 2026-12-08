@@ -264,6 +264,14 @@ läuft über die API; wer MQTT braucht, nimmt eine ESP32-Firmware. Getestet: Mit
 Speicherblock immer wieder auf 2–3 kB und der ESP8266 stürzte ab – ohne MQTT bleibt er auch mit offener Weboberfläche
 und 1 s Sendeintervall bei 12–16 kB.
 
+> **Gedacht als einfacher Zahlengeber.** Die Light-Firmware liest den Zähler über die optische Schnittstelle aus und
+> gibt die Werte weiter – Zählerstände, Leistung, Phasen, „heute“, Spitzenleistung, Regelabweichung und den
+> Zählerstand am Monatsanfang. Mehr nicht: keine Kosten, keine Monatsübersicht, keine Tageswerte, kein
+> 7-Tage-Verlauf, keine PV-Auswertung, kein Ortsnetz, kein MQTT. Auswertungen, Diagramme und Logiken gehören in
+> Home Assistant (Energie-Dashboard, Statistiken) oder in andere Systeme mit ESPHome-Anbindung wie ioBroker oder
+> Node-RED; FHEM und Co. können die Werte über die REST-Schnittstelle der Weboberfläche abfragen
+> (`http://<gerät>/sensor/Leistung gesamt`). Wer das alles auf dem Gerät selbst haben will, nimmt einen ESP32.
+
 **Anschluss** (Auswahl „Lesekopf-Anschluss“, ab Werk **Automatisch erkennen**):
 
 | Auswahl | Lesekopf TX → | Lesekopf RX → | für |
