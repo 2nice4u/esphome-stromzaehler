@@ -264,16 +264,18 @@ läuft über die API; wer MQTT braucht, nimmt eine ESP32-Firmware. Getestet: Mit
 Speicherblock immer wieder auf 2–3 kB und der ESP8266 stürzte ab – ohne MQTT bleibt er auch mit offener Weboberfläche
 und 1 s Sendeintervall bei 12–16 kB.
 
-**Anschluss** (Auswahl „Lesekopf-Anschluss“):
+**Anschluss** (Auswahl „Lesekopf-Anschluss“, ab Werk **Automatisch erkennen**):
 
 | Auswahl | Lesekopf TX → | Lesekopf RX → | für |
 |---|---|---|---|
-| **D7/D8 · GPIO13/GPIO15** (ab Werk) | D7 (GPIO13) | D8 (GPIO15) | Wemos D1 mini (ESP8266), NodeMCU – empfohlen |
+| **D7/D8 · GPIO13/GPIO15** | D7 (GPIO13) | D8 (GPIO15) | Wemos D1 mini (ESP8266), NodeMCU – empfohlen |
 | **RX/TX · GPIO3/GPIO1** | RX (GPIO3) | TX (GPIO1) | Lesekopf mit ESP-01S, ESP8285, oder D1 mini/NodeMCU an RX/TX (z. B. von Tasmota) |
 
 Auf dem D1 mini und dem NodeMCU stehen nur die Bezeichnungen **D7/D8** (bzw. **RX/TX**) aufgedruckt, keine
-GPIO-Nummern. VCC → 3V3, GND → G. Geräte mit 1 MB Flash (ESP-01S, die meisten ESP8285) nehmen immer RX/TX – die
-Auswahl stellt sich dort beim Start selbst darauf. Beim D1 mini ist D7/D8 zuverlässiger: RX/TX hängen dort auch am
+GPIO-Nummern. VCC → 3V3, GND → G. **Automatisch** lauscht erst an RX/TX, dann an D7/D8 (mit „Zähler: Automatisch
+erkennen“ jeweils eine Runde durch alle Protokolle, sonst je 40 s) und übernimmt das Paar, an dem Zählerdaten
+kommen, fest in die Auswahl – nach einem Neustart ist es gleich richtig. Geräte mit 1 MB Flash (ESP-01S, die
+meisten ESP8285) nehmen immer RX/TX. Beim D1 mini ist D7/D8 zuverlässiger: RX/TX hängen dort auch am
 USB-Chip, gegen den nicht jeder Lesekopf ankommt. Welches Paar gerade gilt, zeigt „Lesekopf Pins“ – mit der Beschriftung auf dem Board, z. B.
 „Lesekopf TX → D7 (GPIO13) · RX → D8 (GPIO15)“.
 

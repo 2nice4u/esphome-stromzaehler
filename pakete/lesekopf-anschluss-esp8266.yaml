@@ -1,10 +1,11 @@
 # Lesekopf-Anschluss beim ESP8266 (Light-Firmware) – wird von boards/hw/esp8266.yaml eingebunden.
 #
-# Auswahl "Lesekopf-Anschluss" (Weboberfläche / Home Assistant), zwei Pin-Paare – auf jedem ESP8266 dieselben:
-#   RX/TX · GPIO3/GPIO1     ESP-01S-Lesekopf, ESP8285, oder D1 mini (ESP8266) / NodeMCU an RX/TX
+# Auswahl "Lesekopf-Anschluss" (Weboberfläche / Home Assistant) – die Pin-Paare sind auf jedem ESP8266 dieselben:
+#   Automatisch erkennen    ab Werk: erst RX/TX, dann D7/D8; das gefundene Paar wird fest in die Auswahl übernommen
 #   D7/D8 · GPIO13/GPIO15   D1 mini (ESP8266) / NodeMCU – empfohlen (RX hängt dort auch am USB-Chip)
-# Ab Werk D7/D8. Geräte mit 1 MB Flash (ESP-01/ESP-01S, die meisten ESP8285) nehmen immer RX/TX – dort ist GPIO15
-# fest mit GND verbunden und darf nicht als Ausgang laufen; die Auswahl wird beim Start entsprechend gesetzt.
+#   RX/TX · GPIO3/GPIO1     ESP-01S-Lesekopf, ESP8285, oder D1 mini (ESP8266) / NodeMCU an RX/TX
+# Geräte mit 1 MB Flash (ESP-01/ESP-01S, die meisten ESP8285) nehmen immer RX/TX – dort ist GPIO15 fest mit GND
+# verbunden und darf nicht als Ausgang laufen.
 
 globals:
   # Platzhalter: war das zuletzt erfolgreiche Pin-Paar der früheren automatischen Pin-Suche. Bleibt stehen, damit
@@ -22,10 +23,11 @@ select:
     entity_category: config
     optimistic: true
     restore_value: true
-    initial_option: "D7/D8 · GPIO13/GPIO15"
+    initial_option: "Automatisch erkennen"
     options:                     # gespeichert wird die Nummer – Reihenfolge nicht ändern, nur hinten anfügen
-      - "RX/TX · GPIO3/GPIO1"
+      - "Automatisch erkennen"
       - "D7/D8 · GPIO13/GPIO15"
+      - "RX/TX · GPIO3/GPIO1"
 
 interval:
   - interval: 1s
@@ -33,26 +35,52 @@ interval:
       - lambda: |-
           static int aktiv = 1;              // Firmware startet mit RX/TX (GPIO3/GPIO1, siehe Board-Datei)
           static bool erster = true;
+          static uint32_t seit = 0, tlg_alt = 0, runden_alt = 0;
           // 0 = D7/D8 (UART0 auf GPIO13/GPIO15 umgelegt), 1 = RX/TX (GPIO3/GPIO1) – Umlegen: zaehler/universal.h
           // Anzeige "Lesekopf Pins" mit der Beschriftung auf dem Board zuerst (beim D1 mini stehen keine GPIO-Nummern drauf)
           auto pins_text = [](int p) { return p == 0 ? "Lesekopf TX → D7 (GPIO13) · RX → D8 (GPIO15)"
                                                      : "Lesekopf TX → RX (GPIO3) · RX → TX (GPIO1)"; };
           static const bool klein = ESP.getFlashChipRealSize() <= 1048576;   // ESP-01/ESP-01S/ESP8285: nur RX/TX
-          const auto ix = id(lesekopf_anschluss).active_index();
-          const int wahl = ix.has_value() ? (int) *ix : 1;            // 0 = RX/TX, 1 = D7/D8 (Reihenfolge der Auswahl)
-          if (klein && wahl != 0) {
-            id(lesekopf_anschluss).make_call().set_index(0).perform();   // Anzeige passend zur Hardware
+          const uint32_t jetzt = millis();
+          auto &L = zu::leser();
+          auto *sel = id(lesekopf_anschluss);
+          const auto ix = sel->active_index();
+          const int wahl = ix.has_value() ? (int) *ix : 0;            // 0 = Automatisch, 1 = D7/D8, 2 = RX/TX
+          if (klein && wahl == 1) {                                    // D7/D8 geht bei 1 MB nicht (GPIO15 an GND)
+            sel->make_call().set_index(2).perform();
             return;
           }
-          const int soll = (!klein && wahl == 1) ? 0 : 1;
+          int soll;
+          if (wahl == 1) soll = 0;
+          else if (wahl == 2 || klein) soll = 1;
+          else {
+            // Automatisch: mit RX/TX anfangen, dann D7/D8. Kommen Zählerdaten, das Paar fest in die Auswahl übernehmen
+            // (so ist es nach einem Neustart gleich richtig).
+            soll = erster ? 1 : aktiv;
+            if (!erster && L.telegramme != tlg_alt) {
+              ESP_LOGI("lesekopf", "Lesekopf erkannt an %s", aktiv == 0 ? "D7/D8" : "RX/TX");
+              char b[46]; snprintf(b, sizeof(b), "Lesekopf erkannt an %s", aktiv == 0 ? "D7/D8" : "RX/TX");
+              diag::neu(diag::L(id(diag_log)), 1, b);
+              sel->make_call().set_index(aktiv == 0 ? 1 : 2).perform();
+              tlg_alt = L.telegramme;
+              return;
+            }
+            // nichts gefunden: bei "Zähler: Automatisch erkennen" nach jeder Runde durch alle Protokolle wechseln,
+            // bei fest gewähltem Zähler nach 40 s; nicht während des Lesekopf-Tests
+            if (!erster && !id(lt_aktiv)) {
+              const bool zaehler_auto = L.gewaehlt() == zu::AUTO;
+              if (zaehler_auto ? L.auto_runden != runden_alt : jetzt - seit > 40000) soll = 1 - aktiv;
+            }
+          }
+          tlg_alt = L.telegramme;
           if (erster || soll != aktiv) {
             erster = false;
             if (soll != aktiv) {
               zu::umgelegt() = (soll == 0);
               zu::uart_nachladen(id(uart_zaehler));
-              ESP_LOGI("lesekopf", "Anschluss: %s", pins_text(soll));
+              ESP_LOGI("lesekopf", "Anschluss: %s%s", pins_text(soll), wahl == 0 ? " (Suche)" : "");
             }
-            aktiv = soll;
+            aktiv = soll; seit = jetzt; runden_alt = L.auto_runden;
             id(lk_pins) = pins_text(aktiv);
             id(lesekopf_pins).update();
           }

@@ -56,8 +56,9 @@
   den passenden allgemeinen Eintrag – nach einem Neustart ist er sofort aktiv statt neu zu suchen. „Zähler-Status“
   zeigt während der Suche, was gerade probiert wird, wie lange noch, welche Runde und wie viele Bytes ankommen
   (0 Bytes = Lesekopf/Pins prüfen). In der Light-Firmware ist „Zähler-Status“ dafür wieder sichtbar.
-- ESP8266: „Lesekopf-Anschluss“ nur noch **D7/D8** (ab Werk) oder **RX/TX** – die automatische Pin-Suche entfällt.
-  Geräte mit 1 MB Flash nehmen immer RX/TX. Wer bisher RX/TX gewählt hatte, stellt es einmal neu ein.
+- ESP8266: „Lesekopf-Anschluss“: **Automatisch erkennen** (ab Werk, erst RX/TX, dann D7/D8; das gefundene Paar wird
+  fest übernommen), **D7/D8** oder **RX/TX** – je ein Eintrag statt getrennter Einträge pro Board. Geräte mit 1 MB
+  Flash nehmen immer RX/TX. Wer bisher RX/TX gewählt hatte, stellt es einmal neu ein.
 - Klarere Namen: „Wemos D1 mini (ESP8266)“ für die Light-Firmware, „Wemos D1 mini ESP32“ für die große Firmware
   (README, Auswahl „Lesekopf-Anschluss“; die gespeicherte Auswahl bleibt).
 - Fertige Firmwares (ESP32 und ESP8266): Hotspot mit festem Passwort **`stromzaehler`** statt offen (steht in der
