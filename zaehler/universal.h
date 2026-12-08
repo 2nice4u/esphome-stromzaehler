@@ -260,6 +260,14 @@ class Leser {
   Modus aktiv() const { return aktiv_; }
   Modus gewaehlt() const { return gewaehlt_; }
   bool sucht() const { return gewaehlt_ == AUTO && !erkannt_; }
+  // Suche von vorn (SML) beginnen – z. B. nach einem Wechsel des Lesekopf-Anschlusses (ESP8266)
+  void suche_neu(uint32_t jetzt) {
+    if (gewaehlt_ != AUTO) return;
+    erkannt_ = false;
+    auto_idx_ = 0;
+    auto_runden++;
+    setze_aktiv_(AUTO_FOLGE[0], jetzt);
+  }
   // "Automatisch erkennen" hat eine Betriebsart gefunden: einmal true mit der Betriebsart (danach false), damit die
   // Auswahl "Zähler" auf den Fund gestellt werden kann – so ist er nach einem Neustart gleich aktiv
   bool fund_abholen(Modus &m) {

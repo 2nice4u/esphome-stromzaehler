@@ -35,7 +35,7 @@ interval:
       - lambda: |-
           static int aktiv = 1;              // Firmware startet mit RX/TX (GPIO3/GPIO1, siehe Board-Datei)
           static bool erster = true;
-          static uint32_t seit = 0, tlg_alt = 0, runden_alt = 0;
+          static uint32_t seit = 0, tlg_alt = 0, runden_alt = 0, bytes_alt = 0;
           // 0 = D7/D8 (UART0 auf GPIO13/GPIO15 umgelegt), 1 = RX/TX (GPIO3/GPIO1) – Umlegen: zaehler/universal.h
           // Anzeige "Lesekopf Pins" mit der Beschriftung auf dem Board zuerst (beim D1 mini stehen keine GPIO-Nummern drauf)
           auto pins_text = [](int p) { return p == 0 ? "Lesekopf TX → D7 (GPIO13) · RX → D8 (GPIO15)"
@@ -65,11 +65,21 @@ interval:
               tlg_alt = L.telegramme;
               return;
             }
-            // nichts gefunden: bei "Zähler: Automatisch erkennen" nach jeder Runde durch alle Protokolle wechseln,
-            // bei fest gewähltem Zähler nach 40 s; nicht während des Lesekopf-Tests
+            // Nichts gefunden – Paar wechseln (nicht während des Lesekopf-Tests):
+            //  - kommen an diesem Paar kaum Bytes (< 10), sobald auch eine D0-Anfrage gesendet wurde: sofort, und die
+            //    Protokollsuche beginnt am neuen Paar wieder mit SML. Vor der Anfrage nicht – Zähler, die nur auf
+            //    Anfrage senden, sind bis dahin auch am richtigen Paar still.
+            //  - sonst bei "Zähler: Automatisch erkennen" nach jeder vollen Runde durch alle Protokolle,
+            //    bei fest gewähltem Zähler nach 20 s ohne Bytes bzw. 40 s ohne gültiges Telegramm
             if (!erster && !id(lt_aktiv)) {
               const bool zaehler_auto = L.gewaehlt() == zu::AUTO;
-              if (zaehler_auto ? L.auto_runden != runden_alt : jetzt - seit > 40000) soll = 1 - aktiv;
+              const bool still = L.bytes_gesamt - bytes_alt < 10;
+              if (zaehler_auto) {
+                if (still && L.aktiv() == zu::D0_300) { L.suche_neu(jetzt); soll = 1 - aktiv; }
+                else if (L.auto_runden != runden_alt) soll = 1 - aktiv;
+              } else if ((still && jetzt - seit > 20000) || jetzt - seit > 40000) {
+                soll = 1 - aktiv;
+              }
             }
           }
           tlg_alt = L.telegramme;
@@ -80,7 +90,7 @@ interval:
               zu::uart_nachladen(id(uart_zaehler));
               ESP_LOGI("lesekopf", "Anschluss: %s%s", pins_text(soll), wahl == 0 ? " (Suche)" : "");
             }
-            aktiv = soll; seit = jetzt; runden_alt = L.auto_runden;
+            aktiv = soll; seit = jetzt; runden_alt = L.auto_runden; bytes_alt = L.bytes_gesamt;
             id(lk_pins) = pins_text(aktiv);
             id(lesekopf_pins).update();
           }

@@ -272,9 +272,10 @@ und 1 s Sendeintervall bei 12–16 kB.
 | **RX/TX · GPIO3/GPIO1** | RX (GPIO3) | TX (GPIO1) | Lesekopf mit ESP-01S, ESP8285, oder D1 mini/NodeMCU an RX/TX (z. B. von Tasmota) |
 
 Auf dem D1 mini und dem NodeMCU stehen nur die Bezeichnungen **D7/D8** (bzw. **RX/TX**) aufgedruckt, keine
-GPIO-Nummern. VCC → 3V3, GND → G. **Automatisch** lauscht erst an RX/TX, dann an D7/D8 (mit „Zähler: Automatisch
-erkennen“ jeweils eine Runde durch alle Protokolle, sonst je 40 s) und übernimmt das Paar, an dem Zählerdaten
-kommen, fest in die Auswahl – nach einem Neustart ist es gleich richtig. Geräte mit 1 MB Flash (ESP-01S, die
+GPIO-Nummern. VCC → 3V3, GND → G. **Automatisch** lauscht erst an RX/TX, dann an D7/D8 und übernimmt das Paar, an dem
+Zählerdaten kommen, fest in die Auswahl – nach einem Neustart ist es gleich richtig. Kommen an einem Paar kaum Bytes,
+wechselt es nach rund einer Minute (sobald auch eine D0-Anfrage ohne Antwort blieb) und beginnt die Protokollsuche
+neu mit SML; kommen Bytes, aber kein gültiges Telegramm, nach einer vollen Runde (gut 2 Minuten). Geräte mit 1 MB Flash (ESP-01S, die
 meisten ESP8285) nehmen immer RX/TX. Beim D1 mini ist D7/D8 zuverlässiger: RX/TX hängen dort auch am
 USB-Chip, gegen den nicht jeder Lesekopf ankommt. Welches Paar gerade gilt, zeigt „Lesekopf Pins“ – mit der Beschriftung auf dem Board, z. B.
 „Lesekopf TX → D7 (GPIO13) · RX → D8 (GPIO15)“.
