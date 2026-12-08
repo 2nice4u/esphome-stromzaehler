@@ -1503,11 +1503,35 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     const verTeile = v => String(v || '').replace(/^v/, '').split(/[.-]/).slice(0, 3).map(x => parseInt(x, 10) || 0);
     // Gleiche Zahlen: fertige Version (1.5.0) ist neuer als Test-/dev-Stand (1.5.0-test1, 1.5.0-dev)
     const zusatz = v => /^\d+\.\d+\.\d+-/.test(String(v || '').replace(/^v/, ''));
-    // Zwei Teststände (1.6.0-dev.20261207.abc1234): Datum vergleichen; gleicher Tag, anderer Stand → der andere gilt als neuer
-    const devDatum = v => { const m = String(v || '').match(/-dev\.(\d{8})/); return m ? m[1] : ''; };
-    const neuer = (a, b) => { const x = verTeile(a), y = verTeile(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
-      if (zusatz(a) && zusatz(b)) { const da = devDatum(a), db = devDatum(b); return da && db ? (da !== db ? da > db : a !== b) : false; }
-      return !zusatz(a) && zusatz(b); };
+    // Teststände (dev-latest): neu „<letztes Release>.dev.<Datum>.<Commit>“ = Stand NACH diesem Release
+    // (1.6.0-beta1.dev.20261208.3577cf5); bis Dez. 2026 „1.6.0-dev.<Datum>.<Commit>“ = Stand VOR 1.6.0.
+    const devDatum = v => { const m = String(v || '').match(/[.-]dev\.(\d{8})/); return m ? m[1] : ''; };
+    const verLesen = v => {
+      v = String(v || '').replace(/^v/, '');
+      let m = v.match(/^(\d+\.\d+\.\d+)-dev\.(\d{8})\./);                 // altes Format: Vorabstand „dev“
+      if (m) return { basis: m[1] + '-dev', datum: m[2], nach: false };
+      m = v.match(/^(.*?)\.dev\.(\d{8})\./);                                  // neues Format: nach dem Release
+      if (m) return { basis: m[1], datum: m[2], nach: true };
+      return { basis: v, datum: '', nach: false };
+    };
+    // Release-Teil vergleichen: Zahlen, dann ohne Zusatz > rc > beta > alpha > test > dev, dann Nummer im Zusatz
+    const basisVergleich = (a, b) => {
+      const x = verTeile(a), y = verTeile(b);
+      for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
+      const z = v => { const m = String(v).match(/^\d+\.\d+\.\d+-([a-z]+)(\d*)/i); if (!m) return [9, 0];
+        return [{ dev: 0, test: 1, alpha: 2, beta: 3, rc: 4 }[m[1].toLowerCase()] ?? 1, parseInt(m[2], 10) || 0]; };
+      const p = z(a), q = z(b);
+      return p[0] !== q[0] ? p[0] - q[0] : p[1] - q[1];
+    };
+    const neuer = (a, b) => {
+      const x = verLesen(a), y = verLesen(b), c = basisVergleich(x.basis, y.basis);
+      if (c !== 0) return c > 0;
+      if (x.datum && y.datum) return x.datum !== y.datum ? x.datum > y.datum : String(a) !== String(b);
+      return !!x.datum && x.nach;                                  // Teststand nach dem Release ist neuer als das Release
+    };
+    // Teststand kurz: 1.6.0-beta1.dev.20261208.3577cf5 → 1.6.0-beta1 · Test vom 08.12.2026 (voller Stand im Tooltip)
+    const kurzVer = v => { const l = verLesen(v); if (!l.datum) return String(v || '');
+      return l.basis + ' · Test vom ' + l.datum.slice(6, 8) + '.' + l.datum.slice(4, 6) + '.' + l.datum.slice(0, 4); };
     function ghPruefen() {
       if (GH.stand !== 'offen') return;
       GH.stand = 'laeuft';
@@ -1707,8 +1731,6 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
         };
       }
       const BOARDS = { 'esp32dev': 'ESP32-DevKit', 'd1-mini-esp32': 'Wemos D1 mini ESP32', 'esp32-c3': 'ESP32-C3', 'wt32-eth01': 'WT32-ETH01' };
-      // Teststand kurz anzeigen: 1.6.0-dev.20261207.f7514cc → v1.6.0-dev vom 07.12.2026 (voller Stand im Tooltip)
-      const kurzVer = v => { const d = devDatum(v); return d ? v.replace(/^(\d+\.\d+\.\d+-dev)\..*$/, '$1') + ' vom ' + d.slice(6, 8) + '.' + d.slice(4, 6) + '.' + d.slice(0, 4) : v; };
       const ver = fwVersion ? 'v' + kurzVer(fwVersion) : (UPD.current ? 'v' + kurzVer(UPD.current) : '–');
       const brd = T.firmware_board ? ' · ' + (BOARDS[T.firmware_board] || T.firmware_board) : '';
       setText('fw_ist', ver + brd);
@@ -1762,8 +1784,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       const tNeu = tAn && UPT.state === 'UPDATE AVAILABLE' && !!UPT.latest && (!cur || neuer(UPT.latest, cur));
       if (tAn) {
         ghPruefen();
-        const d = devDatum(UPT.latest), datum = d ? ' vom ' + d.slice(6, 8) + '.' + d.slice(4, 6) + '.' + d.slice(0, 4) : '';
-        const kurz = esc(UPT.latest.replace(/^(\d+\.\d+\.\d+-dev)\..*$/, '$1')) + datum;
+        const kurz = esc(kurzVer(UPT.latest));
         let tt = '<span class="mut">prüfe …</span>';
         if (tNeu) tt = `<b style="color:var(--zs)">v${kurz} verfügbar</b>`;
         else if (UPT.state === 'NO UPDATE') tt = `<span style="color:var(--gr)">✓ installiert</span> <span class="mut">· v${kurz}</span>`;
@@ -2163,7 +2184,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       const ent = E[k] || (E[k] = { domain: en.domain, url: en.url, options: null });
       if (Array.isArray(d.option)) ent.options = d.option;
       seen[k] = Date.now();
-      if (k === 'projektversion') { const v = d.value != null ? d.value : d.state; fwVersion = v || ''; setText('ver', v ? 'v' + v : ''); setHidden('ver', !v); schedule(); return; }
+      if (k === 'projektversion') { const v = d.value != null ? d.value : d.state; fwVersion = v || ''; setText('ver', v ? 'v' + kurzVer(v) : ''); if ($('ver')) $('ver').title = v ? 'Firmware ' + v : ''; setHidden('ver', !v); schedule(); return; }
       if (en.domain === 'update' && k === 'firmware_testversion') {
         UPT.state = d.state; UPT.latest = d.value || UPT.latest;
         schedule(); return;

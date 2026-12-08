@@ -4,7 +4,10 @@
 #   p_l1..p_l3 (W), u_l1..u_l3 (V), netz_f (Hz)  – fehlende Werte bleiben einfach leer
 
 substitutions:
-  projekt_version: "1.6.0-dev"
+  # Version für selbst gebaute Firmware (Pakete von GitHub/dev). Fertige Firmwares setzen sie beim Bau selbst:
+  # Release = Tag (v1.6.0-beta1 -> 1.6.0-beta1), Testversion dev-latest = neuestes Tag + .dev.<Datum>.<Commit>.
+  # Nach jedem Release anpassen: "<neuestes Release>.dev".
+  projekt_version: "1.6.0-beta1.dev"
 
 # Diagnose (Neustart-Grund, Speicher, Loop-Zeit, Ereignisprotokoll) – eigenes Paket neben dieser Datei
 packages:
