@@ -327,7 +327,9 @@ Ergebnis“ und „Letzter Absturz“ unter *Diagnose*. Weitere Diagnose-Werte (
 Netz-Abbrüche, Ereignisliste u. a.) gibt es bei der Light-Firmware nicht nach außen – jeder Eintrag kostet den
 ESP8266 beim Verbinden von HA und Webseite Speicher. Das Sendeintervall (ab Werk 5 s, 1–60 s) legt fest, wie oft
 die Zählerwerte an Weboberfläche und Home Assistant gehen („Leistung gesamt“ geht immer sofort raus) – ausgewertet wird trotzdem jedes Telegramm. Kürzer heißt mehr Last für den kleinen
-ESP8266.
+ESP8266. Bei 1 s kann die ESPHome-Weboberfläche im Browser einzelne Werte auslassen (die Warteschlange zum Browser
+ist beim ESP8266 bewusst klein). Home Assistant bekommt trotzdem jeden Wert; „Leistung gesamt“ geht ohnehin mit
+jedem Telegramm raus, auch bei 5 s.
 „Letzter Absturz“ zeigt nach einer Exception oder einem Watchdog-Neustart Grund, Programmadresse (PC) und
 Rückverfolgung (BT) – bitte bei Fehlermeldungen mitschicken. „Werkseinstellungen“ und „Diagnose zurücksetzen“ sind in Home Assistant
 ausgeblendet (dort bei Bedarf aktivieren), auf der Weboberfläche aber da.
