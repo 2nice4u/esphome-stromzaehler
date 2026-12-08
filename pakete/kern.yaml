@@ -52,6 +52,9 @@ time:
               id(d0_imp) = imp;
               id(d0_exp) = exp;
               id(d0_tag) = zs_tag(id(sntp_time).now());
+              // Monatsanfang: Zählerstände genau um 0:00 Uhr am 1. merken
+              if (id(sntp_time).now().day_of_month == 1 && !std::isnan(imp))
+                id(monat_setzen).execute(imp, exp, (int) zs_monat_kennung(id(sntp_time).now(), true));
           - component.update: bezug_heute
           - component.update: einsp_heute
 
@@ -86,6 +89,13 @@ globals:
     type: uint32_t
     restore_value: true
     initial_value: "0"
+  # Zählerstände am Anfang dieses Monats: [0] Bezug, [1] Einspeisung (kWh), [2] Kennung (zs_monat_kennung, 0 = keine).
+  # setup_priority unter dem WLAN: beim ESP8266 hinten im Speicher angelegt, die WLAN-Daten bleiben an ihrem Platz.
+  - id: monat0
+    type: float[3]
+    restore_value: true
+    initial_value: "{NAN, NAN, 0}"
+    setup_priority: 80
   - id: zaehler_last_ms     # letzte Zählerdaten (millis), 0 = noch keine
     type: uint32_t
     restore_value: false
@@ -234,6 +244,34 @@ sensor:
       if (std::isnan(v)) return {};
       return v;
 
+  # ---- Zählerstand am Monatsanfang (um 0:00 Uhr am 1., bzw. ab Installation/Ausfall der Stand von dem Tag) ----
+  - platform: template
+    id: monat_bezug
+    name: "Zählerstand Monatsanfang Bezug"
+    icon: mdi:calendar-start
+    unit_of_measurement: kWh
+    accuracy_decimals: 2
+    device_class: energy
+    update_interval: 60s
+    filters:
+      - delta: 0.001
+    lambda: |-
+      if (id(monat0)[2] == 0 || std::isnan(id(monat0)[0])) return {};
+      return id(monat0)[0];
+  - platform: template
+    id: monat_einsp
+    name: "Zählerstand Monatsanfang Einspeisung"
+    icon: mdi:calendar-start
+    unit_of_measurement: kWh
+    accuracy_decimals: 2
+    device_class: energy
+    update_interval: 60s
+    filters:
+      - delta: 0.001
+    lambda: |-
+      if (id(monat0)[2] == 0 || std::isnan(id(monat0)[1])) return {};
+      return id(monat0)[1];
+
   # ---- Diagnose ----
   - platform: template
     id: daten_alter
@@ -282,6 +320,37 @@ script:
       tage: int                # 1 = normaler Tagesabschluss, mehr = verpasste Tage (ohne Wert)
     then:
       - lambda: ""
+  # Monatswechsel für die Monatsübersicht. Hier ohne Wirkung – monate.yaml (kommt mit dem Dashboard) schiebt den
+  # bisherigen Monatsanfang in die Liste, bevor kern.yaml den neuen merkt.
+  - id: monat_neu
+    parameters:
+      imp: float
+      exp: float
+    then:
+      - lambda: ""
+  # Neuen Monatsanfang merken (Mitternacht am 1. oder nachträglich, siehe interval)
+  - id: monat_setzen
+    mode: queued
+    parameters:
+      imp: float
+      exp: float
+      kennung: int
+    then:
+      - if:
+          condition:
+            lambda: return id(monat0)[2] != 0;
+          then:
+            - script.execute:
+                id: monat_neu
+                imp: !lambda return imp;
+                exp: !lambda return exp;
+      - lambda: |-
+          id(monat0)[0] = imp;
+          id(monat0)[1] = exp;
+          id(monat0)[2] = (float) kennung;
+          ESP_LOGI("monat", "Monatsanfang gemerkt: Bezug %.2f, Einspeisung %.2f kWh (Kennung %d)", imp, exp, kennung);
+      - component.update: monat_bezug
+      - component.update: monat_einsp
 
 button:
   - platform: restart
@@ -332,6 +401,18 @@ interval:
           id(d0_imp) = id(bezug_gesamt).has_state() ? id(bezug_gesamt).state : NAN;
           id(d0_exp) = id(einsp_gesamt).has_state() ? id(einsp_gesamt).state : NAN;
           id(d0_tag) = heute;
+  # Monatsanfang nachholen: erster Start mit dieser Version oder Gerät war um Mitternacht am 1. aus
+  - interval: 20s
+    then:
+      - lambda: |-
+          auto jetzt = id(sntp_time).now();
+          if (!jetzt.is_valid()) return;
+          if (jetzt.day_of_month == 1 && jetzt.hour == 0 && jetzt.minute < 2) return;   // Mitternacht erledigt on_time
+          const uint32_t k = (uint32_t) id(monat0)[2];
+          if (k != 0 && k / 32u == zs_monat(jetzt)) return;
+          if (!id(bezug_gesamt).has_state() || std::isnan(id(bezug_gesamt).state)) return;
+          const float e = id(einsp_gesamt).has_state() ? id(einsp_gesamt).state : NAN;
+          id(monat_setzen).execute(id(bezug_gesamt).state, e, (int) zs_monat_kennung(jetzt, false));
 
 number:
   - platform: template

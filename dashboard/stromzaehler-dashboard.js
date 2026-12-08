@@ -85,6 +85,10 @@
       drop: '<path d="M12 3s-6 6.5-6 11a6 6 0 0 0 12 0c0-4.5-6-11-6-11z"/>',
       dew: '<path d="M12 3s-5 5.5-5 9.5a5 5 0 0 0 10 0C17 8.5 12 3 12 3z"/><path d="M9.5 13a2.5 2.5 0 0 0 2.5 2.5"/>',
       chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+      euro: '<path d="M17.5 7A6.5 6.5 0 1 0 17.5 17"/><path d="M4 10.5h9M4 13.5h9"/>',
+      dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+      trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>',
       gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
     };
 
@@ -177,7 +181,7 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .tog{margin-left:auto;font:inherit;font-size:13px;font-weight:400;border:1px solid var(--bd);border-radius:8px;padding:3px 12px;background:var(--card);color:var(--t1);cursor:pointer}
 .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}.sgrid.eins{grid-template-columns:minmax(0,1fr)}
 .scol{display:flex;flex-direction:column;gap:10px;min-width:0}.scol[hidden]{display:none}
-@media(max-width:760px){.sgrid{grid-template-columns:minmax(0,1fr)}.scol{display:contents}#sub_me{order:1}#sub_on{order:2}#sub_mq{order:3}#sub_pv{order:3}#sub_wl{order:3}#sub_zg{order:3}#sub_dg{order:5}}
+@media(max-width:760px){.sgrid{grid-template-columns:minmax(0,1fr)}.scol{display:contents}#sub_me{order:1}#sub_ta{order:2}#sub_on{order:2}#sub_mq{order:3}#sub_pv{order:3}#sub_wl{order:3}#sub_zg{order:3}#sub_dg{order:5}}
 .sub{background:var(--tile);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
 .sub[hidden]{display:none}
 .subh{display:flex;align-items:center;gap:7px;font-weight:650;margin-bottom:6px}
@@ -250,6 +254,23 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
 .fwbar{height:8px;border-radius:4px;background:var(--ne);overflow:hidden;margin:8px 0 2px}.fwbar i{display:block;height:100%;width:30%;background:var(--zs);border-radius:4px;animation:fwlauf 1.3s ease-in-out infinite}
 @keyframes fwlauf{0%{margin-left:-30%}100%{margin-left:100%}}@media(prefers-reduced-motion:reduce){.fwbar i{animation:none;width:100%;opacity:.5}}
 .btn2{background:var(--ne);color:var(--t1)}
+.mtw{max-height:330px;overflow:auto;margin:0 -2px}
+table.mt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.mt th{font-weight:500;font-size:12px;color:var(--t2);text-align:right;padding:4px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:var(--card);white-space:nowrap}
+.mt td{text-align:right;padding:5px 4px;border-bottom:1px solid var(--bd);white-space:nowrap}
+.mt th:first-child,.mt td:first-child{text-align:left}
+.mt .u{display:block;font-size:11px;color:var(--t2)}
+.mt tr.cur td{background:var(--tile)}
+.mt tr.sum td{font-weight:600;border-bottom:none}
+@media(max-width:520px){.mt{font-size:12px}.mt th,.mt td{padding:4px 2px}.mt .eh{display:none}.mt .u{font-size:10px;white-space:normal}}
+.chip{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--ne);color:var(--t2);font-weight:600;margin-left:4px}
+.kog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:520px){.kog{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kog .t .tv{font-size:19px;white-space:nowrap}.kog .t .ku{font-size:11px;color:var(--t2);min-height:15px}
+.exr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}.exr .in{flex:0 1 150px;width:150px}
+.tar{display:grid;grid-template-columns:minmax(118px,1.3fr) repeat(3,minmax(58px,1fr)) 32px;gap:6px;align-items:center;margin-bottom:6px}
+.tar .in{width:100%;min-width:0;flex:none}.tar.k{font-size:11px;color:var(--t2);margin-bottom:2px}
+.tar button{width:32px;height:30px;border-radius:7px;border:1px solid var(--bd);background:var(--inp);color:var(--rd);cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}
 `;
 
     // ---------- Grundgerüst ----------
@@ -310,6 +331,28 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
   <div class="spg" id="sp_h"></div>
   <div class="spg" id="sp_g" style="margin-top:8px"></div>
   <div class="sm mut" style="margin-top:8px">Wird um Mitternacht zurückgesetzt</div>`)}
+ ${card('c_ko', '--or', 'euro', 'Kosten', `
+  <div id="ko_leer" class="sm mut" hidden>Für die Kosten fehlt noch ein Tarif. <button class="btn" id="b_ko_tarif" style="margin-left:6px">Tarif eintragen</button></div>
+  <div id="ko_inh"><div class="kog" id="ko_tiles"></div>
+  <div class="row" style="margin-top:8px"><span class="lb">${ic(P.meter, 16)}Zählerstand Bezug</span><span id="ko_zs" class="sm" style="text-align:right">–</span></div>
+  <div class="row" id="ko_zse_r" hidden><span class="lb">${ic(P.meter, 16)}Zählerstand Einspeisung</span><span id="ko_zse" class="sm" style="text-align:right">–</span></div>
+  <div class="sm mut" id="ko_hint" style="margin-top:4px"></div></div>`)}
+ ${card('c_mo', '--hi', 'cal', 'Monate', `
+  <div class="mtw"><table class="mt" id="mo_tab"></table></div>
+  <div class="sm mut" id="mo_hint" style="margin:6px 0 0"></div>
+  <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)">
+   <b style="font-size:13px">CSV-Export</b>
+   <div class="exr"><select class="in" id="ex_art" aria-label="Zeitraum"><option value="jahr">Kalenderjahr</option><option value="bereich">Von – bis</option><option value="letzte">Letzte Monate</option></select>
+    <span id="ex_jahr_w"><select class="in" id="ex_jahr" aria-label="Jahr" style="width:100px"></select></span>
+    <span id="ex_ber_w" hidden><select class="in" id="ex_von" aria-label="von" style="width:120px"></select> – <select class="in" id="ex_bis" aria-label="bis" style="width:120px"></select></span>
+    <span id="ex_n_w" hidden><input class="in" type="number" id="ex_n" min="1" max="24" value="12" style="width:70px" aria-label="Anzahl Monate"> <span class="mut">Monate</span></span>
+    <button class="btn" id="b_ex">${ic(P.dl, 14)} CSV herunterladen</button></div>
+   <div class="fb" id="ex_fb">Für Excel und LibreOffice: Semikolon als Trenner, Komma als Dezimalzeichen.</div>
+  </div>
+  <div style="margin-top:6px;padding-top:8px;border-top:1px solid var(--bd)">
+   <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">Tarife</b><button class="btn btn2" id="b_mo_tarif">Bearbeiten</button></div>
+   <div class="mtw"><table class="mt" id="mo_tar" style="margin-top:4px"></table></div>
+  </div>`)}
  </div>
  <div class="spalte" id="col_r">
  ${card('c_on', '--on', 'pin', 'Ortsnetz', `
@@ -365,6 +408,15 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
       <span class="sm mut">Für eine Rückmeldung (GitHub-Issue): kopieren und mitschicken.</span>
       <button class="btn btn2" id="me_copy">Kopieren</button></div>
     </details>
+   </div>
+   <div class="sub" id="sub_ta" style="--sacc:var(--or)" hidden>
+    <div class="subh"><span style="color:var(--or)">${ic(P.euro, 16)}</span>Tarife</div>
+    <div class="tar k"><span>Gültig ab</span><span>Arbeitspreis ct/kWh</span><span>Grundpreis €/Monat</span><span>Vergütung ct/kWh</span><span></span></div>
+    <div id="ta_list"></div>
+    <button class="btn btn2" id="b_ta_neu">${ic(P.plus, 14)} Tarif hinzufügen</button>
+    <div class="hint" style="padding:8px 0 0">Ein Tarif gilt ab dem eingetragenen Tag, bis ein neuerer beginnt – auch rückwirkend für schon aufgezeichnete Monate. Wechselt der Tarif mitten im Monat, rechnet das Dashboard den Monat anteilig nach Tagen. Bis zu 8 Tarife.</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
+     <span class="fb" id="ta_fb"></span><button class="btn" id="b_ta">Speichern</button></div>
    </div>
    </div><div class="scol" id="scol_r">
    <div class="sub" id="sub_on" style="--sacc:var(--st)" hidden>
@@ -685,6 +737,8 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       const on = !$('c_on').hidden || !$('c_kl').hidden, hist = $('c_hist');
       const ziel = on ? $('col_l') : $('col_r');
       if (hist.parentNode !== ziel) ziel.appendChild(hist);
+      if (hist.nextElementSibling !== $('c_ko')) hist.after($('c_ko'));      // Kosten und Monate unter dem 7-Tage-Verlauf
+      if ($('c_ko').nextElementSibling !== $('c_mo')) $('c_ko').after($('c_mo'));
       const l = [...$('col_l').children].some(c => !c.hidden), r = [...$('col_r').children].some(c => !c.hidden);
       $('col_l').hidden = !l; $('col_r').hidden = !r;
       document.querySelector('.wrap').classList.toggle('eins', !(l && r));
@@ -731,6 +785,219 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       };
       setHTML('sp_h', kachel(0, 2, '--bl', 'down', 'Bezug heute') + kachel(1, 3, '--gr', 'up', 'Einspeisung heute'));
       setHTML('sp_g', kachel(2, 0, '--bl', 'down', '', true) + kachel(3, 1, '--gr', 'up', '', true));
+    }
+
+    // ---------- Kosten, Monate, Tarife (pakete/monate.yaml) ----------
+    const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+    const MONK = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
+    const ymJahr = ym => Math.floor(ym / 12), ymMon = ym => ym % 12;               // Monat 0–11
+    const ymKurz = ym => MONK[ymMon(ym)] + ' ' + ymJahr(ym);
+    const ymLang = ym => MON[ymMon(ym)] + ' ' + ymJahr(ym);
+    const ymTage = ym => new Date(ymJahr(ym), ymMon(ym) + 1, 0).getDate();
+    const tagNr = (y, m, d) => Math.round(Date.UTC(y, m, d) / 864e5);              // m: 0–11
+    const jetztYm = () => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); };
+    const euro = v => isNum(v) ? num(v, 2) + ' €' : '–';
+    const ct = v => isNum(v) ? num(v, Math.round(v * 100) % 10 ? 2 : 1) + ' ct' : '–';
+    // "20261201,29.9,13.5,8.1;…" -> [{ab:'20261201', t:Tagnummer, ap, gp, ev}] aufsteigend
+    function tarifeLesen(s) {
+      return String(s || '').split(';').map(x => x.split(',')).filter(x => /^\d{8}$/.test(x[0])).map(x => ({
+        ab: x[0], t: tagNr(+x[0].slice(0, 4), +x[0].slice(4, 6) - 1, +x[0].slice(6, 8)),
+        ap: parseFloat(x[1]), gp: parseFloat(x[2]) || 0, ev: parseFloat(x[3]) || 0
+      })).filter(x => isNum(x.ap)).sort((a, b) => a.t - b.t);
+    }
+    const tarifAm = (tl, t) => { let r = null; for (const x of tl) if (x.t <= t) r = x; return r; };
+    const abText = ab => ab.slice(6, 8) + '.' + ab.slice(4, 6) + '.' + ab.slice(0, 4);
+    // Monatsliste aus den gespeicherten Monatsanfängen; [0] = laufender Monat
+    function monateLesen() {
+      let j = null;
+      try { j = T.monate ? JSON.parse(T.monate) : null; } catch (_) { j = null; }
+      if (!j || !j.k || !j.k[0]) return [];
+      const st = j.k.map((k, n) => ({ ym: Math.floor(k / 32), tag: k % 32, i: j.i[n], e: j.e[n] }));
+      return st.map((s, n) => {
+        const lauf = n === 0, nx = lauf ? null : st[n - 1];
+        const ende = lauf ? { i: S.bezug_gesamt, e: S.einspeisung_gesamt, tag: 0 } : (nx.ym === s.ym + 1 ? nx : null);
+        const diff = (a, b) => isNum(a) && isNum(b) && a >= b - 0.001 ? a - b : null;
+        return { ym: s.ym, zi: s.i, ze: s.e, ab: s.tag > 1 ? s.tag : 0, lauf, bisNach: ende && !lauf && ende.tag > 1 ? ende.tag : 0,
+          b: ende ? diff(ende.i, s.i) : null, e: ende ? diff(ende.e, s.e) : null };
+      });
+    }
+    // Kosten eines Monats: je Tag der gültige Tarif (anteilig bei Wechsel), Grundpreis je Tag = Monatspreis / Tage
+    function monatKosten(m, tl) {
+      if (!tl.length || !isNum(m.b)) return null;
+      const y = ymJahr(m.ym), mo = ymMon(m.ym), D = ymTage(m.ym);
+      const von = m.ab || 1, bis = m.lauf ? new Date().getDate() : D;
+      let n = 0, ap = 0, ev = 0, gp = 0; const benutzt = new Set();
+      for (let d = von; d <= bis; d++) {
+        const t = tarifAm(tl, tagNr(y, mo, d));
+        if (!t) return null;
+        n++; ap += t.ap; ev += t.ev; gp += t.gp / D; benutzt.add(t.ab);
+      }
+      if (!n) return null;
+      ap /= n; ev /= n;
+      return { k: m.b * ap / 100 + gp, v: isNum(m.e) ? m.e * ev / 100 : null, ap, ev, gp, wechsel: benutzt.size > 1 };
+    }
+    // Kosten eines einzelnen Tages (Bezug kWh, Datum als Unix-Zeit) inkl. Grundpreis-Anteil
+    function tagKosten(kwh, ts, tl) {
+      if (!isNum(kwh)) return null;
+      const d = new Date(ts * 1000), t = tarifAm(tl, tagNr(d.getFullYear(), d.getMonth(), d.getDate()));
+      if (!t) return null;
+      return { k: kwh * t.ap / 100 + t.gp / new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), t };
+    }
+
+    function renderKosten() {
+      const tl = tarifeLesen(T.tarife), ms = monateLesen();
+      const da = !!E.tarife && (isNum(S.bezug_gesamt) || ms.length > 0);
+      show('c_ko', da);
+      if (!da) return;
+      show('ko_leer', !tl.length); show('ko_inh', tl.length > 0);
+      if (!tl.length) return;
+      const jetzt = Date.now() / 1000;
+      const heute = tagKosten(S.bezug_heute, jetzt, tl);
+      let gestern = null, sieben = 0, n7 = 0;
+      if (hist && hist.t) for (let k = 0; k < 7; k++) {
+        if (!hist.t[k]) continue;
+        const x = tagKosten(hist.i[k], hist.t[k], tl);
+        if (k === 0) gestern = x;
+        if (x) { sieben += x.k; n7++; }
+      }
+      const m0 = ms[0] && ms[0].ym === jetztYm() ? ms[0] : null;
+      const km = m0 ? monatKosten(m0, tl) : null;
+      const vm = ms[1] && ms[1].ym === jetztYm() - 1 ? ms[1] : null, kv = vm ? monatKosten(vm, tl) : null;
+      const kach = (titel, v, unter) => `<div class="t"><div class="tl">${titel}</div><div class="tv">${euro(v)}</div><div class="ku">${unter || '&nbsp;'}</div></div>`;
+      const tHeute = tarifAm(tl, tagNr(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()));
+      setHTML('ko_tiles',
+        kach('Heute', heute && heute.k, isNum(S.bezug_heute) ? num(S.bezug_heute, 2) + ' kWh' : '') +
+        kach('Gestern', gestern && gestern.k, gestern ? num(hist.i[0], 2) + ' kWh' : '') +
+        kach(n7 ? 'Letzte ' + n7 + ' Tage' : '7 Tage', n7 ? sieben : null, n7 ? 'ohne heute' : '') +
+        kach('Dieser Monat', km && km.k, m0 && isNum(m0.b) ? num(m0.b, 1) + ' kWh' + (m0.ab ? ' · ab ' + m0.ab + '.' : ' · bis jetzt') : '') +
+        kach('Vormonat', kv && kv.k, vm && isNum(vm.b) ? num(vm.b, 1) + ' kWh' + (vm.ab ? ' · ab ' + vm.ab + '.' : '') : 'noch keine Daten') +
+        kach('Vergütung Monat', km && km.v, m0 && isNum(m0.e) ? num(m0.e, 1) + ' kWh eingespeist' : ''));
+      const zs = (a, b) => isNum(a) ? num(a, 2) + (isNum(b) ? ' → ' + num(b, 2) : '') + ' kWh' : '–';
+      setText('ko_zs', m0 ? (m0.ab ? 'am ' + m0.ab + '. ' : 'am 1. ') + zs(m0.zi, S.bezug_gesamt) : zs(S.bezug_gesamt));
+      show('ko_zse_r', m0 && isNum(m0.ze));
+      if (m0) setText('ko_zse', (m0.ab ? 'am ' + m0.ab + '. ' : 'am 1. ') + zs(m0.ze, S.einspeisung_gesamt));
+      setText('ko_hint', tHeute ? 'Tarif seit ' + abText(tHeute.ab) + ': ' + ct(tHeute.ap).replace(' ct', ' ct/kWh') + ' · Grundpreis ' + euro(tHeute.gp) + '/Monat' +
+        (tHeute.ev ? ' · Vergütung ' + ct(tHeute.ev).replace(' ct', ' ct/kWh') : '') + '. Kosten mit Grundpreis-Anteil.' : '');
+    }
+
+    function renderMonate() {
+      const ms = monateLesen(), tl = tarifeLesen(T.tarife);
+      show('c_mo', !!E.monate && ms.length > 0);
+      if ($('c_mo').hidden) return;
+      const zeilen = ms.map(m => {
+        const k = monatKosten(m, tl);
+        const notiz = [m.lauf ? 'bis jetzt' : '', m.ab ? 'ab ' + m.ab + '.' : '', m.bisNach ? 'bis ' + m.bisNach + '. ' + MONK[(ymMon(m.ym) + 1) % 12] : ''].filter(Boolean).join(' · ');
+        const ksub = k ? ct(k.ap) + (k.wechsel ? ' · anteilig' : '') + (isNum(k.v) && k.v > 0 ? ' · −' + euro(k.v) : '') : (tl.length ? '' : 'kein Tarif');
+        return `<tr${m.lauf ? ' class="cur"' : ''}><td>${ymKurz(m.ym)}${notiz ? `<span class="u">${notiz}</span>` : ''}</td><td>${num(m.zi, 2)}${isNum(m.ze) ? `<span class="u">Einsp. ${num(m.ze, 2)}</span>` : ''}</td>` +
+          `<td>${isNum(m.b) ? num(m.b, 1) + '<span class="eh"> kWh</span>' : '–'}</td><td>${isNum(m.e) ? num(m.e, 1) + '<span class="eh"> kWh</span>' : '–'}</td><td>${k ? euro(k.k) : '–'}${ksub ? `<span class="u">${ksub}</span>` : ''}</td></tr>`;
+      }).join('');
+      setHTML('mo_tab', `<tr><th>Monat</th><th>Stand am 1.</th><th>Bezug</th><th>Einsp.</th><th>Kosten</th></tr>${zeilen}`);
+      const erst = ms[ms.length - 1];
+      setText('mo_hint', 'Zählerstände in kWh · Kosten inkl. Grundpreis, Einspeisevergütung darunter · aufgezeichnet seit ' + ymKurz(erst.ym) +
+        (erst.ab ? ' (' + erst.ab + '.)' : '') + ', bis zu 24 Monate');
+      // Tariftabelle (nur lesen; bearbeiten unter Einstellungen · Tarife)
+      const akt = tarifAm(tl, tagNr(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()));
+      setHTML('mo_tar', tl.length
+        ? `<tr><th>Gültig ab</th><th>Arbeitspr.</th><th>Grundpr.</th><th>Vergütung</th></tr>` + tl.slice().reverse().map(t =>
+          `<tr><td>${abText(t.ab)}${t === akt ? '<span class="chip">aktuell</span>' : ''}</td><td>${ct(t.ap)}</td><td>${euro(t.gp)}</td><td>${ct(t.ev)}</td></tr>`).join('')
+        : '<tr><td class="mut sm" style="text-align:left;white-space:normal">Noch kein Tarif eingetragen.</td></tr>');
+      // Auswahl für den Export: nur neu bauen, wenn sich die Monate ändern
+      const yms = ms.map(m => m.ym).sort((a, b) => a - b);
+      const sig = yms.join(',');
+      if ($('ex_art')._sig !== sig) {
+        $('ex_art')._sig = sig;
+        const jahre = [...new Set(yms.map(ymJahr))].reverse();
+        const alt = { j: $('ex_jahr').value, v: $('ex_von').value, b: $('ex_bis').value };
+        $('ex_jahr').innerHTML = jahre.map(j => `<option>${j}</option>`).join('');
+        const opt = yms.map(ym => `<option value="${ym}">${ymKurz(ym)}</option>`).join('');
+        $('ex_von').innerHTML = opt; $('ex_bis').innerHTML = opt;
+        $('ex_jahr').value = jahre.includes(+alt.j) ? alt.j : String(jahre[0]);
+        $('ex_von').value = yms.includes(+alt.v) ? alt.v : String(yms[0]);
+        $('ex_bis').value = yms.includes(+alt.b) ? alt.b : String(yms[yms.length - 1]);
+      }
+    }
+
+    function exportArt() {
+      const a = $('ex_art').value;
+      show('ex_jahr_w', a === 'jahr'); show('ex_ber_w', a === 'bereich'); show('ex_n_w', a === 'letzte');
+    }
+    function csvExport() {
+      const ms = monateLesen(), tl = tarifeLesen(T.tarife);
+      if (!ms.length) return;
+      const nach = {}; ms.forEach(m => { nach[m.ym] = m; });
+      const a = $('ex_art').value, jetzt = jetztYm();
+      let von, bis, name;
+      if (a === 'jahr') { const j = +$('ex_jahr').value; von = j * 12; bis = j * 12 + 11; name = String(j); }
+      else if (a === 'bereich') { von = +$('ex_von').value; bis = +$('ex_bis').value; if (von > bis) [von, bis] = [bis, von]; name = ymJahr(von) + '-' + String(ymMon(von) + 1).padStart(2, '0') + '_bis_' + ymJahr(bis) + '-' + String(ymMon(bis) + 1).padStart(2, '0'); }
+      else { const n = Math.min(24, Math.max(1, parseInt($('ex_n').value, 10) || 12)); bis = jetzt; von = jetzt - n + 1; name = 'letzte_' + n + '_monate'; }
+      bis = Math.min(bis, jetzt);
+      const z = (v, d) => isNum(v) ? Number(v).toFixed(d).replace('.', ',') : '';
+      const kopf = ['Monat', 'Zählerstand Bezug am 1. (kWh)', 'Zählerstand Einspeisung am 1. (kWh)', 'Bezug (kWh)', 'Einspeisung (kWh)',
+        'Arbeitspreis (ct/kWh)', 'Grundpreis (€)', 'Vergütung (ct/kWh)', 'Kosten (€)', 'Vergütung (€)', 'Hinweis'];
+      const zeilen = [kopf];
+      let sb = 0, se = 0, sk = 0, sv = 0, n = 0;
+      for (let ym = von; ym <= bis; ym++) {
+        const m = nach[ym];
+        if (!m) { zeilen.push([ymLang(ym), '', '', '', '', '', '', '', '', '', 'keine Daten']); continue; }
+        const k = monatKosten(m, tl);
+        const hin = [m.lauf ? 'bis jetzt' : '', m.ab ? 'ab ' + m.ab + '. (Aufzeichnung begonnen)' : '', m.bisNach ? 'Folgemonat erst am ' + m.bisNach + '. gemerkt' : '',
+          k && k.wechsel ? 'Tarifwechsel, anteilig nach Tagen' : '', !isNum(m.b) ? 'Folgemonat fehlt' : ''].filter(Boolean).join(', ');
+        zeilen.push([ymLang(ym), z(m.zi, 2), z(m.ze, 2), z(m.b, 2), z(m.e, 2), k ? z(k.ap, 2) : '', k ? z(k.gp, 2) : '', k ? z(k.ev, 2) : '',
+          k ? z(k.k, 2) : '', k && isNum(k.v) ? z(k.v, 2) : '', hin]);
+        if (isNum(m.b)) { sb += m.b; n++; } if (isNum(m.e)) se += m.e; if (k) { sk += k.k; if (isNum(k.v)) sv += k.v; }
+      }
+      zeilen.push(['Summe', '', '', z(sb, 2), z(se, 2), '', '', '', z(sk, 2), z(sv, 2), n + (n === 1 ? ' Monat' : ' Monate') + ' mit Daten']);
+      const feld = v => /[;"\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
+      const csv = '﻿' + zeilen.map(r => r.map(feld).join(';')).join('\r\n') + '\r\n';
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const l = document.createElement('a');
+      l.href = url; l.download = 'stromzaehler-monate-' + name + '.csv';
+      document.body.appendChild(l); l.click(); l.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      $('ex_fb').textContent = '✓ ' + (bis - von + 1) + ' Monate exportiert';
+      $('ex_fb').style.color = 'var(--gr)';
+    }
+
+    // Tarife bearbeiten (Einstellungen): lokale Liste, gespeichert wird mit "Speichern"
+    let taListe = null, taStand = null;
+    function taZeilen() {
+      setHTML('ta_list', taListe.map((t, i) => `<div class="tar" data-i="${i}">` +
+        `<input class="in" type="date" data-f="ab" value="${t.ab ? t.ab.slice(0, 4) + '-' + t.ab.slice(4, 6) + '-' + t.ab.slice(6, 8) : ''}" aria-label="Gültig ab">` +
+        `<input class="in" type="number" step="0.01" min="0" data-f="ap" value="${isNum(t.ap) ? t.ap : ''}" aria-label="Arbeitspreis ct/kWh">` +
+        `<input class="in" type="number" step="0.01" min="0" data-f="gp" value="${isNum(t.gp) ? t.gp : ''}" aria-label="Grundpreis € pro Monat">` +
+        `<input class="in" type="number" step="0.01" min="0" data-f="ev" value="${isNum(t.ev) ? t.ev : ''}" aria-label="Vergütung ct/kWh">` +
+        `<button type="button" data-del="${i}" title="Tarif löschen" aria-label="Tarif löschen">${ic(P.trash, 15)}</button></div>`).join('') ||
+        '<div class="sm mut" style="margin-bottom:6px">Noch kein Tarif – „Tarif hinzufügen“.</div>');
+      $('b_ta_neu').disabled = taListe.length >= 8;
+    }
+    function renderTarife() {
+      show('sub_ta', !!E.tarife);
+      if (!E.tarife) return;
+      const roh = String(T.tarife || '');
+      if (taListe === null || (taStand !== roh && !$('sub_ta').contains(document.activeElement) && !taListe._geaendert)) {
+        taStand = roh;
+        taListe = tarifeLesen(roh).reverse().map(t => ({ ab: t.ab, ap: t.ap, gp: t.gp, ev: t.ev }));
+        taZeilen();
+      }
+    }
+    function taSpeichern() {
+      const zahl = v => { const x = parseFloat(String(v).replace(',', '.')); return isNaN(x) ? null : Math.round(x * 100) / 100; };
+      const fb = $('ta_fb');
+      const liste = [];
+      for (const t of taListe) {
+        if (!t.ab && !isNum(zahl(t.ap))) continue;                   // leere Zeile
+        if (!/^\d{8}$/.test(t.ab || '') || !isNum(zahl(t.ap))) { fb.textContent = 'Bitte bei jedem Tarif Datum und Arbeitspreis eintragen.'; fb.style.color = 'var(--rd)'; return; }
+        liste.push(t.ab + ',' + zahl(t.ap) + ',' + (zahl(t.gp) || 0) + ',' + (zahl(t.ev) || 0));
+      }
+      const ab = liste.map(x => x.slice(0, 8));
+      if (new Set(ab).size !== ab.length) { fb.textContent = 'Zwei Tarife mit demselben Datum.'; fb.style.color = 'var(--rd)'; return; }
+      liste.sort();
+      const wert = liste.join(';');
+      if (wert.length > 255) { fb.textContent = 'Zu lang – bitte weniger Tarife.'; fb.style.color = 'var(--rd)'; return; }
+      act('tarife', 'set', { value: wert }, 'ta_fb').then(ok => {
+        if (!ok) return;
+        T.tarife = wert; taListe = null; renderTarife(); schedule();
+      });
     }
 
     // ---------- Zähler (nur Universal-Firmware) ----------
@@ -1475,20 +1742,21 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     // Einstellungen: Karte nur, wenn es etwas einzustellen gibt; beim Laden immer zugeklappt
     function renderEinstellungen() {
       const me = !$('sub_me').hidden, on = !$('sub_on').hidden, mq = !$('sub_mq').hidden, fw = !$('sub_fw').hidden, pv = !$('sub_pv').hidden,
-        wl = !$('sub_wl').hidden, zg = !$('sub_zg').hidden, dg = !$('sub_dg').hidden;
-      show('c_set', me || on || mq || fw || pv || wl || zg || dg);
+        wl = !$('sub_wl').hidden, zg = !$('sub_zg').hidden, dg = !$('sub_dg').hidden, ta = !$('sub_ta').hidden;
+      show('c_set', me || on || mq || fw || pv || wl || zg || dg || ta);
       // zwei Spalten: links Zähler (+ MQTT), rechts Ortsnetz; ohne Ortsnetz kommt MQTT nach rechts
       const ziel = on ? $('scol_l') : $('scol_r');
       if ($('sub_mq').parentNode !== ziel) ziel.appendChild($('sub_mq'));
       if ($('sub_mq').nextElementSibling !== $('sub_pv')) $('sub_mq').after($('sub_pv'));   // PV direkt unter MQTT
       if ($('sub_pv').nextElementSibling !== $('sub_wl')) $('sub_pv').after($('sub_wl'));
       if ($('sub_wl').nextElementSibling !== $('sub_zg')) $('sub_wl').after($('sub_zg'));
+      if ($('sub_me').nextElementSibling !== $('sub_ta')) $('sub_me').after($('sub_ta'));   // Tarife unter dem Zähler
       if ($('scol_l').lastElementChild !== $('sub_fw')) $('scol_l').appendChild($('sub_fw'));   // Firmware immer links unten
       if ($('scol_r').lastElementChild !== $('sub_dg')) $('scol_r').appendChild($('sub_dg'));   // Diagnose immer rechts unten
       const rechtsLeer = ![...$('scol_r').children].some(c => !c.hidden), linksLeer = ![...$('scol_l').children].some(c => !c.hidden);
       $('scol_r').hidden = rechtsLeer; $('scol_l').hidden = linksLeer;
       $('sgrid').classList.toggle('eins', rechtsLeer || linksLeer);
-      setText('set_teile', '· ' + [me ? 'Zähler' : '', on ? 'Ortsnetz · Standort' : '', mq ? 'MQTT' : '', pv ? 'PV' : '', wl ? 'WLAN' : '', zg ? 'Zugang' : '', fw ? 'Firmware' : '', dg ? 'Diagnose' : ''].filter(Boolean).join(' · '));
+      setText('set_teile', '· ' + [me ? 'Zähler' : '', ta ? 'Tarife' : '', on ? 'Ortsnetz · Standort' : '', mq ? 'MQTT' : '', pv ? 'PV' : '', wl ? 'WLAN' : '', zg ? 'Zugang' : '', fw ? 'Firmware' : '', dg ? 'Diagnose' : ''].filter(Boolean).join(' · '));
     }
 
     // Einstellmaske: Zeilen werden einmal gebaut, danach nur Werte aktualisiert
@@ -1696,6 +1964,35 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       $('set_tog').textContent = auf ? 'zuklappen ▴' : 'aufklappen ▾';
       $('set_tog').setAttribute('aria-expanded', auf ? 'true' : 'false');
     };
+    // Kosten / Monate / Tarife
+    const tarifOeffnen = () => {
+      if ($('set_body').hidden) $('set_tog').click();
+      $('sub_ta').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (taListe && !taListe.length) $('b_ta_neu').click();
+    };
+    $('b_ko_tarif').onclick = tarifOeffnen;
+    $('b_mo_tarif').onclick = tarifOeffnen;
+    $('ex_art').onchange = exportArt;
+    $('b_ex').onclick = csvExport;
+    $('b_ta_neu').onclick = () => {
+      if (!taListe || taListe.length >= 8) return;
+      const d = new Date();
+      taListe.unshift({ ab: '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + '01', ap: null, gp: null, ev: null });
+      taListe._geaendert = true; taZeilen();
+      const f = $('ta_list').querySelector('[data-f=ap]'); if (f) f.focus();
+    };
+    $('ta_list').addEventListener('input', e => {
+      const r = e.target.closest('.tar'); if (!r || !e.target.dataset.f) return;
+      const t = taListe[+r.dataset.i], f = e.target.dataset.f;
+      t[f] = f === 'ab' ? e.target.value.replace(/-/g, '') : e.target.value;
+      taListe._geaendert = true;
+    });
+    $('ta_list').addEventListener('click', e => {
+      const b = e.target.closest('[data-del]'); if (!b) return;
+      taListe.splice(+b.dataset.del, 1); taListe._geaendert = true; taZeilen();
+      $('ta_fb').textContent = 'Gelöscht – mit „Speichern“ übernehmen.'; $('ta_fb').style.color = 'var(--t2)';
+    });
+    $('b_ta').onclick = taSpeichern;
     $('me_copy').onclick = async () => {
       const txt = [T.zaehler, T.zaehler_status, T.zaehler_rohdaten].filter(Boolean).join('\n');
       let ok = false;
@@ -1764,7 +2061,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     }, true);
     document.addEventListener('change', e => { if (istSel(e)) { pauseBis = 0; e.target.blur(); schedule(); } }, true);
     document.addEventListener('focusout', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
-    function render() { renderKpi(); renderPhases(); renderHistory(); renderSpitzen(); renderMeter(); renderMqtt(); renderPv(); renderWlan(); renderZugang(); renderFirmware(); renderDiagnose(); renderOrtsnetz(); renderKlima(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
+    function render() { renderKpi(); renderPhases(); renderHistory(); renderKosten(); renderMonate(); renderTarife(); renderSpitzen(); renderMeter(); renderMqtt(); renderPv(); renderWlan(); renderZugang(); renderFirmware(); renderDiagnose(); renderOrtsnetz(); renderKlima(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
     function schedule() {
       if (pend) return;
       pend = true;

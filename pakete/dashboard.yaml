@@ -4,6 +4,7 @@
 
 packages:
   verlauf: !include verlauf.yaml           # 7-Tage-Verlauf (nur mit Dashboard)
+  monate: !include monate.yaml             # Monatsübersicht, Tarife und Kosten (nur mit Dashboard)
 
 web_server:
   js_include: "../dashboard/stromzaehler-dashboard.js"   # relativ zu dieser Datei (klappt lokal und von GitHub)

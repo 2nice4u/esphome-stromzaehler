@@ -443,6 +443,15 @@ bleiben unangetastet. Die kurze GitHub-Variante von oben geht am PC genauso.
 - **Phasen:** je eine Kachel mit Tacho (Leistung, Vollausschlag 1,5 kW) und der Spannung als farbige Pille
   (grün ±5 %, orange ±10 %, rot darüber). Ein Solar-Symbol zeigt Phasen, die gerade einspeisen.
 - **Letzte 7 Tage:** Balken für Bezug und Einspeisung je Tag mit der Summe der Woche.
+- **Kosten:** heute, gestern, letzte 7 Tage, dieser Monat, Vormonat und die Einspeisevergütung des Monats, dazu
+  der Zählerstand am Monatsanfang und jetzt. Kosten mit Grundpreis-Anteil. Erscheint, sobald unter Einstellungen
+  ein Tarif eingetragen ist.
+- **Monate:** je Monat Zählerstand am 1., Bezug, Einspeisung und Kosten mit dem Tarif, der galt. Der ESP merkt sich
+  die Zählerstände am Monatsanfang der letzten 24 Monate (rollierend), beginnend mit dem Monat, in dem diese
+  Version zum ersten Mal läuft. Darunter die Tarifliste und der **CSV-Export**: Kalenderjahr, von–bis (z. B. Dez.
+  bis Dez.) oder die letzten 1–24 Monate. Die Datei öffnet sich direkt in Excel, LibreOffice oder Google Tabellen
+  (Semikolon, Dezimalkomma) und eignet sich für eigene Diagramme. War der ESP am 1. um Mitternacht aus, merkt er
+  den Stand, sobald er wieder läuft – die Tabelle und die CSV weisen darauf hin.
 - **Ortsnetz:** Ampeln für Gesamt und L1–L3 (normal / erhöht / hoch), Speicherempfehlung, Status, Statistik des
   letzten Sendeintervalls und ein Link zur Karte auf ortsnetz-auslastung.de.
 - **Klima:** Temperatur, Luftfeuchte und Luftdruck mit Tiefst- und Höchstwert samt Uhrzeit, Taupunkt mit Abstand.
@@ -450,6 +459,9 @@ bleiben unangetastet. Die kurze GitHub-Variante von oben geht am PC genauso.
 - **Einstellungen:** eine einklappbare Karte am Ende (beim Laden zu). Bereiche, soweit eingebaut:
   - **Zähler:** Auswahl des Zählers (nur Universal), Lesekopf-Typ (nur ESP32-C3, mit Neustart), Glättung, Lesekopf-Test, Status (Protokoll,
     Telegramme, Fehler, verworfene Werte) und die Rohdaten des letzten Telegramms mit „Kopieren“ – für Rückmeldungen.
+  - **Tarife:** bis zu 8 Tarife mit „gültig ab“, Arbeitspreis, Grundpreis und Einspeisevergütung. Ein Tarif gilt
+    bis zum nächsten, auch rückwirkend für schon aufgezeichnete Monate; ein Wechsel mitten im Monat wird anteilig
+    nach Tagen gerechnet.
   - **Ortsnetz**, **MQTT**, **PV-Erzeugung**, **WLAN** und **Zugang** – jeweils mit allen Einstellungen, gespeichert
     ohne Neustart.
   - **Diagnose:** Laufzeit, Speicher, Neustarts, Ereignisliste, letzter Absturzbericht, „Zurücksetzen“ und
@@ -754,6 +766,7 @@ normaler Lage 0 %, nach Netzwerkausfällen alles ohne Neustart wieder da, Einste
 | Bezug heute / Einspeisung heute | seit 0:00 (bleibt über Neustarts erhalten; erst nach dem Zeitabgleich) |
 | Spitzenleistung Bezug heute / Einspeisung heute | höchster Wert seit 0:00 in W (ESP32: bleibt über Neustarts erhalten, ESP8266: beginnt nach einem Neustart neu); im Dashboard mit Uhrzeit und dem Vortag |
 | Regelabweichung | mittlere Abweichung von 0 W in den letzten 30 s, nur wenn die Leistung um 0 pendelt (Nulleinspeisung) – zum Beurteilen der Regelung, nicht zum Regeln; im Dashboard „Ausgeglichen · Regelabweichung ±… W“ |
+| Zählerstand Monatsanfang Bezug / Einspeisung | Zählerstände am 1. um 0:00 Uhr in kWh (im ersten Monat bzw. nach einem Ausfall am 1. der Stand, sobald der ESP lief) – z. B. für den Monatsverbrauch in HA; auch Light-Firmware |
 | Zählerdaten Alter | Sekunden seit den letzten Zählerdaten (Diagnose) |
 | Zähler | Auswahl des Zählers (nur Universal) |
 | Zähler-Status | Protokoll, Fehlerquote, Telegramme, Fehler mit Grund, verworfene Werte; während „Automatisch erkennen“ was gerade probiert wird (nur Universal) |

@@ -1,0 +1,71 @@
+# Monatsübersicht fürs Dashboard – kommt mit dashboard.yaml, nicht in der Light-Firmware.
+# Merkt sich die Zählerstände am Monatsanfang der letzten 24 Monate (rollierend) und die Tarifliste.
+# Zusammen mit dem Monatsanfang des laufenden Monats (monat0 in kern.yaml) ergeben das 24 volle Monate.
+# Kosten und CSV-Export rechnet das Dashboard im Browser.
+
+globals:
+  - id: m_imp               # Bezug am Monatsanfang, [0] = Vormonat
+    type: float[24]
+    restore_value: true
+    initial_value: "{NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN}"
+  - id: m_exp
+    type: float[24]
+    restore_value: true
+    initial_value: "{NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN,NAN}"
+  - id: m_kennung           # zs_monat_kennung (kern.h), 0 = leer
+    type: uint32_t[24]
+    restore_value: true
+    initial_value: "{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0}"
+
+script:
+  # Monatswechsel: bisherigen Monatsanfang (monat0) vorn in die Liste, der älteste fällt raus
+  - id: !extend monat_neu
+    then:
+      - lambda: |-
+          for (int i = 23; i > 0; i--) {
+            id(m_imp)[i] = id(m_imp)[i - 1];
+            id(m_exp)[i] = id(m_exp)[i - 1];
+            id(m_kennung)[i] = id(m_kennung)[i - 1];
+          }
+          id(m_imp)[0] = id(monat0)[0];
+          id(m_exp)[0] = id(monat0)[1];
+          id(m_kennung)[0] = (uint32_t) id(monat0)[2];
+      - delay: 100ms               # kern.yaml setzt danach den neuen Monatsanfang
+      - component.update: monate
+
+text:
+  # Tarife fürs Dashboard: "JJJJMMTT,Arbeitspreis ct/kWh,Grundpreis €/Monat,Vergütung ct/kWh;…" (bis 8 Einträge)
+  - platform: template
+    id: tarife
+    name: "Tarife"
+    internal: true
+    mode: text
+    max_length: 255
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+
+text_sensor:
+  # Monatsanfänge als JSON: [0] = laufender Monat, dann die Vormonate (intern, nicht in Home Assistant)
+  - platform: template
+    id: monate
+    name: "Monate"
+    internal: true
+    update_interval: 120s
+    lambda: |-
+      std::string k = "{\"k\":[", i = "],\"i\":[", e = "],\"e\":[";
+      char b[20];
+      auto zahl = [&](std::string &s, float v, bool erst) {
+        if (std::isnan(v)) snprintf(b, sizeof(b), "%snull", erst ? "" : ",");
+        else snprintf(b, sizeof(b), "%s%.2f", erst ? "" : ",", v);
+        s += b;
+      };
+      snprintf(b, sizeof(b), "%u", (unsigned) id(monat0)[2]); k += b;
+      zahl(i, id(monat0)[0], true);
+      zahl(e, id(monat0)[1], true);
+      for (int n = 0; n < 24 && id(m_kennung)[n]; n++) {
+        snprintf(b, sizeof(b), ",%u", (unsigned) id(m_kennung)[n]); k += b;
+        zahl(i, id(m_imp)[n], false);
+        zahl(e, id(m_exp)[n], false);
+      }
+      return k + i + e + "]}";

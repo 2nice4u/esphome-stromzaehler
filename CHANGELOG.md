@@ -16,6 +16,11 @@
 
 ### Neu
 
+- **Kosten und Monate (ESP32-Dashboard):** Tarifliste mit „gültig ab“ (bis 8, rückwirkend, Wechsel im Monat
+  anteilig), Kostenkarte (heute, gestern, 7 Tage, Monat, Vormonat, Vergütung) und Monatsübersicht mit Zählerstand
+  am 1. für die letzten 24 Monate (rollierend). CSV-Export nach Kalenderjahr, von–bis oder letzten 1–24 Monaten.
+  Neue Einträge „Zählerstand Monatsanfang Bezug/Einspeisung“ für Home Assistant, auch in der Light-Firmware (beim
+  ESP8266 hinter den WLAN-Daten gespeichert, nichts verrutscht).
 - **Light-Firmware für ESP8266 (D1 mini, NodeMCU, Leseköpfe mit ESP-01S):** Zählerauswahl mit Automatik, SML und
   D0, Home Assistant, Lesekopf-Test und Diagnose – ohne eigenes Dashboard, Bedienung über die
   ESPHome-Weboberfläche und Home Assistant. Gebaut für 1 MB Flash, Updates komprimiert (`.ota.bin.gz`).
