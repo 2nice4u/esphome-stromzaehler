@@ -317,6 +317,28 @@ passen gerade so nebeneinander), sicherer ist die `.bin.gz` – sie hat viel meh
 direkt zur neuesten Datei, zu allen Versionen und zu dieser Anleitung – praktisch, wenn man ein fertig geflashtes
 Gerät bekommen hat.
 
+**Umstieg von Tasmota ohne USB:** Ein ESP8266 mit Tasmota (z. B. ein Tasmota-Lesekopf am Zähler) lässt sich direkt
+übers Netz umflashen – ohne Ausbauen:
+
+1. In Tasmota *Firmware-Upgrade* → *Upgrade durch Datei-Upload* → **`stromzaehler-esp8266.ota.bin.gz`** wählen und
+   starten. Tasmota entpackt die Datei beim Flashen.
+2. Nach dem Neustart öffnet die Light-Firmware den Hotspot **stromzaehler-xxxxxx** (Passwort `stromzaehler`) – die
+   WLAN-Daten von Tasmota werden nicht übernommen (anderes Speicherformat). Eigenes WLAN eintragen, danach ist das
+   Gerät unter `http://stromzaehler-xxxxxx.local/` erreichbar.
+3. Lesekopf-Anschluss und Zähler stehen ab Werk auf „Automatisch erkennen“ – ein Tasmota-Lesekopf an RX/GPIO3 wird
+   so gefunden.
+
+Bei **1 MB Flash** (ESP-01S, viele fertige Leseköpfe) braucht Tasmota freien Platz in der Größe der neuen Datei – mit
+vollem Tasmota reicht das nicht. Dann wie bei Tasmota-Updates üblich in zwei Schritten: erst
+[`tasmota-minimal.bin.gz`](https://ota.tasmota.com/tasmota/release/) flashen, dann die `.ota.bin.gz`. Mit 4 MB
+(D1 mini, NodeMCU) geht es direkt.
+
+**Zurück zu Tasmota:** auf der ESPHome-Weboberfläche unter *OTA Update* eine Tasmota-Datei hochladen (ESPHome nimmt beim
+ESP8266 ebenfalls `.bin.gz` an). Mit 4 MB direkt `tasmota.bin.gz` bzw. `tasmota-sensors.bin.gz` (mit SML-Skript);
+mit 1 MB erst `tasmota-minimal.bin.gz` und danach aus Tasmota heraus die volle Version. Je nachdem, was noch im Flash
+steht, startet Tasmota mit den alten Einstellungen oder mit seinem eigenen Hotspot `tasmota-…` (Adresse
+`192.168.4.1`).
+
 | | Light (ESP8266) | Große Firmware (ESP32) |
 |---|---|---|
 | Zähler wählen / automatisch erkennen, SML und D0 (auch mit Anfrage) | ✓ | ✓ |
