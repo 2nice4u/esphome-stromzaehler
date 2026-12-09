@@ -516,7 +516,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
      <div class="hint" style="padding:4px 0 0">Leer = pool.ntp.org aus dem Internet. In einem Netz ohne Internet den Router eintragen (z. B. 192.168.1.1). Das Testgerät trägt sich hier für Tests mit einer Testzeit selbst ein.</div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
-     <span class="fb" id="dg_fb"></span><span style="display:flex;gap:6px"><button class="btn btn2" id="b_dgst" hidden title="Monats- und Tageswerte, Spitzen und 7-Tage-Verlauf löschen – z. B. nach einem Test mit Testzeit. Tarife bleiben.">Statistik löschen</button><button class="btn btn2" id="b_dgr" hidden title="Neustarts, Netz-Abbrüche, Zähler-Lücke und Ereignisse auf null setzen – z. B. vor einem neuen Testlauf">Zurücksetzen</button><button class="btn btn2" id="b_dg" title="Alle Werte und Ereignisse als Datei – ohne Passwörter, WLAN-Namen und Adressen. Zum Anhängen an eine Meldung auf GitHub.">Diagnosebericht ↓</button></span></div>
+     <span class="fb" id="dg_fb"></span><span style="display:flex;gap:6px"><button class="btn btn2" id="b_dgst" hidden title="Monats- und Tageswerte, Spitzen und 7-Tage-Verlauf löschen und den PV-Stand neu einlesen – z. B. für einen neuen Zähler oder eine neue PV-Quelle oder nach einem Test. Tarife bleiben. Vorher kann alles als CSV gesichert werden.">Statistik löschen &amp; Zähler neu</button><button class="btn btn2" id="b_dgr" hidden title="Neustarts, Netz-Abbrüche, Zähler-Lücke und Ereignisse auf null setzen – z. B. vor einem neuen Testlauf">Zurücksetzen</button><button class="btn btn2" id="b_dg" title="Alle Werte und Ereignisse als Datei – ohne Passwörter, WLAN-Namen und Adressen. Zum Anhängen an eine Meldung auf GitHub.">Diagnosebericht ↓</button></span></div>
    </div>
    <div class="sub" id="sub_fw" style="--sacc:var(--zs)" hidden>
     <div class="subh"><span style="color:var(--zs)">${ic(P.cloud, 16)}</span>Firmware</div>
@@ -966,8 +966,10 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       show('ex_jahr_w', a === 'jahr'); show('ex_ber_w', a === 'bereich'); show('ex_n_w', a === 'letzte');
     }
     // Zeitraum aus der Export-Auswahl: [von, bis] als Monatszahlen, dazu ein Teil für den Dateinamen
+    let exAlle = false;   // Lösch-Dialog: alles exportieren, unabhängig von der Auswahl
     function exportZeitraum() {
       const a = $('ex_art').value, jetzt = jetztYm();
+      if (exAlle) return { von: 0, bis: jetzt, name: 'alles' };
       const mm = ym => ymJahr(ym) + '-' + String(ymMon(ym) + 1).padStart(2, '0');
       let von, bis, name;
       if (a === 'jahr') { const j = +$('ex_jahr').value; von = j * 12; bis = j * 12 + 11; name = String(j); }
@@ -985,9 +987,12 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       document.body.appendChild(l); l.click(); l.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     }
-    const exMeldung = (t, farbe) => { $('ex_fb').textContent = t; $('ex_fb').style.color = farbe; };
-    function csvExport() {
-      if ($('ex_res').value === 'tage') return csvTage();
+    const exMeldung = (t, farbe) => {
+      $('ex_fb').textContent = t; $('ex_fb').style.color = farbe;
+      const d = $('lz_fb'); if (d) { d.textContent = t; d.style.color = farbe; }
+    };
+    function csvExport(res) {
+      if ((res || $('ex_res').value) === 'tage') return csvTage();
       const ms = monateLesen(), tl = tarifeLesen(T.tarife);
       if (!ms.length) return;
       const nach = {}; ms.forEach(m => { nach[m.ym] = m; });
@@ -1058,6 +1063,46 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
         .concat(['', z(sum.k, 2), z(sum.v, 2)]).concat(pv ? [z(sum.g, 2)] : []).concat([tage.length + ' Tage']));
       csvSpeichern(zeilen, 'stromzaehler-tage-' + name + '.csv');
       exMeldung('✓ ' + tage.length + ' Tage exportiert', 'var(--gr)');
+    }
+
+    // Statistik löschen: Dialog mit dem, was verloren geht, Export aller Daten und Bestätigung per Eintippen
+    async function loeschDialog() {
+      let dlg = $('lz_dlg');
+      if (!dlg) {
+        dlg = document.createElement('dialog');
+        dlg.id = 'lz_dlg';
+        dlg.style.cssText = 'max-width:460px;width:calc(100% - 32px);border:1px solid var(--bd);border-radius:16px;padding:18px;background:var(--card);color:var(--t1);font:inherit;font-size:14px';
+        document.body.appendChild(dlg);
+      }
+      const ms = monateLesen();
+      const monate = ms.length ? ms.length + ' Monatsanfänge (ab ' + ymLang(Math.min(...ms.map(m => m.ym))) + ')' : 'keine Monatswerte';
+      dlg.innerHTML = '<div style="font-weight:700;font-size:16px;margin-bottom:8px">Statistik und PV-Stand löschen?</div>' +
+        '<div style="color:var(--t2);margin-bottom:10px">Gelöscht wird <b style="color:var(--t1)">unwiderruflich</b>:</div>' +
+        '<ul style="margin:0 0 10px 18px;padding:0;line-height:1.5"><li id="lz_tage">Tageswerte: werden gezählt …</li><li>' + monate + '</li>' +
+        '<li>Spitzenleistungen und 7-Tage-Verlauf</li><li>PV-Gesamtertrag: wird von der PV-Quelle neu übernommen, auch wenn er niedriger ist (neuer Wechselrichter)</li></ul>' +
+        '<div style="color:var(--t2);margin-bottom:10px">Bleibt: Tarife, Zählerstände, alle Einstellungen. Zum Anschließen eines neuen Zählers oder einer neuen PV-Quelle, oder nach einem Test.</div>' +
+        '<div class="sub" style="margin-bottom:10px"><div class="subh">Vorher sichern</div><div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        '<button class="btn btn2" id="lz_et">Alle Tage als CSV ↓</button><button class="btn btn2" id="lz_em">Alle Monate als CSV ↓</button></div>' +
+        '<div id="lz_fb" style="font-size:12px;margin-top:6px;min-height:16px"></div></div>' +
+        '<label style="display:block;margin-bottom:12px">Zum Bestätigen <b>löschen</b> eintippen:<input class="in" id="lz_in" autocomplete="off" style="width:100%;margin-top:4px"></label>' +
+        '<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn2" id="lz_ab">Abbrechen</button><button class="btn" id="lz_ok" disabled style="opacity:.5">Löschen</button></div>';
+      const alle = async res => { exAlle = true; try { await csvExport(res); } finally { exAlle = false; } };
+      $('lz_et').onclick = () => alle('tage');
+      $('lz_em').onclick = () => alle('monate');
+      $('lz_ab').onclick = () => dlg.close();
+      $('lz_in').oninput = () => { const ok = $('lz_in').value.trim().toLowerCase() === 'löschen'; $('lz_ok').disabled = !ok; $('lz_ok').style.opacity = ok ? '' : '.5'; };
+      $('lz_ok').onclick = async () => {
+        dlg.close();
+        if (await act('statistik_loeschen', 'press', null, 'dg_fb')) $('dg_fb').textContent = '✓ Statistik gelöscht';
+      };
+      dlg.showModal();
+      // Tage zählen (/tage.csv): Anzahl und ältester Tag
+      try {
+        const r = await fetch('/tage.csv', { cache: 'no-store' });
+        const z = r.ok ? (await r.text()).split(/\r?\n/).slice(1).filter(Boolean) : [];
+        const li = $('lz_tage');
+        if (li) li.textContent = z.length ? 'Tageswerte: ' + z.length + ' Tage (ab ' + z[0].split(';')[0].split('-').reverse().join('.') + ')' : 'Tageswerte: keine';
+      } catch (_) { const li = $('lz_tage'); if (li) li.textContent = 'Tageswerte (Anzahl nicht lesbar)'; }
     }
 
     // Tarife bearbeiten (Einstellungen): lokale Liste, gespeichert wird mit "Speichern"
@@ -1654,10 +1699,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
           if (await act('zeitserver', 'set', { value: v }, 'dg_fb')) { T.zeitserver = v; $('dg_fb').textContent = '✓ Zeitserver: ' + (v || 'Standard (pool.ntp.org)'); }
         };
         $('dg_zs').addEventListener('keydown', e => { if (e.key === 'Enter') $('b_dgzs').click(); });
-        $('b_dgst').onclick = async () => {
-          if (!confirm('Statistik löschen?\n\nMonats- und Tageswerte, Spitzenleistungen und der 7-Tage-Verlauf werden gelöscht und beginnen ab jetzt neu. Tarife und Zählerstände bleiben. Tipp: vorher die CSV exportieren.')) return;
-          if (await act('statistik_loeschen', 'press', null, 'dg_fb')) $('dg_fb').textContent = '✓ Statistik gelöscht';
-        };
+        $('b_dgst').onclick = loeschDialog;
         $('b_dgr').onclick = async () => {
           if (!confirm('Diagnose zurücksetzen?\n\nNeustarts, Netz-Abbrüche, Zähler-Lücke, alle Ereignisse und der Absturzbericht werden gelöscht. Tipp: vorher den Diagnosebericht speichern.')) return;
           if (await act('diagnose_zuruecksetzen', 'press', null, 'dg_fb')) $('dg_fb').textContent = '✓ zurückgesetzt';

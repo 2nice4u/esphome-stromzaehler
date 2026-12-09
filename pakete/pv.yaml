@@ -92,8 +92,12 @@ script:
       - lambda: |-
           id(pv_sp_w)[0] = NAN; id(pv_sp_w)[1] = NAN; id(pv_sp_ts)[0] = 0; id(pv_sp_ts)[1] = 0; id(pv_sp_tag) = 0;
           auto jetzt = id(sntp_time).now();
-          id(pv_tag) = jetzt.is_valid() ? zs_tag(jetzt) : 0;
-          id(pv_d0) = id(pv_tot);
+          // PV-Gesamtertrag vergessen: die nächste Abfrage übernimmt, was die Quelle liefert – auch einen kleineren Stand
+          // (neuer Wechselrichter / neue OpenDTU). Sonst gilt der Schutz "nie rückwärts" gegen den alten Wert.
+          id(pv_tot) = NAN;
+          id(pv_d0) = NAN;
+          id(pv_tag) = 0;
+          id(pv_stand) = NAN;
       - component.update: pv_spitzen
   # Ergebnis der Hintergrund-Abfrage auswerten (läuft in der Hauptschleife, siehe pv::Hintergrund in pv.h)
   - id: pv_auswerten

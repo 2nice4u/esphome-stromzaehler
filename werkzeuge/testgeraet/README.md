@@ -14,7 +14,7 @@ Bedienung über ein eigenes Webinterface (offline vom ESP) oder Home Assistant.
 | **Beobachter** | fragt den Prüfling über sein Webinterface ab (mit Web-Passwort, Digest): Laufzeit, Speicher frei/Minimum/größter Block, Loop-Zeit, Chip-Temperatur, Telegramme/Fehler, Zählerstand. Erkennt Neustarts samt Grund und Absturzbericht, merkt sich Einstellungen (Glättung, Live-Intervall, Zähler, Lesekopf-Anschluss). Bis zu 20.000 Messungen im PSRAM, als CSV unter `http://<testgerät>:8080/protokoll.csv`. |
 | **Belastung** | wie `esp-stresstest.sh`, nur vom Testgerät aus: bis 8 parallel, Art sanft/mix/fies, Profil konstant/steigend/Lastspitzen, Dauer. Zählt normale Anfragen, beantwortete, unbeantwortete, Serverfehler. Ändert nie eine Einstellung am Prüfling. |
 | **Testpläne** | Schnelltest (15 min), Zähler-Fehler, OpenDTU-Fehler, Belastung (20 min), Stromausfall (Zyklen), Dauertest (3 h, 6 h, 12 h). Ein Plan stellt alles selbst ein und bewertet am Ende: keine Neustarts, Speicher nach der Erholung wie in der Referenz, Hauptschleife nie über 3 s, Telegramme am Prüfling passend zu den gesendeten, bei Stromzyklen jedes Mal hochgekommen und Zählerstand nicht rückwärts. |
-| **Zeitserver (Testzeit)** | NTP-Server auf UDP-Port 123: liefert dem Prüfling eine verschobene Uhrzeit. Sprünge auf **2 min vor Mitternacht, Monatsende, Jahresende, Sommer- oder Winterzeit** – der Prüfling erlebt den Übergang dann echt mit. **Automatik:** alle N Minuten (Standard 3) einen Tag weiter, füllt Tages- und Monatswerte in einer Stunde um rund 20 Tage. Die übersprungene Zeit zählen Zähler- und OpenDTU-Simulator wie ein Haushalt nach (Winter ~10 kWh Bezug, Sommer ~13 kWh PV). Nach jedem Sprung lässt das Testgerät den Prüfling die Zeit sofort neu holen. |
+| **Zeitserver (Testzeit)** | NTP-Server auf UDP-Port 123: liefert dem Prüfling eine verschobene Uhrzeit. Sprünge auf **1 min vor Mitternacht, Monatsende, Jahresende, Sommer- oder Winterzeit** – der Prüfling erlebt den Übergang dann echt mit. **Automatik:** alle N Minuten (Standard 3) einen Tag weiter, füllt Tages- und Monatswerte in einer Stunde um rund 20 Tage. Die übersprungene Zeit zählen Zähler- und OpenDTU-Simulator wie ein Haushalt nach (Winter ~10 kWh Bezug, Sommer ~13 kWh PV). Nach jedem Sprung lässt das Testgerät den Prüfling die Zeit sofort neu holen. |
 | **Prüfling Strom** | MOSFET-/Optokoppler-Modul in der Versorgung des Prüflings: von Hand schalten oder automatisch N Zyklen „x s aus, y s an“. Nach einem Neustart des Testgeräts bekommt der Prüfling immer Strom. |
 
 ## Anschluss (Prüfling WT32-ETH01)
@@ -82,7 +82,7 @@ Zähler:
    Prüfling unter Einstellungen → Diagnose → Zeitserver ein.
 3. Springen (z. B. „Monatsende“, „Jahresende“) oder die **Automatik** einschalten. Im Dashboard des Prüflings füllen
    sich Kosten, Monate, Tageswerte, Spitzen; CSV-Export pro Monat und pro Tag ausprobieren.
-4. Zum Schluss **Zeitserver = Standard** und am Prüfling unter Diagnose **Statistik löschen** – sonst bleiben
+4. Zum Schluss **Zeitserver = Standard** und am Prüfling unter Diagnose **Statistik löschen & Zähler neu** – sonst bleiben
    Einträge mit Datum in der Zukunft stehen und der Prüfling trägt erst wieder neue Tage ein, wenn die echte Zeit
    dieses Datum erreicht.
 
@@ -104,9 +104,9 @@ Mitternacht die eigenen Zählerstände (Bezug, Einspeisung, PV-Gesamtertrag). 45
 
 | Plan | Dauer | Ablauf |
 |---|---|---|
-| **Zeitreise kurz** | ~30 min | Start 26.1., 3 Tage, Sprung zum Monatsende, 2 Tage, Stromausfall 23:59–0:03, 2 Tage |
-| **Zeitreise Kalender** | ~70 min | Schalttag 29.2., Tag mit 23 h (Sommerzeit), Stromausfall über Nacht, Stromausfall über den Monatswechsel (3 Tage, Monatsanfang nachträglich), Tag mit 25 h (Winterzeit), Jahreswechsel |
-| **Zeitreise Überlauf** | ~70 min | 15 Monatswechsel, dann 5 Jahreswechsel: Monatsspeicher (25) und Tagesspeicher (1827 Tage) laufen über |
+| **Zeitreise kurz** | ~25 min | Start 26.1., 3 Tage, Sprung zum Monatsende, 2 Tage, Stromausfall 23:59–0:03, 2 Tage |
+| **Zeitreise Kalender** | ~50 min | Schalttag 29.2., Tag mit 23 h (Sommerzeit), Stromausfall über Nacht, Stromausfall über den Monatswechsel (3 Tage, Monatsanfang nachträglich), Tag mit 25 h (Winterzeit), Jahreswechsel |
+| **Zeitreise Überlauf** | ~40 min | 15 Monatswechsel, dann 5 Jahreswechsel: Monatsspeicher (25) und Tagesspeicher (1827 Tage) laufen über |
 
 Voraussetzungen: ESP32-Prüfling ab 1.6 mit Dashboard, Zähler-Sim angeschlossen, für PV der OpenDTU-Sim als
 PV-Adresse am Prüfling. Ohne `strom_pin` werden die Stromausfälle übersprungen (steht im Ergebnis).
@@ -132,7 +132,7 @@ Rechnung (`zeit.h`) und nicht die Zeitzone des Geräts – `mktime` lieferte auf
 daneben. Der PC-Test läuft deshalb absichtlich mit `TZ=UTC`.
 
 Hinweis: Ein echter Zeitraffer (Uhr läuft 60× schneller) geht nicht – ESPHome erkennt große Zeitsprünge und lässt
-dann die Mitternacht aus. Deshalb springt das Testgerät kurz vor das Ereignis und die letzten 2 Minuten laufen echt.
+dann die Mitternacht aus. Deshalb springt das Testgerät kurz vor das Ereignis und die letzte Minute läuft echt.
 
 ## Tests am PC
 

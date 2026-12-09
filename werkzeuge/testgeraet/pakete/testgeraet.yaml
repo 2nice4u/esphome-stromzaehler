@@ -162,7 +162,7 @@ select:
     name: "Testplan"
     icon: mdi:clipboard-list-outline
     options: ["Schnelltest (15 min)", "Zähler-Fehler (10 min)", "OpenDTU-Fehler (15 min)", "Belastung (20 min)", "Stromausfall (Zyklen)", "Dauertest (12 h)", "Dauertest (3 h)", "Dauertest (6 h)",
-              "Zeitreise kurz (30 min)", "Zeitreise Kalender (70 min)", "Zeitreise Überlauf (70 min)"]
+              "Zeitreise kurz (25 min)", "Zeitreise Kalender (50 min)", "Zeitreise Überlauf (40 min)"]
     initial_option: "Schnelltest (15 min)"
     optimistic: true
     restore_value: true

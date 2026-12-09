@@ -63,9 +63,9 @@ inline int64_t aus_lokal(struct tm tm) {
 }
 
 enum Sprung : int { S_MITTERNACHT = 0, S_MONAT, S_JAHR, S_SOMMER, S_WINTER };
-static const int VOR_S = 120;   // Sprung landet 2 Minuten vor dem Ereignis
+static const int VOR_S = 60;   // Sprung landet 1 Minute vor dem Ereignis (Prüfling holt die Zeit nach 1,5 s neu)
 
-// Ziel eines Sprungs ab der (Test-)Zeit t: 2 Minuten vor dem nächsten Ereignis
+// Ziel eines Sprungs ab der (Test-)Zeit t: 1 Minute vor dem nächsten Ereignis
 inline int64_t sprung_ziel(int64_t t, int art) {
   struct tm tm = lokal(t);
   tm.tm_hour = tm.tm_min = tm.tm_sec = 0;
@@ -83,7 +83,7 @@ inline int64_t sprung_ziel(int64_t t, int art) {
     default: tm.tm_mday += 1; break;   // nächste Mitternacht
   }
   const int64_t z = aus_lokal(tm) - VOR_S;
-  return z > t ? z : sprung_ziel(z + VOR_S + 60, art);   // schon in den letzten 2 Minuten: das übernächste Ereignis
+  return z > t ? z : sprung_ziel(z + VOR_S + 60, art);   // schon in der letzten Minute: das übernächste Ereignis
 }
 
 // Tagesprofil für übersprungene Zeit (kWh je Tag, nach Jahreszeit): Verbrauch höher im Winter, PV höher im Sommer;

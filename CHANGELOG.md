@@ -27,13 +27,18 @@
 - **Testgerät: Zeitserver mit Testzeit** – Sprünge vor Mitternacht, Monats-/Jahresende und Zeitumstellung, Automatik
   (alle N Minuten ein Tag), übersprungene Zeit wird in Zähler- und OpenDTU-Sim nachgezählt; zum Testen von Kosten,
   Monats-/Tageswerten und CSV-Export in Minuten statt Monaten.
-- **Testgerät: Testpläne „Zeitreise“** (kurz ~30 min, Kalender ~70 min, Überlauf ~70 min) – springen selbst durch
+- **Testgerät: Testpläne „Zeitreise“** (kurz ~25 min, Kalender ~50 min, Überlauf ~40 min) – springen selbst durch
   Tage, Monate und Jahre (Schalttag, Sommer-/Winterzeit, Stromausfälle über Nacht und über den Monatswechsel,
   Überlauf von Monats- und Tagesspeicher) und vergleichen nach jeder Mitternacht `/tage.csv` und die Monatswerte des
   Prüflings mit den eigenen Zählerständen. Debug-Ausgabe mit Ablauf, Soll/Ist je Tag und Monat und Rohdaten unter
   `:8080/zeitreise.csv`; „Zeitreise aufräumen“ stellt den Prüfling danach zurück.
 - **Zeitzone ausdrücklich dokumentiert:** Die Firmware rechnet fest in Berlin-Zeit (README, „Was du brauchst“).
   Testgerät: Sprungziele rechnen mit eigener Ortszeit-Rechnung statt `mktime` (lag auf dem ESP32 eine Stunde daneben).
+- **Statistik löschen & Zähler neu:** setzt auch den PV-Gesamtertrag zurück (nimmt beim nächsten Abruf den Stand der
+  PV-Quelle, auch wenn er kleiner ist). Dashboard: statt der einfachen Rückfrage ein Dialog mit Anzahl der Tage und
+  Monate, Export aller Tage/Monate als CSV und Bestätigung durch Eintippen.
+- **Testgerät:** Sprünge landen 1 Minute vor dem Ereignis (vorher 2), die Zeitreise-Pläne laufen damit etwa ein Drittel
+  kürzer; Hinweis in der Debug-Ausgabe, wenn der Prüfling PV mit 0 zählt, obwohl das Testgerät PV liefert.
 - **PV-Kachel mit Tagesspitze (ESP32):** „PV jetzt“ zeigt Spitze heute und gestern mit Uhrzeit und Balken im
   Sonnenverlauf (Reset um Mitternacht) und den Gesamtertrag als Pille oben rechts; die eigene Kachel „PV gesamt“
   entfällt. Neue Einträge „PV Spitze heute“ und „PV Spitze gestern“ für Home Assistant.

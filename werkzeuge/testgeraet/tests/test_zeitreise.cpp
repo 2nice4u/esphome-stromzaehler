@@ -105,6 +105,19 @@ int main() {
     m5[0].i = 1240;
     CHECK(zr_vergleich({}, t5, m5, ZrErwartung()).fehler == 1);
   }
+  // PV-Hinweis: Prüfling zählt PV 0, obwohl das Testgerät PV liefert (alter höherer Gesamtertrag)
+  {
+    const int64_t d0b = tage_aus_datum(2028, 1, 25);
+    std::vector<ZrSchnapp> s6; std::vector<ZrTagIst> t6;
+    double b6 = 1000, p6 = 100;
+    for (int i = 1; i <= 4; i++) { b6 += 9; p6 += 2.5; s6.push_back({d0b + i, b6, 1, p6, true, 0}); }
+    for (int i = 1; i <= 3; i++) t6.push_back({d0b + i, 9, 0, 0, true, true, true, false});   // PV 0,00
+    ZrErwartung e6; e6.erster_tag = d0b;
+    ZrErgebnis r6 = zr_vergleich(s6, t6, {}, e6);
+    CHECK(r6.fehler == 3);
+    CHECK(r6.meldungen.find("Hinweis: PV beim Prüfling an 3 Tag") != std::string::npos);
+    CHECK(zr_vergleich(soll, ist2, mon, erw).meldungen.find("Hinweis") == std::string::npos);
+  }
   printf(fails ? "%d FEHLER\n" : "alles ok\n", fails);
   return fails != 0;
 }

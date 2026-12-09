@@ -24,8 +24,8 @@ int main() {
   CHECK(eu_umstellung_utc(2026, false) == tage_aus_datum(2026, 10, 25) * 86400 + 3600);
   int64_t t = at(2026, 12, 9, 13, 5);
   struct { int art; const char *soll; } F[] = {
-    {S_MITTERNACHT, "09.12.2026 23:58:00 CET"}, {S_MONAT, "31.12.2026 23:58:00 CET"}, {S_JAHR, "31.12.2026 23:58:00 CET"},
-    {S_SOMMER, "28.03.2027 01:58:00 CET"}, {S_WINTER, "31.10.2027 02:58:00 CEST"}};
+    {S_MITTERNACHT, "09.12.2026 23:59:00 CET"}, {S_MONAT, "31.12.2026 23:59:00 CET"}, {S_JAHR, "31.12.2026 23:59:00 CET"},
+    {S_SOMMER, "28.03.2027 01:59:00 CET"}, {S_WINTER, "31.10.2027 02:59:00 CEST"}};
   for (auto &f : F) { std::string s = txt(sprung_ziel(t, f.art)); printf("Sprung %d: %s\n", f.art, s.c_str()); CHECK(s == f.soll); }
   // Umstellungstage und Randfälle der eigenen Ortszeit (Berlin)
   CHECK(txt(eu_umstellung_utc(2027, true) - 1) == "28.03.2027 01:59:59 CET");
@@ -50,10 +50,10 @@ int main() {
   }
   // Kurz vor dem Ziel: nächstes Ereignis, nicht dasselbe nochmal
   int64_t z = sprung_ziel(t, S_MITTERNACHT);
-  CHECK(txt(sprung_ziel(z, S_MITTERNACHT)) == "10.12.2026 23:58:00 CET");
-  CHECK(txt(sprung_ziel(z + 200, S_MITTERNACHT)) == "10.12.2026 23:58:00 CET");    // nach Mitternacht (00:01)
-  CHECK(txt(sprung_ziel(at(2026, 12, 31, 23, 59), S_JAHR)) == "31.12.2027 23:58:00 CET");
-  CHECK(txt(sprung_ziel(at(2027, 2, 27, 12, 0), S_MONAT)) == "28.02.2027 23:58:00 CET");
+  CHECK(txt(sprung_ziel(z, S_MITTERNACHT)) == "10.12.2026 23:59:00 CET");
+  CHECK(txt(sprung_ziel(z + 200, S_MITTERNACHT)) == "10.12.2026 23:59:00 CET");    // nach Mitternacht (00:01)
+  CHECK(txt(sprung_ziel(at(2026, 12, 31, 23, 59), S_JAHR)) == "31.12.2027 23:59:00 CET");
+  CHECK(txt(sprung_ziel(at(2027, 2, 27, 12, 0), S_MONAT)) == "28.02.2027 23:59:00 CET");
   // Energie: ein Wintertag und ein Sommertag
   Tagesenergie w = energie_zwischen(at(2027, 1, 10, 0, 0), at(2027, 1, 11, 0, 0));
   Tagesenergie s = energie_zwischen(at(2027, 6, 20, 0, 0), at(2027, 6, 21, 0, 0));

@@ -13,10 +13,10 @@ static const char *const TAG = "zeitreise";
 enum : uint8_t {
   ZA_VORAB,         // Prüfling erreichbar, liefert "Monate"? (ESP32 mit Dashboard)
   ZA_ZEITSERVER,    // Prüfling: Zeitserver = Testgerät
-  ZA_AUF,           // Sprung auf a.b.(Basisjahr) 23:56:30 (Start, auch rückwärts)
-  ZA_ZIEL,          // Sprung auf a.b.(Basisjahr + c) 23:58
+  ZA_AUF,           // Sprung auf a.b.(Basisjahr) 23:58:00 (Start, auch rückwärts)
+  ZA_ZIEL,          // Sprung auf a.b.(Basisjahr + c) 23:59
   ZA_ZIEL_UMST,     // Sprung auf den Tag vor der Zeitumstellung 23:58 (a = 1 Sommer, 0 Winter)
-  ZA_SPRUNG,        // tsim::Sprung a (2 min vor das nächste Ereignis)
+  ZA_SPRUNG,        // tsim::Sprung a (1 min vor das nächste Ereignis)
   ZA_TAGE_SPRUNG,   // a Tage weiter, b Uhr (während der Prüfling aus ist)
   ZA_UHR,           // Uhrzeit des Prüflings = Testzeit?
   ZA_LOESCHEN,      // Statistik löschen, Starttag merken
@@ -230,12 +230,12 @@ void Testgeraet::zr_start_() {
   bool ohne_strom = false;
   auto strom_nacht = [&]() {   // Strom aus 23:59 bis 0:03 – Mitternacht verpasst
     if (!pin) { ohne_strom = true; return; }
-    add(ZA_SPRUNG, tsim::S_MITTERNACHT); add(ZA_UHR); add(ZA_STROM_AUS, 23, 59, 0); add(ZA_MITTERNACHT, 0);
+    add(ZA_SPRUNG, tsim::S_MITTERNACHT); add(ZA_STROM_AUS, 23, 59, 10); add(ZA_MITTERNACHT, 0);
     add(ZA_WARTE_BIS, 0, 3); add(ZA_STROM_AN); add(ZA_UHR); add(ZA_PRUEFEN);
   };
   auto strom_tage = [&](int n) {   // Strom aus vor Mitternacht, erst n Tage später um 10 Uhr wieder an
     if (!pin) { ohne_strom = true; return; }
-    add(ZA_SPRUNG, tsim::S_MITTERNACHT); add(ZA_STROM_AUS, 23, 58, 20); add(ZA_TAGE_SPRUNG, n, 10);
+    add(ZA_SPRUNG, tsim::S_MITTERNACHT); add(ZA_STROM_AUS, 23, 59, 10); add(ZA_TAGE_SPRUNG, n, 10);
     add(ZA_STROM_AN); add(ZA_UHR); add(ZA_PRUEFEN);
   };
   const int nr = plan_ - ZR_PLAN_ERSTER_;
@@ -292,12 +292,12 @@ std::string Testgeraet::zr_aktion_text_() const {
   return "";
 }
 
-// grobe Restdauer: Mitternacht ~165 s, Stromausfall ~4 min, Umstellung 150 s, Rest ~15 s
+// grobe Restdauer: Mitternacht ~105 s, Stromausfall ~4 min, Umstellung 150 s, Rest ~15 s
 int Testgeraet::zr_rest_s_() const {
   int s = 0;
   for (size_t i = zr_i_; i < zr_ablauf_.size(); i++) {
     switch (zr_ablauf_[i].typ) {
-      case ZA_MITTERNACHT: s += 150; break;
+      case ZA_MITTERNACHT: s += 105; break;
       case ZA_WARTE_BIS: s += 200; break;
       case ZA_STROM_AN: s += 85; break;
       case ZA_UMSTELLUNG: s += 150; break;
@@ -353,17 +353,17 @@ void Testgeraet::zr_loop_(uint32_t jetzt) {
       else zr_abbruch_("Zeitserver am Prüfling nicht gesetzt (HTTP " + std::to_string(j->code) + ") – Firmware ab 1.6?");
       return;
     case ZA_AUF:
-      zr_springen_(lokal_um(zr_basisjahr_, a.a, a.b, 23, 56, 30), "zum Start");
+      zr_springen_(lokal_um(zr_basisjahr_, a.a, a.b, 23, 58, 0), "zum Start");
       zr_weiter_();
       return;
     case ZA_ZIEL:
     case ZA_ZIEL_UMST: {
       int64_t z;
-      if (a.typ == ZA_ZIEL) z = lokal_um(zr_basisjahr_ + a.c, a.a, a.b, 23, 58, 0);
+      if (a.typ == ZA_ZIEL) z = lokal_um(zr_basisjahr_ + a.c, a.a, a.b, 23, 59, 0);
       else {   // Vortag der Umstellung im laufenden Testjahr
         const int jahr = tsim::lokal(zeit_.jetzt()).tm_year + 1900;
         const struct tm u = tsim::lokal(tsim::eu_umstellung_utc(jahr, a.a != 0));
-        z = lokal_um(u.tm_year + 1900, u.tm_mon + 1, u.tm_mday - 1, 23, 58, 0);
+        z = lokal_um(u.tm_year + 1900, u.tm_mon + 1, u.tm_mday - 1, 23, 59, 0);
       }
       if (z <= zeit_.jetzt()) { zr_abbruch_("Ziel " + uhr_text(z) + " liegt nicht in der Zukunft (Planfehler)"); return; }
       zr_springen_(z, a.typ == ZA_ZIEL ? "auf festes Datum" : "vor den Umstellungstag");

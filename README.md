@@ -800,8 +800,12 @@ Im Dashboard unter **Einstellungen → Diagnose** – hilft, wenn der ESP zickt,
   ohne Internet (z. B. ein Smart-Home-VLAN), hier den Router eintragen – ohne Uhrzeit gibt es weder „heute“ noch
   Tages- und Monatswerte. Bei der Light-Firmware steht „Zeitserver“ auf der ESPHome-Weboberfläche bzw. in Home
   Assistant. Das [Testgerät](werkzeuge/testgeraet/) trägt sich hier für Tests mit einer Testzeit ein.
-- **Statistik löschen** löscht Monats- und Tageswerte, Spitzen und den 7-Tage-Verlauf (Tarife und Zählerstände
-  bleiben) – nach einem Test mit Testzeit nötig, sonst bleiben Einträge mit Datum in der Zukunft stehen.
+- **Statistik löschen & Zähler neu** löscht Monats- und Tageswerte, Spitzen und den 7-Tage-Verlauf (Tarife und
+  Zählerstände bleiben) und liest den PV-Gesamtertrag neu ein – auch wenn die PV-Quelle einen niedrigeren Stand
+  liefert als zuvor (neuer Wechselrichter, neue OpenDTU; sonst gilt der Schutz „Gesamtertrag nie rückwärts“). Nötig
+  nach einem Test mit Testzeit, beim Anschließen eines neuen Zählers oder einer neuen PV-Quelle. Vorher fragt ein
+  Dialog nach: er zeigt, wie viele Tage und Monate verloren gehen, bietet **alle Tage und alle Monate als CSV** zum
+  Sichern an und verlangt zum Bestätigen das Eintippen von „löschen“.
 - **Diagnosebericht ↓** speichert alle Werte und Ereignisse als Datei – ohne Passwörter, WLAN-Namen, IP-Adressen,
   Standort und Zählernummer. Bei einem Problem einfach an die Meldung auf GitHub hängen.
 

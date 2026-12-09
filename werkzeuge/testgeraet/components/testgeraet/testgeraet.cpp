@@ -324,8 +324,8 @@ static const Plan PLAENE[] = {{"Schnelltest (15 min)", P_SCHNELL, 4}, {"Zähler-
                               {"Stromausfall (Zyklen)", P_STROM, 3}, {"Dauertest (12 h)", P_NACHT, 3},
                               {"Dauertest (3 h)", P_DAUER3, 3}, {"Dauertest (6 h)", P_DAUER6, 3},
                               // Zeitreise: eigener Ablauf in zeitreise_lauf.cpp (ab ZR_PLAN_ERSTER_)
-                              {"Zeitreise kurz (30 min)", P_ZEITREISE, 1}, {"Zeitreise Kalender (70 min)", P_ZEITREISE, 1},
-                              {"Zeitreise Überlauf (70 min)", P_ZEITREISE, 1}};   // neue Pläne hinten anfügen (Auswahl merkt sich die Nummer)
+                              {"Zeitreise kurz (25 min)", P_ZEITREISE, 1}, {"Zeitreise Kalender (50 min)", P_ZEITREISE, 1},
+                              {"Zeitreise Überlauf (40 min)", P_ZEITREISE, 1}};   // neue Pläne hinten anfügen (Auswahl merkt sich die Nummer)
 static const int PLAN_ANZAHL = sizeof(PLAENE) / sizeof(PLAENE[0]);
 #ifndef TG_PLAN_TEILER
 #define TG_PLAN_TEILER 1   // nur für Tests: Pläne im Zeitraffer (z. B. -DTG_PLAN_TEILER=60)

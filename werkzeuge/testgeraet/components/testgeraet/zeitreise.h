@@ -187,6 +187,7 @@ inline ZrErgebnis zr_vergleich(const std::vector<ZrSchnapp> &soll, const std::ve
   for (auto &kv : mitt) { von = std::min(von, kv.first - 1); bis = std::max(bis, kv.first); }
   // ab dem ältesten gespeicherten Tag (ältere sind beim Überlauf aus dem Ring gefallen – die Anzahl prüft das)
   if (!ist.empty()) { von = ist.front().tag; bis = std::max(bis, ist.back().tag); }
+  int pv_null = 0;   // Tage mit PV-Soll, aber 0 beim Prüfling (Hinweis am Ende)
   int leer = 0;   // Tage ohne Soll und ohne Wert (übersprungen) – in der CSV zusammengefasst
   auto leer_raus = [&]() { if (leer) { snprintf(b, sizeof(b), "…;;;;;;;;%d Tage ohne Wert (übersprungen)\r\n", leer); r.csv += b; leer = 0; } };
   for (int64_t d = von; d <= bis && d - von < 4000; d++) {
@@ -205,6 +206,7 @@ inline ZrErgebnis zr_vergleich(const std::vector<ZrSchnapp> &soll, const std::ve
       if (!t.hb || std::fabs(t.b - sb) > ZR_TOL_TAG) ab += " Bezug";
       if (!t.he || std::fabs(t.e - se) > ZR_TOL_TAG) ab += " Einsp.";
       if (r.pv && (!t.hp || std::fabs(t.p - sp) > ZR_TOL_PV)) ab += " PV";
+      if (r.pv && sp > 0.5 && (!t.hp || t.p < 0.005)) pv_null++;
       if (t.merk && d != erw.erster_tag) ab += " (als unvollständig markiert)";
       r.tage_geprueft++;
       if (ab.empty()) erg = "ok";
@@ -297,6 +299,12 @@ inline ZrErgebnis zr_vergleich(const std::vector<ZrSchnapp> &soll, const std::ve
   if (monat_aeltester >= 0 && !monate.empty()) {
     int64_t alt = INT64_MAX; for (auto &m : monate) alt = std::min(alt, m.ym);
     if (alt != monat_aeltester) { fehler("ältester Monatsanfang " + ym_text(alt) + ", erwartet " + ym_text(monat_aeltester)); }
+  }
+  if (pv_null > 0) {   // Hinweis, keine eigene Abweichung
+    char h[260];
+    snprintf(h, sizeof(h), "Hinweis: PV beim Prüfling an %d Tag(en) 0, obwohl das Testgerät PV liefert – hat der Prüfling einen höheren alten "
+                           "PV-Gesamtertrag gespeichert (Schutz „nie rückwärts“)? „Statistik löschen & Zähler neu“ am Prüfling setzt ihn zurück.", pv_null);
+    r.meldungen += std::string(h) + "\n";
   }
   return r;
 }
