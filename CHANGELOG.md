@@ -21,6 +21,12 @@
   am 1. für die letzten 24 Monate (rollierend). CSV-Export nach Kalenderjahr, von–bis oder letzten 1–24 Monaten.
   Neue Einträge „Zählerstand Monatsanfang Bezug/Einspeisung“ für Home Assistant, auch in der Light-Firmware (beim
   ESP8266 hinter den WLAN-Daten gespeichert, nichts verrutscht).
+- **Zeitserver einstellbar:** „Zeitserver“ (leer = pool.ntp.org) unter Diagnose bzw. in HA, z. B. der Router in
+  einem Netz ohne Internet. ESP32-Dashboard zusätzlich „Uhrzeit des Geräts“ und **Statistik löschen** (Monate, Tage,
+  Spitzen, Verlauf).
+- **Testgerät: Zeitserver mit Testzeit** – Sprünge vor Mitternacht, Monats-/Jahresende und Zeitumstellung, Automatik
+  (alle N Minuten ein Tag), übersprungene Zeit wird in Zähler- und OpenDTU-Sim nachgezählt; zum Testen von Kosten,
+  Monats-/Tageswerten und CSV-Export in Minuten statt Monaten.
 - **PV-Kachel mit Tagesspitze (ESP32):** „PV jetzt“ zeigt Spitze heute und gestern mit Uhrzeit und Balken im
   Sonnenverlauf (Reset um Mitternacht) und den Gesamtertrag als Pille oben rechts; die eigene Kachel „PV gesamt“
   entfällt. Neue Einträge „PV Spitze heute“ und „PV Spitze gestern“ für Home Assistant.

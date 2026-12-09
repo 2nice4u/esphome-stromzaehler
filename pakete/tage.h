@@ -42,6 +42,17 @@ inline void leeren_() {
   }
 }
 
+inline void speichern_() { pref.save(&D); }
+
+// alles löschen (Statistik löschen, z. B. nach einem Test mit Testzeit)
+inline void laden();
+inline void loeschen() {
+  laden();
+  leeren_();
+  speichern_();
+  ESP_LOGW(TAG, "Tageswerte gelöscht");
+}
+
 inline void laden() {
   if (geladen) return;
   geladen = true;
@@ -54,7 +65,6 @@ inline void laden() {
   }
 }
 
-inline void speichern_() { pref.save(&D); }
 
 inline uint16_t wert_(float jetzt, float t0) {
   if (std::isnan(jetzt) || std::isnan(t0)) return LEER;

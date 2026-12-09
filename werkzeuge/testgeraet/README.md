@@ -14,6 +14,7 @@ Bedienung über ein eigenes Webinterface (offline vom ESP) oder Home Assistant.
 | **Beobachter** | fragt den Prüfling über sein Webinterface ab (mit Web-Passwort, Digest): Laufzeit, Speicher frei/Minimum/größter Block, Loop-Zeit, Chip-Temperatur, Telegramme/Fehler, Zählerstand. Erkennt Neustarts samt Grund und Absturzbericht, merkt sich Einstellungen (Glättung, Live-Intervall, Zähler, Lesekopf-Anschluss). Bis zu 20.000 Messungen im PSRAM, als CSV unter `http://<testgerät>:8080/protokoll.csv`. |
 | **Belastung** | wie `esp-stresstest.sh`, nur vom Testgerät aus: bis 8 parallel, Art sanft/mix/fies, Profil konstant/steigend/Lastspitzen, Dauer. Zählt normale Anfragen, beantwortete, unbeantwortete, Serverfehler. Ändert nie eine Einstellung am Prüfling. |
 | **Testpläne** | Schnelltest (15 min), Zähler-Fehler, OpenDTU-Fehler, Belastung (20 min), Stromausfall (Zyklen), Dauertest (3 h, 6 h, 12 h). Ein Plan stellt alles selbst ein und bewertet am Ende: keine Neustarts, Speicher nach der Erholung wie in der Referenz, Hauptschleife nie über 3 s, Telegramme am Prüfling passend zu den gesendeten, bei Stromzyklen jedes Mal hochgekommen und Zählerstand nicht rückwärts. |
+| **Zeitserver (Testzeit)** | NTP-Server auf UDP-Port 123: liefert dem Prüfling eine verschobene Uhrzeit. Sprünge auf **2 min vor Mitternacht, Monatsende, Jahresende, Sommer- oder Winterzeit** – der Prüfling erlebt den Übergang dann echt mit. **Automatik:** alle N Minuten (Standard 3) einen Tag weiter, füllt Tages- und Monatswerte in einer Stunde um rund 20 Tage. Die übersprungene Zeit zählen Zähler- und OpenDTU-Simulator wie ein Haushalt nach (Winter ~10 kWh Bezug, Sommer ~13 kWh PV). Nach jedem Sprung lässt das Testgerät den Prüfling die Zeit sofort neu holen. |
 | **Prüfling Strom** | MOSFET-/Optokoppler-Modul in der Versorgung des Prüflings: von Hand schalten oder automatisch N Zyklen „x s aus, y s an“. Nach einem Neustart des Testgeräts bekommt der Prüfling immer Strom. |
 
 ## Anschluss (Prüfling WT32-ETH01)
@@ -71,6 +72,23 @@ z. B. `Live 5→1 s` oder `Zähler: Automatisch erkennen → Logarex LK13BE · S
 also spätestens nach einer Minute auf. Was der Prüfling nicht im Webinterface zeigt (beim ESP32 z. B. das
 Live-Intervall, „Lesekopf-Anschluss“ gibt es nur beim ESP8266), bleibt leer bzw. steht als „?“.
 
+## Statistik und CSV testen (Zeitserver)
+
+Nur mit einem **Test-ESP32** als Prüfling (die Light-Firmware hat keine Monats-/Tageswerte), nicht am Gerät am echten
+Zähler:
+
+1. Zähler-Sim an, für PV auch OpenDTU-Sim an (am Prüfling als PV-Adresse `<testgerät>:8080`).
+2. Karte **Zeitserver**: Modus **Testzeit**, dann **Zeitserver = Testgerät** – das trägt die IP des Testgeräts am
+   Prüfling unter Einstellungen → Diagnose → Zeitserver ein.
+3. Springen (z. B. „Monatsende“, „Jahresende“) oder die **Automatik** einschalten. Im Dashboard des Prüflings füllen
+   sich Kosten, Monate, Tageswerte, Spitzen; CSV-Export pro Monat und pro Tag ausprobieren.
+4. Zum Schluss **Zeitserver = Standard** und am Prüfling unter Diagnose **Statistik löschen** – sonst bleiben
+   Einträge mit Datum in der Zukunft stehen und der Prüfling trägt erst wieder neue Tage ein, wenn die echte Zeit
+   dieses Datum erreicht.
+
+Hinweis: Ein echter Zeitraffer (Uhr läuft 60× schneller) geht nicht – ESPHome erkennt große Zeitsprünge und lässt
+dann die Mitternacht aus. Deshalb springt das Testgerät kurz vor das Ereignis und die letzten 2 Minuten laufen echt.
+
 ## Tests am PC
 
 ```bash
@@ -78,6 +96,7 @@ cd tests
 g++ -std=c++17 -Wall -I../components/testgeraet -I../../.. test_sim.cpp -o /tmp/ts && /tmp/ts
 g++ -std=c++17 -I../components/testgeraet test_dtu.cpp -o /tmp/td -lpthread && /tmp/td 8080   # OpenDTU-Sim am PC
 g++ -std=c++17 -I../components/testgeraet test_pruefling.cpp -o /tmp/tp -lpthread && /tmp/tp 192.168.1.50 admin geheim
+g++ -std=c++17 -Wall -I../components/testgeraet test_zeit.cpp -o /tmp/tz -lpthread && /tmp/tz   # Zeitserver, Sprungziele
 ```
 `test_sim.cpp` schickt jedes erzeugte Telegramm durch den echten Leser von esphome-stromzaehler.
 

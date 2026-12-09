@@ -792,6 +792,12 @@ Im Dashboard unter **Einstellungen → Diagnose** – hilft, wenn der ESP zickt,
   lässt sich daraus die Stelle im Programm bestimmen.
 - **Zurücksetzen** setzt Neustarts, Netz-Abbrüche, Zähler-Lücke, Ereignisse und den Absturzbericht auf null
   (z. B. vor einem Testlauf; vorher am besten den Diagnosebericht speichern).
+- **Uhrzeit des Geräts** und **Zeitserver**: leer = `pool.ntp.org` aus dem Internet. Hängt das Gerät in einem Netz
+  ohne Internet (z. B. ein Smart-Home-VLAN), hier den Router eintragen – ohne Uhrzeit gibt es weder „heute“ noch
+  Tages- und Monatswerte. Bei der Light-Firmware steht „Zeitserver“ auf der ESPHome-Weboberfläche bzw. in Home
+  Assistant. Das [Testgerät](werkzeuge/testgeraet/) trägt sich hier für Tests mit einer Testzeit ein.
+- **Statistik löschen** löscht Monats- und Tageswerte, Spitzen und den 7-Tage-Verlauf (Tarife und Zählerstände
+  bleiben) – nach einem Test mit Testzeit nötig, sonst bleiben Einträge mit Datum in der Zukunft stehen.
 - **Diagnosebericht ↓** speichert alle Werte und Ereignisse als Datei – ohne Passwörter, WLAN-Namen, IP-Adressen,
   Standort und Zählernummer. Bei einem Problem einfach an die Meldung auf GitHub hängen.
 

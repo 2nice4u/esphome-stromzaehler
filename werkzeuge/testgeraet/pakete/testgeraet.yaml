@@ -48,6 +48,12 @@ text:
     max_length: 32
     on_value: [script.execute: tg_ziel]
 
+# Eigene Uhr (aus dem Internet) – Grundlage für den Zeitserver mit Testzeit; Zeitzone für die Sprungziele
+time:
+  - platform: sntp
+    id: tg_zeit
+    timezone: Europe/Berlin
+
 testgeraet:
   id: tg
   uart_id: uart_pruefling
@@ -94,8 +100,23 @@ switch:
     lambda: return id(tg).strom();
     turn_on_action: [lambda: id(tg).strom(true);]
     turn_off_action: [lambda: id(tg).strom(false);]
+  - platform: template
+    name: "Zeit-Automatik"
+    icon: mdi:calendar-fast
+    restore_mode: ALWAYS_OFF
+    lambda: return id(tg).zeit_auto();
+    turn_on_action: [lambda: id(tg).zeit_auto(true);]
+    turn_off_action: [lambda: id(tg).zeit_auto(false);]
 
 select:
+  - platform: template
+    name: "Zeitserver"
+    icon: mdi:clock-edit-outline
+    options: ["aus", "echte Zeit", "Testzeit"]
+    initial_option: "aus"
+    optimistic: true
+    restore_value: true
+    on_value: [lambda: id(tg).zeit_modus(i);]
   - platform: template
     name: "Zähler-Protokoll"
     icon: mdi:swap-horizontal
@@ -156,6 +177,18 @@ select:
           id(tg).dtu().modus = i < 15 ? (int) i : (i == 15 ? 100 : 101);
 
 number:
+  - platform: template
+    name: "Zeit-Automatik alle"
+    icon: mdi:timer-cog-outline
+    unit_of_measurement: min
+    min_value: 1
+    max_value: 60
+    step: 1
+    initial_value: 3
+    optimistic: true
+    restore_value: true
+    mode: box
+    on_value: [lambda: id(tg).zeit_auto_min((uint32_t) x);]
   - platform: template
     name: "Zähler-Takt"
     icon: mdi:timer-outline
@@ -279,6 +312,46 @@ number:
     on_value: [script.execute: tg_zyk]
 
 button:
+  - platform: template
+    name: "Zeit vor Mitternacht"
+    icon: mdi:weather-night
+    on_press: [lambda: id(tg).zeit_springen(tsim::S_MITTERNACHT);]
+  - platform: template
+    name: "Zeit vor Monatsende"
+    icon: mdi:calendar-month
+    on_press: [lambda: id(tg).zeit_springen(tsim::S_MONAT);]
+  - platform: template
+    name: "Zeit vor Jahresende"
+    icon: mdi:party-popper
+    on_press: [lambda: id(tg).zeit_springen(tsim::S_JAHR);]
+  - platform: template
+    name: "Zeit vor Sommerzeit"
+    icon: mdi:weather-sunny
+    on_press: [lambda: id(tg).zeit_springen(tsim::S_SOMMER);]
+  - platform: template
+    name: "Zeit vor Winterzeit"
+    icon: mdi:snowflake
+    on_press: [lambda: id(tg).zeit_springen(tsim::S_WINTER);]
+  - platform: template
+    name: "Zeit zurück auf echt"
+    icon: mdi:clock-check-outline
+    on_press: [lambda: id(tg).zeit_echt();]
+  - platform: template
+    name: "Prüfling Zeitserver Testgerät"
+    icon: mdi:clock-start
+    on_press:
+      - lambda: |-
+          auto ips = network::get_ip_addresses();
+          for (auto &ip : ips) {
+            if (!ip.is_ip4() || !ip.is_set()) continue;
+            char b[48];
+            id(tg).pruefling_zeitserver(std::string(ip.str_to(b)));
+            return;
+          }
+  - platform: template
+    name: "Prüfling Zeitserver Standard"
+    icon: mdi:clock-end
+    on_press: [lambda: id(tg).pruefling_zeitserver("");]
   - platform: template
     name: "Stromzyklen starten"
     icon: mdi:play

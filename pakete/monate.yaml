@@ -52,6 +52,12 @@ script:
           id(m_kennung)[0] = (uint32_t) id(monat0)[2];
           id(m_pv)[0] = id(m0_pv);
           id(m_pv_ab)[0] = id(m0_pv_ab);
+  - id: !extend statistik_loeschen
+    then:
+      - lambda: |-
+          for (int i = 0; i < 24; i++) { id(m_imp)[i] = NAN; id(m_exp)[i] = NAN; id(m_kennung)[i] = 0; id(m_pv)[i] = NAN; id(m_pv_ab)[i] = 0; }
+          id(m0_pv) = NAN; id(m0_pv_ab) = 0;
+      - component.update: monate
   # nach kern.yaml (neuer Monatsanfang gesetzt): PV-Stand dazu, dann ans Dashboard
   - id: !extend monat_setzen
     then:
@@ -72,6 +78,23 @@ interval:
           id(m0_pv_ab) = jetzt.day_of_month <= 1 ? 1 : jetzt.day_of_month;
           id(monate).update();
 
+button:
+  # Statistik löschen (Dashboard → Einstellungen → Diagnose): Monate, Tage, Spitzen, 7-Tage-Verlauf – nach einem Test
+  # mit Testzeit nötig, sonst bleiben Einträge mit Datum in der Zukunft stehen. Tarife bleiben. Intern.
+  - platform: template
+    id: statistik_loeschen_knopf
+    name: "Statistik löschen"
+    internal: true
+    on_press:
+      - script.execute: statistik_loeschen
+  # Uhrzeit sofort neu vom Zeitserver holen (das Testgerät drückt ihn nach einem Zeitsprung; intern, nur ESP32)
+  - platform: template
+    id: uhrzeit_neu
+    name: "Uhrzeit neu holen"
+    internal: true
+    on_press:
+      - lambda: zs_zeit_neu_holen();
+
 text:
   # Tarife fürs Dashboard: "JJJJMMTT,Arbeitspreis ct/kWh,Grundpreis €/Monat,Vergütung ct/kWh;…" (bis 8 Einträge)
   - platform: template
@@ -85,6 +108,19 @@ text:
     initial_value: ""
 
 text_sensor:
+  # Uhrzeit des Geräts (fürs Dashboard, z. B. beim Test mit Testzeit; intern)
+  - platform: template
+    id: uhrzeit
+    name: "Uhrzeit"
+    internal: true
+    update_interval: 10s
+    lambda: |-
+      auto t = id(sntp_time).now();
+      if (!t.is_valid()) return {std::string("")};
+      char b[24];
+      snprintf(b, sizeof(b), "%02u.%02u.%04u %02u:%02u", (unsigned) t.day_of_month, (unsigned) t.month, (unsigned) t.year,
+               (unsigned) t.hour, (unsigned) t.minute);
+      return {std::string(b)};
   # Monatsanfänge als JSON: [0] = laufender Monat, dann die Vormonate (intern, nicht in Home Assistant)
   - platform: template
     id: monate

@@ -16,6 +16,12 @@ globals:
     initial_value: "{0, 0, 0, 0, 0, 0, 0}"
 
 script:
+  - id: !extend statistik_loeschen
+    then:
+      - lambda: |-
+          for (int i = 0; i < 7; i++) { id(h_imp)[i] = NAN; id(h_exp)[i] = NAN; id(h_ts)[i] = 0; }
+      - component.update: verlauf
+      - component.update: spitzen_json
   - id: !extend verlauf_tag
     then:
       - lambda: |-

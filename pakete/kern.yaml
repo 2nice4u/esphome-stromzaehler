@@ -16,6 +16,29 @@ esphome:
   project:
     name: "2nice4u.esphome-stromzaehler"
     version: "${projekt_version}"
+  on_boot:
+    - priority: -10            # nach SNTP (setzt dort die Standard-Server) und nach dem Laden des Zeitservers
+      then:
+        - lambda: if (!id(zeitserver).state.empty()) zs_zeitserver(id(zeitserver).state);
+
+# Zeitserver (NTP): leer = pool.ntp.org aus dem Internet. Für Netze ohne Internet den Router eintragen; das Testgerät
+# trägt sich hier für Tests mit einer Testzeit ein. setup_priority unter dem WLAN: beim ESP8266 hinten angelegt.
+text:
+  - platform: template
+    id: zeitserver
+    name: "Zeitserver"
+    icon: mdi:clock-check-outline
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 32
+    setup_priority: 60
+    on_value:
+      - lambda: |-
+          zs_zeitserver(x);
+          ESP_LOGW("zeit", "Zeitserver: %s", x.empty() ? "Standard (pool.ntp.org)" : x.c_str());
 
 # Firmware-Updates per Datei-Upload in der Weboberfläche (ESPHome-OTA und API: basis.yaml / firmware-zugang.yaml)
 ota:
@@ -320,7 +343,7 @@ text_sensor:
       const unsigned d = doy - (153 * mp + 2) / 5 + 1, m = mp < 10 ? mp + 3 : mp - 9;
       const int y = (int) yoe + era * 400 + (m <= 2);
       const uint32_t s = t % 86400;
-      char b[32];
+      char b[48];
       snprintf(b, sizeof(b), "%04d-%02u-%02uT%02u:%02u:%02u+00:00", y, m, d, (unsigned) (s / 3600), (unsigned) (s / 60 % 60), (unsigned) (s % 60));
       return {b};
 
@@ -343,6 +366,23 @@ script:
       - lambda: ""
   # Monatswechsel für die Monatsübersicht. Hier ohne Wirkung – monate.yaml (kommt mit dem Dashboard) schiebt den
   # bisherigen Monatsanfang in die Liste, bevor kern.yaml den neuen merkt.
+  # Statistik löschen (Monate, Tage, Spitzen, Verlauf) – z. B. nach einem Test mit Testzeit. Hier: Spitzen, Tagesanfang,
+  # Monatsanfang; monate.yaml, tage.yaml, verlauf.yaml und pv.yaml hängen ihren Teil an.
+  - id: statistik_loeschen
+    then:
+      - lambda: |-
+          for (int i = 0; i < 4; i++) { id(spitzen_w)[i] = NAN; id(spitzen_ts)[i] = 0; }
+          id(spitzen_tag) = 0;
+          id(monat0)[0] = NAN; id(monat0)[1] = NAN; id(monat0)[2] = 0;
+          auto jetzt = id(sntp_time).now();
+          id(d0_imp) = id(bezug_gesamt).has_state() ? id(bezug_gesamt).state : NAN;
+          id(d0_exp) = id(einsp_gesamt).has_state() ? id(einsp_gesamt).state : NAN;
+          id(d0_tag) = jetzt.is_valid() ? zs_tag(jetzt) : 0;
+          ESP_LOGW("statistik", "Statistik gelöscht");
+      - component.update: bezug_heute
+      - component.update: einsp_heute
+      - component.update: monat_bezug
+      - component.update: monat_einsp
   - id: monat_neu
     parameters:
       imp: float

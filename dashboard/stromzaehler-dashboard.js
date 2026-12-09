@@ -85,6 +85,7 @@
       drop: '<path d="M12 3s-6 6.5-6 11a6 6 0 0 0 12 0c0-4.5-6-11-6-11z"/>',
       dew: '<path d="M12 3s-5 5.5-5 9.5a5 5 0 0 0 10 0C17 8.5 12 3 12 3z"/><path d="M9.5 13a2.5 2.5 0 0 0 2.5 2.5"/>',
       chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+      clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
       euro: '<path d="M17.5 7A6.5 6.5 0 1 0 17.5 17"/><path d="M4 10.5h9M4 13.5h9"/>',
       dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
       trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
@@ -509,8 +510,13 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px;color:var(--rd)">Letzter Absturzbericht</b><button class="btn btn2" id="b_dgab" title="Absturzbericht kopieren – zusammen mit der passenden firmware.elf lässt sich die Stelle im Programm finden">kopieren</button></div>
      <pre id="dg_ab" style="white-space:pre-wrap;font-size:11px;margin:4px 0 0;padding:8px;border-radius:8px;background:var(--tile);overflow:auto;max-height:200px"></pre>
     </div>
+    <div id="dg_zt_r" hidden style="margin-top:8px;padding-top:6px;border-top:1px solid var(--bd)">
+     <div class="row"><span class="lb">${ic(P.clock, 16)}Uhrzeit des Geräts</span><span id="dg_uhr">–</span></div>
+     <div class="row"><span class="lb">Zeitserver</span><span style="display:flex;gap:6px;align-items:center"><input class="in" id="dg_zs" placeholder="pool.ntp.org" style="width:150px" maxlength="32" aria-label="Zeitserver"><button class="btn btn2" id="b_dgzs">Übernehmen</button></span></div>
+     <div class="hint" style="padding:4px 0 0">Leer = pool.ntp.org aus dem Internet. In einem Netz ohne Internet den Router eintragen (z. B. 192.168.1.1). Das Testgerät trägt sich hier für Tests mit einer Testzeit selbst ein.</div>
+    </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
-     <span class="fb" id="dg_fb"></span><span style="display:flex;gap:6px"><button class="btn btn2" id="b_dgr" hidden title="Neustarts, Netz-Abbrüche, Zähler-Lücke und Ereignisse auf null setzen – z. B. vor einem neuen Testlauf">Zurücksetzen</button><button class="btn btn2" id="b_dg" title="Alle Werte und Ereignisse als Datei – ohne Passwörter, WLAN-Namen und Adressen. Zum Anhängen an eine Meldung auf GitHub.">Diagnosebericht ↓</button></span></div>
+     <span class="fb" id="dg_fb"></span><span style="display:flex;gap:6px"><button class="btn btn2" id="b_dgst" hidden title="Monats- und Tageswerte, Spitzen und 7-Tage-Verlauf löschen – z. B. nach einem Test mit Testzeit. Tarife bleiben.">Statistik löschen</button><button class="btn btn2" id="b_dgr" hidden title="Neustarts, Netz-Abbrüche, Zähler-Lücke und Ereignisse auf null setzen – z. B. vor einem neuen Testlauf">Zurücksetzen</button><button class="btn btn2" id="b_dg" title="Alle Werte und Ereignisse als Datei – ohne Passwörter, WLAN-Namen und Adressen. Zum Anhängen an eine Meldung auf GitHub.">Diagnosebericht ↓</button></span></div>
    </div>
    <div class="sub" id="sub_fw" style="--sacc:var(--zs)" hidden>
     <div class="subh"><span style="color:var(--zs)">${ic(P.cloud, 16)}</span>Firmware</div>
@@ -1643,12 +1649,28 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       if (!DG.gebaut) {
         DG.gebaut = true;
         $('b_dg').onclick = dgBericht;
+        $('b_dgzs').onclick = async () => {
+          const v = $('dg_zs').value.trim();
+          if (await act('zeitserver', 'set', { value: v }, 'dg_fb')) { T.zeitserver = v; $('dg_fb').textContent = '✓ Zeitserver: ' + (v || 'Standard (pool.ntp.org)'); }
+        };
+        $('dg_zs').addEventListener('keydown', e => { if (e.key === 'Enter') $('b_dgzs').click(); });
+        $('b_dgst').onclick = async () => {
+          if (!confirm('Statistik löschen?\n\nMonats- und Tageswerte, Spitzenleistungen und der 7-Tage-Verlauf werden gelöscht und beginnen ab jetzt neu. Tarife und Zählerstände bleiben. Tipp: vorher die CSV exportieren.')) return;
+          if (await act('statistik_loeschen', 'press', null, 'dg_fb')) $('dg_fb').textContent = '✓ Statistik gelöscht';
+        };
         $('b_dgr').onclick = async () => {
           if (!confirm('Diagnose zurücksetzen?\n\nNeustarts, Netz-Abbrüche, Zähler-Lücke, alle Ereignisse und der Absturzbericht werden gelöscht. Tipp: vorher den Diagnosebericht speichern.')) return;
           if (await act('diagnose_zuruecksetzen', 'press', null, 'dg_fb')) $('dg_fb').textContent = '✓ zurückgesetzt';
         };
       }
       setHidden('b_dgr', !E.diagnose_zuruecksetzen);
+      setHidden('b_dgst', !E.statistik_loeschen);
+      // Uhrzeit und Zeitserver
+      setHidden('dg_zt_r', !E.zeitserver);
+      if (E.zeitserver) {
+        setText('dg_uhr', T.uhrzeit || '–');
+        if (document.activeElement !== $('dg_zs') && $('dg_zs').value !== String(T.zeitserver || '')) $('dg_zs').value = T.zeitserver || '';
+      }
       const l = isNum(S.laufzeit) ? S.laufzeit : null;
       setText('dg_lz', l == null ? '–' : dauerTxt(l));
       setText('dg_ns', isNum(S.neustarts) ? String(Math.round(S.neustarts)) : '–');

@@ -112,6 +112,18 @@ input.t{width:190px;text-align:left}a{color:var(--bl)}`;
    <div class="row"><span class="lb">Prüfung</span><span id="s_pr">–</span></div>
    <div class="hint" id="s_hint">${S_HINT}</div>
   </div>
+  <div class="card wide" style="--acc:#14b8a6">
+   <h2>Zeitserver · Testzeit <span id="zt_lauf" class="mut"></span></h2>
+   <div class="kz"><div><b id="zt_jetzt">–</b><span>Zeit, die der Prüfling bekommt</span></div><div><b id="zt_vs">–</b><span>Versatz zur echten Zeit</span></div><div><b id="zt_n">–</b><span>NTP-Anfragen · Sprünge</span></div></div>
+   ${sel('zeitserver', 'Modus')}
+   <div class="row"><span class="lb">Springen auf 2 min vor …</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+    <button class="btn" data-press="zeit_vor_mitternacht">Mitternacht</button><button class="btn" data-press="zeit_vor_monatsende">Monatsende</button><button class="btn" data-press="zeit_vor_jahresende">Jahresende</button><button class="btn" data-press="zeit_vor_sommerzeit">Sommerzeit</button><button class="btn" data-press="zeit_vor_winterzeit">Winterzeit</button><button class="btn" data-press="zeit_zurueck_auf_echt">zurück auf echt</button></span></div>
+   <div class="row"><span class="lb">Automatik: jeden Durchgang einen Tag weiter</span><span style="display:flex;gap:10px;align-items:center"><input type="number" data-k="zeit_automatik_alle" style="width:70px"> <span class="mut">min</span> ${sw('zeit_automatik')}</span></div>
+   <div class="row"><span class="lb">Automatik nächster Sprung</span><span id="zt_auto">–</span></div>
+   <div class="row"><span class="lb">Prüfling</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn go" data-press="pruefling_zeitserver_testgeraet">Zeitserver = Testgerät</button><button class="btn" data-press="pruefling_zeitserver_standard">Zeitserver = Standard</button></span></div>
+   <div class="row"><span class="lb">zuletzt</span><span id="zt_msg" style="text-align:right">–</span></div>
+   <div class="hint">So geht's: Modus „Testzeit“, Prüfling „Zeitserver = Testgerät“, dann springen – der Prüfling erlebt Mitternacht, Monats- und Jahreswechsel echt mit (das Testgerät lässt ihn nach jedem Sprung die Zeit sofort neu holen). Die übersprungene Zeit zählt der Zähler- und OpenDTU-Simulator wie ein Haushalt nach (Winter mehr Bezug, Sommer mehr PV). Mit der Automatik füllen sich Tages- und Monatswerte in einer Stunde um rund 20 Tage. <b>Nur mit einem Test-ESP32</b> – danach am Prüfling „Zeitserver = Standard“ und unter Diagnose „Statistik löschen“, sonst bleiben Einträge mit Datum in der Zukunft stehen.</div>
+  </div>
  </div>
  <div class="fb" id="fb"></div>
 </div>`;
@@ -190,6 +202,13 @@ input.t{width:190px;text-align:left}a{color:var(--bl)}`;
         () => { $('tg_abk').textContent = '✓ kopiert'; },
         () => { const r = document.createRange(); r.selectNodeContents($('tg_abs')); getSelection().removeAllRanges(); getSelection().addRange(r); });
     };
+    const zt = st.zt || {};
+    setText('zt_jetzt', zt.ok ? (zt.m === 0 ? 'aus' : zt.jetzt || '–') : 'Uhr nicht gestellt');
+    setText('zt_vs', zt.m === 2 ? (zt.vs >= 0 ? '+' : '−') + fmt(Math.abs(zt.vs) / 86400, 1) + ' Tage' : zt.m === 1 ? 'echte Zeit' : '–');
+    setText('zt_n', fmt(zt.n) + ' · ' + fmt(zt.spr));
+    setText('zt_lauf', zt.lauf === 0 ? '⚠ Port 123 nicht verfügbar' : '');
+    setText('zt_auto', zt.auto ? 'in ' + fmt(zt.rest) + ' s (alle ' + zt.amin + ' min)' : 'aus');
+    setText('zt_msg', zt.msg || '–');
     const csv = 'http://' + location.hostname + ':' + (d.port || 8080) + '/protokoll.csv';
     if ($('pl_csv').getAttribute('href') !== csv) $('pl_csv').setAttribute('href', csv);
   }

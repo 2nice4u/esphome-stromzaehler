@@ -21,3 +21,39 @@ inline uint32_t zs_monat(const esphome::ESPTime &t) { return (uint32_t) t.year *
 inline uint32_t zs_monat_kennung(const esphome::ESPTime &t, bool genau) {
   return zs_monat(t) * 32u + (genau ? 0u : (uint32_t) t.day_of_month);
 }
+
+// Zeitserver (NTP) zur Laufzeit festlegen: leer = Standard (pool.ntp.org), sonst nur dieser Server (z. B. der Router
+// in einem VLAN ohne Internet, oder das Testgerät mit einer Testzeit). Fragt danach sofort neu ab.
+#ifdef USE_ESP32
+#include "esp_sntp.h"
+#elif defined(USE_ESP8266)
+#include "sntp.h"
+#endif
+#include <string>
+inline void zs_zeit_neu_holen() {   // sofort neu abfragen (sonst erst beim nächsten Abgleich)
+#ifdef USE_ESP32
+  esp_sntp_stop();
+  esp_sntp_init();
+#elif defined(USE_ESP8266)
+  sntp_stop();
+  sntp_init();
+#endif
+}
+inline void zs_zeitserver(const std::string &wunsch) {
+  static std::string eigen;          // muss gültig bleiben, solange SNTP läuft
+  static const char *const STD[3] = {"0.pool.ntp.org", "1.pool.ntp.org", "2.pool.ntp.org"};
+  std::string s = wunsch;
+  while (!s.empty() && s.back() == ' ') s.pop_back();
+  while (!s.empty() && s.front() == ' ') s.erase(0, 1);
+#ifdef USE_ESP32
+  esp_sntp_stop();
+  eigen = s;
+  for (int i = 0; i < 3; i++) esp_sntp_setservername(i, eigen.empty() ? STD[i] : (i == 0 ? eigen.c_str() : nullptr));
+  esp_sntp_init();
+#elif defined(USE_ESP8266)
+  sntp_stop();
+  eigen = s;
+  for (int i = 0; i < 3; i++) sntp_setservername(i, (char *) (eigen.empty() ? STD[i] : (i == 0 ? eigen.c_str() : nullptr)));
+  sntp_init();
+#endif
+}

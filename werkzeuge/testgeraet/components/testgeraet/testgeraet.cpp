@@ -65,6 +65,7 @@ void Testgeraet::setup() {
     return true;
   };
   if (!dtu_.starten(dtu_port_)) ESP_LOGE(TAG, "OpenDTU-Simulator: Port %u nicht verfügbar", dtu_port_);
+  if (!zeit_.starten(123)) ESP_LOGE(TAG, "Zeitserver: UDP-Port 123 nicht verfügbar");
   p_.starten();
 }
 
@@ -138,6 +139,15 @@ int Testgeraet::waehle_modus_() {
 
 void Testgeraet::loop() {
   const uint32_t jetzt = millis();
+  // Zeitserver: Automatik (jeden Durchgang ein Tag weiter) und Prüfling nach einem Sprung die Zeit neu holen lassen
+  if (zt_auto_ && zeit_.modus == 2 && (zt_auto_naechste_ == 0 || (int32_t) (jetzt - zt_auto_naechste_) >= 0)) {
+    zt_auto_naechste_ = jetzt + zt_auto_min_ * 60000;
+    zeit_springen(tsim::S_MITTERNACHT);
+  }
+  if (zt_holen_ms_ && (int32_t) (jetzt - zt_holen_ms_) >= 0) {
+    zt_holen_ms_ = 0;
+    pruefling_post_("/button/Uhrzeit%20neu%20holen/press");
+  }
   zyklus_loop_(jetzt);
   plan_loop_(jetzt);
   // Werte laufen immer weiter, auch in der Pause – so springen die Zählerstände danach wie bei einem echten Zähler
@@ -481,6 +491,57 @@ static void js_esc(std::string &o, const std::string &t) {
   }
 }
 
+void Testgeraet::zeit_springen(int art) {
+  if (!tsim::ZeitServer::echt_gueltig()) { zt_msg_ = "Uhr des Testgeräts noch nicht gestellt (kein Internet?)"; return; }
+  zeit_.modus = 2;
+  const int64_t vorher = zeit_.jetzt(), ziel = tsim::sprung_ziel(vorher, art);
+  // Übersprungene Zeit wie ein echter Haushalt nachzählen: Zählerstände und PV-Gesamtertrag
+  const tsim::Tagesenergie e = tsim::energie_zwischen(vorher, ziel);
+  w_.bezug_wh += e.bezug * 1000;
+  w_.einsp_wh += e.einsp * 1000;
+  dtu_.gesamt_kwh += e.pv;
+  zeit_.versatz_s = ziel - tsim::ZeitServer::echt();
+  zt_spruenge_++;
+  zt_holen_ms_ = millis() + 1500;
+  static const char *const N[] = {"Mitternacht", "Monatsende", "Jahresende", "Sommerzeit", "Winterzeit"};
+  char b[160];
+  snprintf(b, sizeof(b), "Sprung vor %s: %.1f Tage weiter, nachgezählt Bezug %.1f / Einsp. %.1f / PV %.1f kWh",
+           N[art < 0 || art > 4 ? 0 : art], (ziel - vorher) / 86400.0, e.bezug, e.einsp, e.pv);
+  zt_msg_ = b;
+  ESP_LOGI(TAG, "Zeitserver: %s", b);
+}
+
+void Testgeraet::zeit_echt() {
+  zeit_.versatz_s = 0;
+  zt_auto_ = false;
+  zt_holen_ms_ = millis() + 1500;
+  zt_msg_ = "Testzeit = echte Zeit. Am Prüfling danach „Statistik löschen“ (Einträge mit Datum in der Zukunft).";
+}
+
+void Testgeraet::pruefling_zeitserver(const std::string &wert) {
+  pruefling_post_("/text/Zeitserver/set?value=" + wert);
+  zt_msg_ = wert.empty() ? "Prüfling: Zeitserver zurück auf Standard" : "Prüfling: Zeitserver = " + wert;
+}
+
+void Testgeraet::pruefling_post_(const std::string &pfad) {
+  struct Auftrag { tsim::Ziel z; std::string pfad; };
+  auto *a = new Auftrag{p_.ziel(), pfad};
+  if (a->z.host.empty()) { delete a; zt_msg_ = "Prüfling-Adresse fehlt"; return; }
+  pthread_attr_t at;
+  pthread_attr_init(&at);
+  pthread_attr_setstacksize(&at, 6144);
+  pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
+  pthread_t t;
+  if (pthread_create(&t, &at, [](void *p) -> void * {
+        auto *a = static_cast<Auftrag *>(p);
+        tsim::Antwort r = tsim::anfrage(a->z, "POST", a->pfad);
+        ESP_LOGI(TAG, "Prüfling %s → %d", a->pfad.c_str(), r.code);
+        delete a;
+        return nullptr;
+      }, a) != 0) delete a;
+  pthread_attr_destroy(&at);
+}
+
 std::string Testgeraet::status_json() {
   static const char *PROT[] = {"sml", "d0_push", "d0_abfrage"};
   static const char *AZ[] = {"ruhe", "kennung", "warte_ack", "umschalten", "senden", "zurueck"};
@@ -523,6 +584,19 @@ std::string Testgeraet::status_json() {
            plan_ >= 0 ? (int) ((int32_t) (plan_schritt_ende_ - jetzt) / 1000) : 0, plan_bestanden_);
   o += b;
   js_esc(o, plan_ergebnis_);
+  {
+    const int64_t zj = zeit_.jetzt();
+    const struct tm lt = tsim::lokal(zj);
+    snprintf(b, sizeof(b),
+             "\"},\"zt\":{\"m\":%d,\"ok\":%d,\"lauf\":%d,\"jetzt\":\"%02d.%02d.%04d %02d:%02d:%02d\",\"vs\":%lld,\"auto\":%d,\"amin\":%u,"
+             "\"rest\":%d,\"n\":%u,\"spr\":%u,\"msg\":\"",
+             (int) zeit_.modus, tsim::ZeitServer::echt_gueltig(), zeit_.laeuft(), lt.tm_mday, lt.tm_mon + 1, lt.tm_year + 1900,
+             lt.tm_hour, lt.tm_min, lt.tm_sec, (long long) (zeit_.modus == 2 ? zeit_.versatz_s.load() : 0), zt_auto_,
+             (unsigned) zt_auto_min_, zt_auto_ && zt_auto_naechste_ ? (int) ((int32_t) (zt_auto_naechste_ - jetzt) / 1000) : 0,
+             (unsigned) zeit_.anfragen, (unsigned) zt_spruenge_);
+    o += b;
+    js_esc(o, zt_msg_);
+  }
   snprintf(b, sizeof(b), "\"},\"tg\":{\"lz\":%u,\"grund\":\"", (unsigned) (millis() / 1000));
   o += b;
   js_esc(o, start_grund_);

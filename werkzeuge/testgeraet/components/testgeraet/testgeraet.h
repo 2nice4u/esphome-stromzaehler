@@ -8,6 +8,7 @@
 #include "sim.h"
 #include "opendtu.h"
 #include "pruefling.h"
+#include "zeit.h"
 #include <string>
 #include <vector>
 
@@ -57,6 +58,16 @@ class Testgeraet : public Component, public uart::UARTDevice {
     p_.last_an = an;
   }
 
+  // ---- Zeitserver (NTP) mit Testzeit
+  tsim::ZeitServer &zeit() { return zeit_; }
+  void zeit_modus(int m) { zeit_.modus = m; if (m != 2) zt_auto_ = false; }
+  void zeit_springen(int art);                 // tsim::Sprung – 2 min vor das nächste Ereignis
+  void zeit_echt();                            // Testzeit = echte Zeit
+  void zeit_auto(bool an) { zt_auto_ = an; zt_auto_naechste_ = 0; }
+  bool zeit_auto() const { return zt_auto_; }
+  void zeit_auto_min(uint32_t m) { zt_auto_min_ = m < 1 ? 1 : m; }
+  void pruefling_zeitserver(const std::string &wert);   // am Prüfling "Zeitserver" setzen (leer = Standard)
+
   // ---- Testpläne
   void plan_start(int nr);
   void plan_stop(const char *grund = "abgebrochen");
@@ -78,6 +89,11 @@ class Testgeraet : public Component, public uart::UARTDevice {
   void plan_auswerten_();
 
   tsim::Pruefling p_;
+  tsim::ZeitServer zeit_;
+  bool zt_auto_{false};
+  uint32_t zt_auto_min_{3}, zt_auto_naechste_{0}, zt_spruenge_{0}, zt_holen_ms_{0};
+  std::string zt_msg_;
+  void pruefling_post_(const std::string &pfad);   // POST an den Prüfling im Hintergrund (blockiert nie)
   int plan_{-1}, plan_schritt_nr_{0};
   uint32_t plan_schritt_ende_{0}, plan_start_s_{0}, plan_ref_von_{0}, plan_ref_bis_{0}, plan_erh_von_{0};
   uint32_t plan_gut_start_{0};
