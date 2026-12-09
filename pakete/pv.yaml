@@ -45,6 +45,19 @@ globals:
     type: uint32_t
     restore_value: true
     initial_value: "0"
+  # PV-Spitze: [0] heute, [1] gestern (W, NAN = keine) mit Zeitpunkt (Unix-Zeit), Tag zu "heute"
+  - id: pv_sp_w
+    type: float[2]
+    restore_value: true
+    initial_value: "{NAN, NAN}"
+  - id: pv_sp_ts
+    type: uint32_t[2]
+    restore_value: true
+    initial_value: "{0, 0}"
+  - id: pv_sp_tag
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
   - id: pv_w                     # aktuelle PV-Leistung (W), NAN = unbekannt
     type: float
     initial_value: "NAN"
@@ -152,6 +165,26 @@ script:
       - component.update: haus_leistung
 
 interval:
+  # PV-Spitze des Tages mitschreiben (jede Sekunde der zuletzt gemeldete Wert; Reset um Mitternacht über die
+  # Tagesnummer, die Spitze von heute wird zu "gestern" – war der ESP über Mitternacht aus, bleibt "gestern" leer,
+  # außer gestern war wirklich der Vortag)
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto jetzt = id(sntp_time).now();
+          if (!jetzt.is_valid()) return;
+          const uint32_t tag = zs_tag(jetzt);
+          auto &w = id(pv_sp_w);
+          auto &t = id(pv_sp_ts);
+          if (tag != id(pv_sp_tag)) {
+            const bool vortag = id(pv_sp_tag) != 0 && tag == id(pv_sp_tag) + 1;
+            w[1] = vortag ? w[0] : NAN; t[1] = vortag ? t[0] : 0;
+            w[0] = NAN; t[0] = 0;
+            id(pv_sp_tag) = tag;
+          }
+          if (id(pv_st) != "ok" || std::isnan(id(pv_w)) || id(pv_ok_ms) == 0 || millis() - id(pv_ok_ms) > 120000) return;
+          const float p = id(pv_w);
+          if (p > 0 && (std::isnan(w[0]) || p > w[0])) { w[0] = p; t[0] = jetzt.timestamp; }
   # PV-Gesamtertrag für Monats- und Tageswerte bereitstellen (kern.yaml, monate.yaml, tage.yaml)
   - interval: 10s
     then:
@@ -254,6 +287,32 @@ sensor:
       if (std::isnan(id(pv_tot))) return {};
       return id(pv_tot);
 
+  - platform: template
+    id: pv_spitze_heute
+    name: "PV Spitze heute"
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    icon: mdi:solar-power
+    update_interval: 10s
+    filters:
+      - delta: 1
+    lambda: |-
+      if (id(pv_st) == "aus") return {};
+      return id(pv_sp_w)[0];
+  - platform: template
+    id: pv_spitze_gestern
+    name: "PV Spitze gestern"
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    icon: mdi:solar-power
+    update_interval: 60s
+    lambda: |-
+      if (id(pv_st) == "aus") return {};
+      return id(pv_sp_w)[1];
+
   # Hausverbrauch = Zählerleistung (Bezug positiv, Einspeisung negativ) + PV-Erzeugung
   - platform: template
     id: haus_leistung
@@ -289,6 +348,19 @@ sensor:
       return a < 0 ? 0 : (a > 100 ? 100 : a);
 
 text_sensor:
+  # PV-Spitzen heute/gestern mit Uhrzeit fürs Dashboard (intern, nicht in Home Assistant)
+  - platform: template
+    id: pv_spitzen
+    name: "PV Spitzen"
+    internal: true
+    update_interval: 10s
+    lambda: |-
+      char b[96], h[12], g[12];
+      auto f = [](float v, char *o) { if (std::isnan(v)) strcpy(o, "null"); else snprintf(o, 12, "%.0f", v); };
+      f(id(pv_sp_w)[0], h);
+      f(id(pv_sp_w)[1], g);
+      snprintf(b, sizeof(b), "{\"w\":[%s,%s],\"t\":[%u,%u]}", h, g, (unsigned) id(pv_sp_ts)[0], (unsigned) id(pv_sp_ts)[1]);
+      return std::string(b);
   # Zustand fürs Dashboard (nicht in Home Assistant): {"st":…,"q":…,"msg":…,"alter":…}
   - platform: template
     id: pv_status

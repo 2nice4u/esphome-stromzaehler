@@ -21,6 +21,9 @@
   am 1. für die letzten 24 Monate (rollierend). CSV-Export nach Kalenderjahr, von–bis oder letzten 1–24 Monaten.
   Neue Einträge „Zählerstand Monatsanfang Bezug/Einspeisung“ für Home Assistant, auch in der Light-Firmware (beim
   ESP8266 hinter den WLAN-Daten gespeichert, nichts verrutscht).
+- **PV-Kachel mit Tagesspitze (ESP32):** „PV jetzt“ zeigt Spitze heute und gestern mit Uhrzeit und Balken im
+  Sonnenverlauf (Reset um Mitternacht) und den Gesamtertrag als Pille oben rechts; die eigene Kachel „PV gesamt“
+  entfällt. Neue Einträge „PV Spitze heute“ und „PV Spitze gestern“ für Home Assistant.
 - **Versionsnummer der Testversion:** dev-latest heißt jetzt nach dem neuesten Release, z. B.
   `1.6.0-beta1.dev.20261208.3577cf5` („Stand nach beta1“, statt `1.6.0-dev.…`). Kopfzeile und Firmware-Bereich zeigen
   kurz „v1.6.0-beta1 · Test vom 08.12.2026“, die volle Nummer im Tooltip. Der Update-Vergleich kennt beide Schreibweisen.

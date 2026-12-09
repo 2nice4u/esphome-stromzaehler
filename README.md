@@ -472,17 +472,20 @@ bleiben unangetastet. Die kurze GitHub-Variante von oben geht am PC genauso.
 - **Kennzahlen:** Am PC drei Kacheln je Reihe:
   - Leistung jetzt · PV jetzt · Hausverbrauch
   - heute bezogen · heute eingespeist · Netzfrequenz
-  - Bezug gesamt · Einspeisung gesamt · PV gesamt
+  - Bezug gesamt · Einspeisung gesamt
 
-  Ohne PV fallen die drei PV-Kacheln weg (dann Leistung · heute bezogen · heute eingespeist und Netzfrequenz ·
+  Ohne PV fallen die PV-Kacheln weg (dann Leistung · heute bezogen · heute eingespeist und Netzfrequenz ·
   Bezug gesamt · Einspeisung gesamt). Am Handy zwei je Reihe, paarweise sortiert: Leistung | PV jetzt,
-  Hausverbrauch | Netzfrequenz, heute bezogen | Bezug gesamt, heute eingespeist | Einspeisung gesamt, PV gesamt.
+  Hausverbrauch | Netzfrequenz, heute bezogen | Bezug gesamt, heute eingespeist | Einspeisung gesamt.
 - **Leistung jetzt:** in W, farbig nach Stufe (blau unter 500 W, orange unter 2 kW, rot darüber, grün bei
   Einspeisung mit Minus, z. B. −350 W). Daneben der **Leistungsfluss**: Punkte laufen Haus ← Netz beim Bezug bzw.
   Haus → Netz bei Einspeisung, mit PV zusätzlich Sonne → Haus; je mehr Leistung, desto schneller. Wer im System
   „Bewegung reduzieren“ eingestellt hat, sieht ein ruhendes Bild.
-- **PV jetzt, Hausverbrauch, PV gesamt:** PV-Leistung mit Ertrag heute, Hausverbrauch (= Zählerleistung + PV) mit
-  Eigenverbrauch heute in %, Gesamtertrag. Siehe [PV-Erzeugung](#pv-erzeugung-optional).
+- **PV jetzt:** PV-Leistung mit Ertrag heute, oben rechts als Pille der Gesamtertrag (Σ). Darunter **Spitze heute**
+  und **gestern** mit Uhrzeit, jeweils mit einem Balken im Sonnenverlauf – der größere Wert füllt seinen Balken
+  ganz, so sieht man, ob heute der Vortag schon erreicht ist. Um Mitternacht wird die Spitze von heute zu „gestern“.
+- **Hausverbrauch** (= Zählerleistung + PV) mit Eigenverbrauch heute in %. Siehe
+  [PV-Erzeugung](#pv-erzeugung-optional).
 - **Heute bezogen / eingespeist** mit dem Wert von gestern, **Netzfrequenz** mit dem Zustand des Ortsnetzes.
 - **Darunter zwei Spalten:** links Phasen und die letzten 7 Tage, rechts Ortsnetz und Klima. Ohne Ortsnetz und Klima
   wandert der Verlauf nach rechts, damit keine Lücke bleibt.
@@ -633,7 +636,7 @@ Andere Pins: `sda_pin: GPIO…` / `scl_pin: GPIO…` unter `substitutions:`. Ver
 ## PV-Erzeugung (optional)
 
 Holt Leistung und Ertrag eines Balkonkraftwerks bzw. einer PV-Anlage von einer lokalen Quelle. Daraus zeigt das
-Dashboard **PV jetzt**, **Hausverbrauch** (= Zählerleistung + PV) und **PV gesamt**, in der Leistungskachel
+Dashboard **PV jetzt** (mit Gesamtertrag und Tagesspitze) und **Hausverbrauch** (= Zählerleistung + PV), in der Leistungskachel
 fließen die Punkte dann Sonne → Haus und Haus ↔ Netz.
 
 - Enthalten in der fertigen Firmware und in der Vorlage (`pakete/pv.yaml`); ohne Einrichtung inaktiv.
@@ -839,7 +842,7 @@ normaler Lage 0 %, nach Netzwerkausfällen alles ohne Neustart wieder da, Einste
 | Zähler Fehlerquote | % verworfener Telegramme der letzten 1000 – z. B. für eine Warnung, wenn der Lesekopf abfällt |
 | Zählermodell, Projektversion, Firmware gebaut, Laufzeit, WLAN-Signal | Diagnose (Firmware gebaut = Zeitpunkt des Baus, unterscheidet auch selbst gebaute Stände) |
 | Temperatur, Luftfeuchte, Luftdruck, Taupunkt, Klimasensor | nur mit Klima-Paket |
-| PV Leistung, PV heute, PV gesamt, Hausverbrauch, Eigenverbrauch heute | nur mit eingerichteter PV-Quelle |
+| PV Leistung, PV heute, PV gesamt, PV Spitze heute/gestern, Hausverbrauch, Eigenverbrauch heute | nur mit eingerichteter PV-Quelle (Spitze: höchste PV-Leistung des Tages, Reset um Mitternacht) |
 | Web-Zugang zurücksetzen | Knopf: Zugangsschutz aufheben (falls das Passwort vergessen ist) |
 | Neustart Grund, Neustarts, Netz-Abbrüche, Zähler Lücke max | Diagnose (siehe [Diagnose](#diagnose)) |
 | Speicher frei, Speicher Minimum, Speicher größter Block, Loop Zeit max | Diagnose: Arbeitsspeicher in Byte, Hauptschleife in ms |

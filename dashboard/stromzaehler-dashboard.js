@@ -96,14 +96,14 @@
     // Dunkle Farben: bei Systemeinstellung "dunkel" (außer Knopf steht auf Hell) oder per Knopf "Dunkel"
     const DUNKEL_VARS = `--bg:#0f1115;--card:#181b21;--bd:#262a33;--ring:#2b303a;--tile:#1f232b;--inp:#181b21;--inbd:initial;--inbdh:initial;--infc:initial;--insh:initial;--inapp:initial;--inchev:initial;--inpr:initial;--t1:#eceef2;--t2:#9aa1af;--ne:rgba(255,255,255,.07);
 --ampbg:linear-gradient(180deg,#2a2f38,#20242c);--ampsh:0 1px 2px rgba(0,0,0,.4);
---pv:#facc15;--hs:#94a3b8;--fl:#38bdf8;--ph:#818cf8;--zs:#2dd4bf;--hi:#38bdf8;--on:#4ade80;--st:#fb923c;--me:#94a3b8;--blt:#85B7EB;--grt:#5DCAA5;--ort:#FAC775;--rdt:#F09595`;
+--pv:#facc15;--pvp-bg:rgba(250,204,21,.16);--pvp-t:#FAC775;--pvp-bd:rgba(250,204,21,.35);--pvb-g:linear-gradient(90deg,#854F0B,#993C1D);--hs:#94a3b8;--fl:#38bdf8;--ph:#818cf8;--zs:#2dd4bf;--hi:#38bdf8;--on:#4ade80;--st:#fb923c;--me:#94a3b8;--blt:#85B7EB;--grt:#5DCAA5;--ort:#FAC775;--rdt:#F09595`;
     const DUNKEL = `:root{color-scheme:light dark}:root[data-theme=hell]{color-scheme:light}:root[data-theme=dunkel]{color-scheme:dark}
 @media(prefers-color-scheme:dark){:root:not([data-theme=hell]){${DUNKEL_VARS}}}
 :root[data-theme=dunkel]{${DUNKEL_VARS}}`;
     const css = `
 :root{--bg:#f4f5f7;--card:#fff;--bd:#e7e8ec;--ring:#e3e5ea;--tile:#f7f8fa;--inp:#fff;--inbd:#b4b9c4;--inbdh:#9aa1af;--infc:var(--bl);--insh:inset 0 1px 2px rgba(0,0,0,.06);--inapp:auto;--inchev:none;--inpr:4px;--t1:#16181d;--t2:#6b7080;--ne:rgba(0,0,0,.05);
 --ampbg:linear-gradient(180deg,#fff,#eef0f4);--ampsh:0 1px 3px rgba(16,24,40,.12);
---pv:#d49b00;--hs:#64748b;--fl:#0ea5e9;--ph:#6366f1;--zs:#14b8a6;--hi:#0ea5e9;--on:#22c55e;--st:#f97316;--me:#64748b;
+--pv:#d49b00;--pvp-bg:#FAEEDA;--pvp-t:#633806;--pvp-bd:transparent;--pvb-g:linear-gradient(90deg,#FAEEDA,#F5C4B3);--hs:#64748b;--fl:#0ea5e9;--ph:#6366f1;--zs:#14b8a6;--hi:#0ea5e9;--on:#22c55e;--st:#f97316;--me:#64748b;
 --bl:#3b82f6;--gr:#10b981;--or:#f59e0b;--rd:#ef4444;--gy:#9aa1af;--blt:#185FA5;--grt:#0F6E56;--ort:#854F0B;--rdt:#A32D2D}
 ${DUNKEL}
 *{box-sizing:border-box}
@@ -154,7 +154,7 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .phh{display:flex;justify-content:center;align-items:center;gap:5px;font-weight:650;font-size:15px;letter-spacing:.3px}
 .upill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(var(--kc,3),minmax(0,1fr));gap:12px}
-@media(max-width:700px){.wrap{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}#k_p{order:1}#k_sol{order:2}#k_hv{order:3}#k_f{order:4}#k_i{order:5}#k_bg{order:6}#k_e{order:7}#k_eg{order:8}#k_solg{order:9}}
+@media(max-width:700px){.wrap{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}#k_p{order:1}#k_sol{order:2}#k_hv{order:3}#k_f{order:4}#k_i{order:5}#k_bg{order:6}#k_e{order:7}#k_eg{order:8}}
 .kpi{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 14%,var(--card)),var(--card) 70%);border:1px solid var(--bd);border-left:4px solid var(--acc);border-radius:12px;padding:10px 14px}
 .kpi[hidden],.kpis[hidden]{display:none}
 .kl{font-size:12px;color:var(--t2)}
@@ -166,6 +166,15 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .pkt svg,.pkt span{display:block}#k_ps3 svg{max-width:236px;width:100%;height:auto}
 @media(max-width:700px){.kv{font-size:clamp(19px,6vw,25px)}.kv small{font-size:12px}.kpi.pk{grid-template-columns:1fr}.kpi.pk .pkt{grid-column:1;grid-row:auto;margin-top:4px;justify-self:start}.kpi.pk .pkt svg{width:100%;height:auto;max-width:150px}.kpi.pk #k_ps3 svg{max-width:none}}
 .ks{font-size:12px;color:var(--t2);min-height:17px}
+.kpi .klr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 6px}.kpi .klr .kl{white-space:nowrap}
+.pvp{background:var(--pvp-bg);color:var(--pvp-t);border:1px solid var(--pvp-bd);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pvsp{border-top:1px solid var(--bd);margin-top:6px;padding-top:6px}
+.pvsp .ln{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:12px;font-variant-numeric:tabular-nums}
+.pvsp .ln .g{color:var(--t2)}.pvsp .ln>span:first-child{white-space:nowrap}
+@media(max-width:700px){.pvsp .ln{flex-wrap:wrap;gap:0 6px}.pvp{font-size:11px;padding:1px 7px}}
+.pvsp .trk{height:5px;border-radius:3px;background:var(--ne);margin:3px 0 7px;overflow:hidden}
+.pvsp .trk:last-child{margin-bottom:1px}
+.pvsp .trk>div{height:100%;border-radius:3px;transition:width .6s}
 .zr{display:flex;justify-content:space-between;align-items:center;padding:5px 0}
 .zr+.zr{border-top:1px solid var(--bd)}
 .zr b{font-weight:600;font-variant-numeric:tabular-nums}
@@ -310,14 +319,15 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
  </div>
  <div class="kpis" id="kpis" hidden>
   <div class="kpi pk" id="k_p" style="--acc:var(--gy)" hidden><div class="kl" id="k_pl">Leistung jetzt</div><div class="kv"><span id="k_pv">–</span> <small id="k_pu">W</small></div><div class="pkt" id="k_ps" role="img" aria-label="kein Fluss"><span id="k_ps2">${FLUSS}</span><span id="k_ps3" style="display:none">${FLUSS3}</span></div></div>
-  ${kpi('k_sol', '--pv', 'PV jetzt', '--pv', 'W')}
+  <div class="kpi" id="k_sol" style="--acc:var(--pv)" hidden><div class="klr"><span class="kl">PV jetzt</span><span class="pvp" id="k_solp" hidden></span></div><div class="kv"><span id="k_solv" style="color:var(--pv)">–</span> <small id="k_solu">W</small></div><div class="ks" id="k_sols"></div>
+   <div class="pvsp" id="k_solsp" hidden><div class="ln"><span>Spitze heute</span><span><b id="k_sph" style="font-weight:600">–</b> <span class="g" id="k_spht"></span></span></div><div class="trk"><div id="k_sphb" style="width:0;background:linear-gradient(90deg,#facc15,#f97316)"></div></div>
+   <div class="ln"><span class="g">gestern</span><span><span id="k_spg">–</span> <span class="g" id="k_spgt"></span></span></div><div class="trk"><div id="k_spgb" style="width:0;background:var(--pvb-g)"></div></div></div></div>
   ${kpi('k_hv', '--hs', 'Hausverbrauch', '--t1', 'W')}
   ${kpi('k_i', '--bl', 'Heute bezogen', '--bl', 'kWh')}
   ${kpi('k_e', '--gr', 'Heute eingespeist', '--gr', 'kWh')}
   ${kpi('k_f', '--t2', 'Netzfrequenz', '--t1', 'Hz')}
   ${kpi('k_bg', '--bl', 'Bezug gesamt', '--t1', 'kWh')}
   ${kpi('k_eg', '--gr', 'Einspeisung gesamt', '--t1', 'kWh')}
-  ${kpi('k_solg', '--pv', 'PV gesamt', '--t1', 'kWh')}
  </div>
  <div class="spalte" id="col_l">
  ${card('c_ph', '--ph', 'sine', 'Phasen', `
@@ -688,6 +698,23 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
           if ($('k_sols').textContent !== t) $('k_sols').textContent = t;
           const rot = pvInfo().st === 'fehler' ? 'var(--rd)' : '';
           if ($('k_sols').style.color !== rot) $('k_sols').style.color = rot; }
+        // Gesamterzeugung als Pille oben rechts
+        show('k_solp', isNum(S.pv_gesamt));
+        if (isNum(S.pv_gesamt)) { setText('k_solp', 'Σ ' + num(S.pv_gesamt, 0) + ' kWh'); $('k_solp').title = 'PV gesamt ' + num(S.pv_gesamt, 1) + ' kWh'; }
+        // Spitze heute / gestern (pakete/pv.yaml), Balken relativ zum größeren der beiden Werte
+        let sp = null;
+        try { sp = T.pv_spitzen ? JSON.parse(T.pv_spitzen) : null; } catch (_) { sp = null; }
+        const swh = sp && isNum(sp.w[0]) ? sp.w[0] : null, swg = sp && isNum(sp.w[1]) ? sp.w[1] : null;
+        show('k_solsp', isNum(swh) || isNum(swg));
+        if (isNum(swh) || isNum(swg)) {
+          const mx = Math.max(swh || 0, swg || 0) || 1;
+          const uhr = ts => ts ? new Date(ts * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
+          const wt = v => isNum(v) ? Math.round(v).toLocaleString('de-DE') + ' W' : '–';
+          setText('k_sph', wt(swh)); setText('k_spht', isNum(swh) ? uhr(sp.t[0]) : '');
+          setText('k_spg', wt(swg)); setText('k_spgt', isNum(swg) ? uhr(sp.t[1]) : '');
+          $('k_sphb').style.width = (isNum(swh) ? Math.round(swh / mx * 100) : 0) + '%';
+          $('k_spgb').style.width = (isNum(swg) ? Math.round(swg / mx * 100) : 0) + '%';
+        }
       }
       // Hausverbrauch: schläft der Wechselrichter, ist er gleich dem Netzbezug – Kachel dann ausblenden
       const hv = pa && fresh('hausverbrauch') ? S.hausverbrauch : null;
@@ -697,8 +724,6 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
         $('k_hvv').textContent = isNum(hv) ? Math.round(hv).toLocaleString('de-DE') : '–';
         $('k_hvs').textContent = isNum(S.eigenverbrauch_heute) ? 'Eigenverbrauch ' + num(S.eigenverbrauch_heute, 0) + ' %' : '';
       }
-      show('k_solg', pa && isNum(S.pv_gesamt));
-      $('k_solgv').textContent = num(S.pv_gesamt, 1);
       const gestern = k => hist && hist.t && hist.t[0] && isNum(hist[k][0]) ? 'gestern ' + num(hist[k][0], 1) + ' kWh' : '';
       show('k_i', isNum(S.bezug_heute));
       $('k_iv').textContent = num(S.bezug_heute, 2);
@@ -715,7 +740,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
       $('k_bgv').textContent = num(S.bezug_gesamt, 1);
       show('k_eg', isNum(S.einspeisung_gesamt));
       $('k_egv').textContent = num(S.einspeisung_gesamt, 1);
-      const sichtbar = ['k_p', 'k_sol', 'k_hv', 'k_i', 'k_e', 'k_f', 'k_bg', 'k_eg', 'k_solg'].filter(id => !$(id).hidden).length;
+      const sichtbar = ['k_p', 'k_sol', 'k_hv', 'k_i', 'k_e', 'k_f', 'k_bg', 'k_eg'].filter(id => !$(id).hidden).length;
       $('kpis').hidden = sichtbar === 0;
       $('kpis').style.setProperty('--kc', sichtbar <= 4 ? Math.max(sichtbar, 1) : 3);   // 4 nebeneinander, 5–6 zu je 3
     }
