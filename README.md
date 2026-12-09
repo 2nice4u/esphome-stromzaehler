@@ -336,9 +336,9 @@ vollem Tasmota reicht das nicht. Dann wie bei Tasmota-Updates üblich in zwei Sc
 (D1 mini, NodeMCU) geht es direkt.
 
 **Zurück zu Tasmota:** auf der ESPHome-Weboberfläche unter *OTA Update* eine Tasmota-Datei hochladen (ESPHome nimmt beim
-ESP8266 ebenfalls `.bin.gz` an). Mit 4 MB direkt die gewünschte Tasmota-Datei (für einen Lesekopf eine Version mit Scripting und SML, die
-nicht zu den Standard-Dateien gehört);
-mit 1 MB erst `tasmota-minimal.bin.gz` und danach aus Tasmota heraus die volle Version. Je nachdem, was noch im Flash
+ESP8266 ebenfalls `.bin.gz` an). Mit 4 MB direkt die gewünschte Tasmota-Datei als `.bin.gz` (getestet mit D1 mini;
+für einen Lesekopf eine Version mit Scripting und SML, die nicht zu den Standard-Dateien gehört). Mit 1 MB erst
+`tasmota-minimal.bin.gz` und danach aus Tasmota heraus die volle Version. Je nachdem, was noch im Flash
 steht, startet Tasmota mit den alten Einstellungen oder mit seinem eigenen Hotspot `tasmota-…` (Adresse
 `192.168.4.1`).
 
@@ -365,9 +365,10 @@ die Zählerwerte an Weboberfläche und Home Assistant gehen („Leistung gesamt�
 ESP8266. Bei 1 s kann die ESPHome-Weboberfläche im Browser einzelne Werte auslassen (die Warteschlange zum Browser
 ist beim ESP8266 bewusst klein). Home Assistant bekommt trotzdem jeden Wert; „Leistung gesamt“ geht ohnehin mit
 jedem Telegramm raus, auch bei 5 s.
-„Letzter Absturz“ zeigt nach einer Exception oder einem Watchdog-Neustart Grund, Programmadresse (PC) und
-Rückverfolgung (BT) – bitte bei Fehlermeldungen mitschicken. „Werkseinstellungen“ und „Diagnose zurücksetzen“ sind in Home Assistant
-ausgeblendet (dort bei Bedarf aktivieren), auf der Weboberfläche aber da.
+„Letzter Absturz“ zeigt den Absturz, der den aktuellen Start ausgelöst hat (Exception oder Watchdog: Grund,
+Programmadresse PC und Rückverfolgung BT) – bitte bei Fehlermeldungen mitschicken. Er steht nur im RAM und
+verschwindet beim nächsten Neustart; danach heißt es „keiner seit dem letzten Neustart“. „Werkseinstellungen“ ist in
+Home Assistant ausgeblendet (dort bei Bedarf aktivieren), auf der Weboberfläche aber da.
 
 Home Assistant verbindet sich bei der Light-Firmware bewusst **unverschlüsselt**: Mit Verschlüsselung setzt Home
 Assistant beim ersten Koppeln einen Schlüssel, und ohne ihn (neue HA-Installation ohne Backup, Gerät weitergegeben)
