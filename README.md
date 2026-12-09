@@ -668,6 +668,18 @@ Enthalten in der fertigen Firmware; für eigene Builds `pakete/zugang.yaml` in d
 (leer = kein Schutz) und **„Web Passwort ändern“** – das Feld zeigt danach nur „gesetzt“, das Passwort taucht nicht
 im Klartext im HA-Verlauf auf. Am ESP8266 höchstens 16 Zeichen Benutzer und 24 Zeichen Passwort.
 
+So geht es bei der Light-Firmware auf der ESPHome-Weboberfläche (`http://stromzaehler-xxxxxx.local/`):
+
+1. **„Web Benutzer“**: Namen eintippen und mit **Enter** übernehmen (erst Enter schickt den Wert an den ESP).
+2. **„Web Passwort ändern“**: Passwort eintippen, **Enter** – das Feld zeigt danach „gesetzt“.
+3. Der Schutz gilt, sobald **beide** gesetzt sind (Reihenfolge egal). Seite neu laden (Strg+Umschalt+R) – jetzt fragt
+   der Browser nach Benutzer und Passwort. Bis zum Neuladen läuft die offene Seite noch ohne Anmeldung weiter.
+4. **Ausschalten:** „Web Benutzer“ leeren und Enter.
+
+In Home Assistant stehen dieselben Felder beim Gerät unter „Konfiguration“. Wer das
+[Testgerät](werkzeuge/testgeraet/) benutzt, trägt dort Benutzer und Passwort unter „Prüfling“ ein – sonst meldet es
+„keine Antwort“.
+
 - Anmeldung per Digest – das Passwort geht nicht im Klartext übers Netz. Der ESP kann kein HTTPS: im eigenen Netz
   in Ordnung, ins Internet freigeben sollte man ihn nicht.
 - Geschützt sind Dashboard, ESPHome-Ansicht, REST-Aufrufe und Firmware-Upload im Browser. **Home Assistant und MQTT

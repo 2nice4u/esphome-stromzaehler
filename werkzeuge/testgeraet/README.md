@@ -41,7 +41,10 @@ Module, die mit Low einschalten: beim `strom_pin` `inverted: true`.
    Bedienelemente direkt von GitHub).
 2. `secrets.yaml` ergänzen (siehe `secrets.yaml.example`).
 3. Install. Danach `http://<testgerät>/` öffnen.
-4. Im Webinterface unter „Prüfling“ Adresse (und Web-Benutzer/-Passwort, falls gesetzt) eintragen.
+4. Im Webinterface unter „Prüfling“ Adresse (und Web-Benutzer/-Passwort, falls gesetzt) eintragen. Hat der
+   Prüfling einen Web-Zugangsschutz, müssen „Prüfling Benutzer“ und „Prüfling Passwort“ genau dazu passen – sonst
+   bekommt das Testgerät keine Antwort (im Protokoll `keine_antwort` = 1). Wird der Schutz am Prüfling geändert,
+   hier nachziehen.
    Am Prüfling den Diagnose-Sensor „Zähler Telegramme“ in HA aktivieren ist nicht nötig – das Testgerät fragt
    ihn direkt ab.
 5. Am Prüfling: Zähler wählen (SML: z. B. „Logarex LK13BE · SML“, D0: „eBZ DD3 OD · D0“ bzw. „Iskra MT174 · D0 Anfrage 300“),
