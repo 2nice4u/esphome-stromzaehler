@@ -86,6 +86,47 @@ Zähler:
    Einträge mit Datum in der Zukunft stehen und der Prüfling trägt erst wieder neue Tage ein, wenn die echte Zeit
    dieses Datum erreicht.
 
+### Automatisch: Testpläne „Zeitreise“
+
+Statt selbst zu springen und nachzurechnen: Testplan wählen, **Start**. Das Testgerät stellt den Prüfling auf seinen
+Zeitserver, springt in ein Schaltjahr in der Zukunft, löscht dort die Statistik des Prüflings und merkt sich zu jeder
+Mitternacht die eigenen Zählerstände (Bezug, Einspeisung, PV-Gesamtertrag). 45 s nach jeder Mitternacht holt es
+`/tage.csv` und die Monatswerte vom Prüfling und vergleicht:
+
+- **Tage:** jeder Tag zwischen zwei Mitternächten mit Strom = Differenz der eigenen Stände (±0,03 kWh, PV ±0,05),
+  keine Lücken, keine doppelten Tage, nur der Starttag als „unvollständig“ markiert, Anzahl der Tage stimmt
+- **Monatsanfänge:** Mitternacht am 1. erlebt → genau (Kennung Tag 0); in einen Monat gesprungen oder nach einem
+  Stromausfall wiedergekommen → nachträglich mit dem richtigen Tag und Stand; Anzahl und ältester Monat im
+  Ringspeicher (25)
+- **Monatssummen:** Summe der Tage = Differenz zweier genauer Monatsanfänge (auch über Sprünge: der Tag danach trägt
+  alles nach)
+- **Uhr:** nach jedem Sprung zeigt der Prüfling die Testzeit (sonst Abbruch)
+
+| Plan | Dauer | Ablauf |
+|---|---|---|
+| **Zeitreise kurz** | ~30 min | Start 26.1., 3 Tage, Sprung zum Monatsende, 2 Tage, Stromausfall 23:59–0:03, 2 Tage |
+| **Zeitreise Kalender** | ~70 min | Schalttag 29.2., Tag mit 23 h (Sommerzeit), Stromausfall über Nacht, Stromausfall über den Monatswechsel (3 Tage, Monatsanfang nachträglich), Tag mit 25 h (Winterzeit), Jahreswechsel |
+| **Zeitreise Überlauf** | ~70 min | 15 Monatswechsel, dann 5 Jahreswechsel: Monatsspeicher (25) und Tagesspeicher (1827 Tage) laufen über |
+
+Voraussetzungen: ESP32-Prüfling ab 1.6 mit Dashboard, Zähler-Sim angeschlossen, für PV der OpenDTU-Sim als
+PV-Adresse am Prüfling. Ohne `strom_pin` werden die Stromausfälle übersprungen (steht im Ergebnis).
+
+**Wenn etwas schiefgeht:** Unter Zeitserver → **Ablauf als CSV** (`http://<testgerät>:8080/zeitreise.csv`) steht
+alles, was wir zum Suchen brauchen – bitte an eine Meldung anhängen:
+
+- Stand und Ergebnis, die Abweichungen der letzten Prüfung
+- `# Ablauf`: jede Aktion mit echter Zeit und Testzeit (Sprünge mit nachgezählter Energie, Uhr-Prüfungen, Strom,
+  Ergebnis jeder Prüfung mit den ersten Abweichungen)
+- `# Letzte Prüfung`: jeder Tag und jeder Monatsanfang mit Soll (Testgerät) und Ist (Prüfling); übersprungene Tage
+  ohne Wert sind zu einer Zeile zusammengefasst
+- `# Soll-Schnappschüsse`: die eigenen Zählerstände zu jeder Mitternacht und Wiederkehr
+- bei der ersten Prüfung mit Abweichung zusätzlich die **Rohdaten**: `/tage.csv` und „Monate“ des Prüflings, wie
+  sie ankamen
+
+Nach dem Plan bleiben Testzeit und Prüfling so, wie sie sind – im Dashboard des Prüflings kann man nachsehen. Danach
+**aufräumen** (Zeitserver-Karte): Prüfling zurück auf den Standard-Zeitserver, Testzeit = echt, 20 s später wird
+seine Statistik gelöscht.
+
 Hinweis: Ein echter Zeitraffer (Uhr läuft 60× schneller) geht nicht – ESPHome erkennt große Zeitsprünge und lässt
 dann die Mitternacht aus. Deshalb springt das Testgerät kurz vor das Ereignis und die letzten 2 Minuten laufen echt.
 
@@ -97,6 +138,7 @@ g++ -std=c++17 -Wall -I../components/testgeraet -I../../.. test_sim.cpp -o /tmp/
 g++ -std=c++17 -I../components/testgeraet test_dtu.cpp -o /tmp/td -lpthread && /tmp/td 8080   # OpenDTU-Sim am PC
 g++ -std=c++17 -I../components/testgeraet test_pruefling.cpp -o /tmp/tp -lpthread && /tmp/tp 192.168.1.50 admin geheim
 g++ -std=c++17 -Wall -I../components/testgeraet test_zeit.cpp -o /tmp/tz -lpthread && /tmp/tz   # Zeitserver, Sprungziele
+g++ -std=c++17 -Wall -I../components/testgeraet test_zeitreise.cpp -o /tmp/tzr && /tmp/tzr   # Vergleich Soll/Ist (Zeitreise)
 ```
 `test_sim.cpp` schickt jedes erzeugte Telegramm durch den echten Leser von esphome-stromzaehler.
 

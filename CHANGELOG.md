@@ -27,6 +27,11 @@
 - **Testgerät: Zeitserver mit Testzeit** – Sprünge vor Mitternacht, Monats-/Jahresende und Zeitumstellung, Automatik
   (alle N Minuten ein Tag), übersprungene Zeit wird in Zähler- und OpenDTU-Sim nachgezählt; zum Testen von Kosten,
   Monats-/Tageswerten und CSV-Export in Minuten statt Monaten.
+- **Testgerät: Testpläne „Zeitreise“** (kurz ~30 min, Kalender ~70 min, Überlauf ~70 min) – springen selbst durch
+  Tage, Monate und Jahre (Schalttag, Sommer-/Winterzeit, Stromausfälle über Nacht und über den Monatswechsel,
+  Überlauf von Monats- und Tagesspeicher) und vergleichen nach jeder Mitternacht `/tage.csv` und die Monatswerte des
+  Prüflings mit den eigenen Zählerständen. Debug-Ausgabe mit Ablauf, Soll/Ist je Tag und Monat und Rohdaten unter
+  `:8080/zeitreise.csv`; „Zeitreise aufräumen“ stellt den Prüfling danach zurück.
 - **PV-Kachel mit Tagesspitze (ESP32):** „PV jetzt“ zeigt Spitze heute und gestern mit Uhrzeit und Balken im
   Sonnenverlauf (Reset um Mitternacht) und den Gesamtertrag als Pille oben rechts; die eigene Kachel „PV gesamt“
   entfällt. Neue Einträge „PV Spitze heute“ und „PV Spitze gestern“ für Home Assistant.

@@ -67,7 +67,7 @@ input.t{width:190px;text-align:left}a{color:var(--bl)}`;
    <div class="erg" id="pl_erg" hidden></div>
    <div class="row"><span class="lb">Testgerät</span><span id="tg_info">–</span></div>
    <div id="tg_absw" hidden><div class="row"><span class="lb">Absturzbericht des letzten Starts</span><button class="btn" id="tg_abk">kopieren</button></div><pre id="tg_abs" style="white-space:pre-wrap;font-size:11px;margin:4px 0 0;padding:8px;border-radius:8px;background:var(--bg);overflow:auto;max-height:220px"></pre></div>
-   <div class="hint">Ein Plan stellt Zähler-Sim, OpenDTU-Sim, Belastung und Stromzyklen selbst ein und bewertet am Ende: keine Neustarts, Speicher erholt, Hauptschleife nie über 3 s, Telegramme am Prüfling passend zu den gesendeten. Messwerte: <a id="pl_csv" href="#">Protokoll als CSV</a> (<span id="pl_n">0</span> Messungen) · <a href="#" data-press="protokoll_leeren">leeren</a></div>
+   <div class="hint">Ein Plan stellt Zähler-Sim, OpenDTU-Sim, Belastung und Stromzyklen selbst ein und bewertet am Ende: keine Neustarts, Speicher erholt, Hauptschleife nie über 3 s, Telegramme am Prüfling passend zu den gesendeten. Die „Zeitreise“-Pläne springen mit der Testzeit durch Tage, Monate und Jahre und vergleichen danach Tages- und Monatswerte des Prüflings mit den eigenen (Ablauf unten bei „Zeitserver“). Messwerte: <a id="pl_csv" href="#">Protokoll als CSV</a> (<span id="pl_n">0</span> Messungen) · <a href="#" data-press="protokoll_leeren">leeren</a></div>
   </div>
   <div class="card" style="--acc:var(--rd)">
    <h2>Prüfling ${sw('beobachter')}</h2>
@@ -122,6 +122,7 @@ input.t{width:190px;text-align:left}a{color:var(--bl)}`;
    <div class="row"><span class="lb">Automatik nächster Sprung</span><span id="zt_auto">–</span></div>
    <div class="row"><span class="lb">Prüfling</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn go" data-press="pruefling_zeitserver_testgeraet">Zeitserver = Testgerät</button><button class="btn" data-press="pruefling_zeitserver_standard">Zeitserver = Standard</button></span></div>
    <div class="row"><span class="lb">zuletzt</span><span id="zt_msg" style="text-align:right">–</span></div>
+   <div class="row"><span class="lb">Zeitreise (Testpläne)</span><span style="display:flex;gap:10px;align-items:center"><a id="zr_csv" href="#">Ablauf als CSV</a><button class="btn" data-press="zeitreise_aufraeumen" title="Prüfling auf den Standard-Zeitserver, Testzeit = echt, nach 20 s Statistik am Prüfling löschen">aufräumen</button></span></div>
    <div class="hint">So geht's: Modus „Testzeit“, Prüfling „Zeitserver = Testgerät“, dann springen – der Prüfling erlebt Mitternacht, Monats- und Jahreswechsel echt mit (das Testgerät lässt ihn nach jedem Sprung die Zeit sofort neu holen). Die übersprungene Zeit zählt der Zähler- und OpenDTU-Simulator wie ein Haushalt nach (Winter mehr Bezug, Sommer mehr PV). Mit der Automatik füllen sich Tages- und Monatswerte in einer Stunde um rund 20 Tage. <b>Nur mit einem Test-ESP32</b> – danach am Prüfling „Zeitserver = Standard“ und unter Diagnose „Statistik löschen“, sonst bleiben Einträge mit Datum in der Zukunft stehen.</div>
   </div>
  </div>
@@ -211,6 +212,8 @@ input.t{width:190px;text-align:left}a{color:var(--bl)}`;
     setText('zt_msg', zt.msg || '–');
     const csv = 'http://' + location.hostname + ':' + (d.port || 8080) + '/protokoll.csv';
     if ($('pl_csv').getAttribute('href') !== csv) $('pl_csv').setAttribute('href', csv);
+    const zcsv = csv.replace('protokoll.csv', 'zeitreise.csv');
+    if ($('zr_csv').getAttribute('href') !== zcsv) $('zr_csv').setAttribute('href', zcsv);
   }
   let geplant = false;
   const schedule = () => { if (!geplant) { geplant = true; requestAnimationFrame(() => { geplant = false; render(); }); } };

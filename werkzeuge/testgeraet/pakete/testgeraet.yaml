@@ -161,7 +161,8 @@ select:
     id: plan_wahl
     name: "Testplan"
     icon: mdi:clipboard-list-outline
-    options: ["Schnelltest (15 min)", "Zähler-Fehler (10 min)", "OpenDTU-Fehler (15 min)", "Belastung (20 min)", "Stromausfall (Zyklen)", "Dauertest (12 h)", "Dauertest (3 h)", "Dauertest (6 h)"]
+    options: ["Schnelltest (15 min)", "Zähler-Fehler (10 min)", "OpenDTU-Fehler (15 min)", "Belastung (20 min)", "Stromausfall (Zyklen)", "Dauertest (12 h)", "Dauertest (3 h)", "Dauertest (6 h)",
+              "Zeitreise kurz (30 min)", "Zeitreise Kalender (70 min)", "Zeitreise Überlauf (70 min)"]
     initial_option: "Schnelltest (15 min)"
     optimistic: true
     restore_value: true
@@ -366,12 +367,23 @@ button:
     icon: mdi:play-circle
     on_press:
       - lambda: |-
+          // eigene Adresse für die Zeitreise (Prüfling fragt das Testgerät als Zeitserver)
+          for (auto &ip : network::get_ip_addresses()) {
+            if (!ip.is_ip4() || !ip.is_set()) continue;
+            char b[48];
+            id(tg).eigene_ip(std::string(ip.str_to(b)));
+            break;
+          }
           auto i = id(plan_wahl).active_index();
           if (i.has_value()) id(tg).plan_start((int) i.value());
   - platform: template
     name: "Testplan stoppen"
     icon: mdi:stop-circle
     on_press: [lambda: id(tg).plan_stop();]
+  - platform: template
+    name: "Zeitreise aufräumen"
+    icon: mdi:broom
+    on_press: [lambda: id(tg).zeitreise_aufraeumen();]
   - platform: template
     name: "Protokoll leeren"
     icon: mdi:delete-sweep

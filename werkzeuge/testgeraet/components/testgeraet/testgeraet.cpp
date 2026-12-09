@@ -1,5 +1,6 @@
 #include "testgeraet.h"
 #include "esphome/components/logger/logger.h"
+#include <cstdarg>
 #ifdef USE_ESP32_CRASH_HANDLER
 #include "esphome/components/esp32/crash_handler.h"
 #endif
@@ -57,6 +58,13 @@ void Testgeraet::setup() {
   protokoll(prot_);
   // Protokoll des Beobachters als CSV unter http://<testgerät>:8080/protokoll.csv (…?leeren löscht es)
   dtu_.extra = [this](int c, const char *req) -> bool {
+    if (strncmp(req, "GET /zeitreise.csv", 18) == 0) {   // Zeitreise: Ablauf, letzte Prüfung, Rohdaten
+      const std::string t = zr_csv_();
+      dtu_.senden(c, "HTTP/1.1 200 OK\r\nContent-Type: text/csv; charset=utf-8\r\nContent-Disposition: attachment; "
+                     "filename=\"testgeraet-zeitreise.csv\"\r\nContent-Length: " + std::to_string(t.size()) + "\r\nConnection: close\r\n\r\n");
+      for (size_t i = 0; i < t.size(); i += 1400) dtu_.senden(c, t.substr(i, 1400));
+      return true;
+    }
     if (strncmp(req, "GET /protokoll.csv", 18) != 0) return false;
     if (strstr(req, "?leeren") != nullptr) { p_.log_leeren(); dtu_.senden(c, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"); return true; }
     dtu_.senden(c, "HTTP/1.1 200 OK\r\nContent-Type: text/csv; charset=utf-8\r\n"
@@ -147,6 +155,11 @@ void Testgeraet::loop() {
   if (zt_holen_ms_ && (int32_t) (jetzt - zt_holen_ms_) >= 0) {
     zt_holen_ms_ = 0;
     pruefling_post_("/button/Uhrzeit%20neu%20holen/press");
+  }
+  if (zr_aufr_ms_ && (int32_t) (jetzt - zr_aufr_ms_) >= 0) {
+    zr_aufr_ms_ = 0;
+    pruefling_post_("/button/Statistik%20l%C3%B6schen/press");
+    zt_msg_ = "Aufräumen: Prüfling zurück auf echte Zeit, Statistik gelöscht";
   }
   zyklus_loop_(jetzt);
   plan_loop_(jetzt);
@@ -305,10 +318,14 @@ static const Schritt P_DAUER3[] = {{"Referenz", 300, tsim::M_GUT, -1, 0, tsim::D
 static const Schritt P_DAUER6[] = {{"Referenz", 300, tsim::M_GUT, -1, 0, tsim::D_OK, 1, 0},
                                    {"Dauerlast", 21600, MODUS_MIX, 0, 0, tsim::D_ZUFALL, 0, 2},
                                    {"Erholung", 300, tsim::M_GUT, -1, 0, tsim::D_OK, 2, 0}};
+static const Schritt P_ZEITREISE[] = {{"Zeitreise", 0, -1, -1, 0, -1, 9, 0}};
 static const Plan PLAENE[] = {{"Schnelltest (15 min)", P_SCHNELL, 4}, {"Zähler-Fehler (10 min)", P_ZAEHLER, 3},
                               {"OpenDTU-Fehler (15 min)", P_DTU, 3}, {"Belastung (20 min)", P_LAST, 4},
                               {"Stromausfall (Zyklen)", P_STROM, 3}, {"Dauertest (12 h)", P_NACHT, 3},
-                              {"Dauertest (3 h)", P_DAUER3, 3}, {"Dauertest (6 h)", P_DAUER6, 3}};   // neue Pläne hinten anfügen (Auswahl merkt sich die Nummer)
+                              {"Dauertest (3 h)", P_DAUER3, 3}, {"Dauertest (6 h)", P_DAUER6, 3},
+                              // Zeitreise: eigener Ablauf in zeitreise_lauf.cpp (ab ZR_PLAN_ERSTER_)
+                              {"Zeitreise kurz (30 min)", P_ZEITREISE, 1}, {"Zeitreise Kalender (70 min)", P_ZEITREISE, 1},
+                              {"Zeitreise Überlauf (70 min)", P_ZEITREISE, 1}};   // neue Pläne hinten anfügen (Auswahl merkt sich die Nummer)
 static const int PLAN_ANZAHL = sizeof(PLAENE) / sizeof(PLAENE[0]);
 #ifndef TG_PLAN_TEILER
 #define TG_PLAN_TEILER 1   // nur für Tests: Pläne im Zeitraffer (z. B. -DTG_PLAN_TEILER=60)
@@ -377,8 +394,22 @@ void Testgeraet::spur_setzen_(bool aktiv) {
 }
 
 
+std::string Testgeraet::plan_name_(int nr) const { return nr >= 0 && nr < PLAN_ANZAHL ? PLAENE[nr].name : ""; }
+
 void Testgeraet::plan_start(int nr) {
   if (nr < 0 || nr >= PLAN_ANZAHL) return;
+  if (plan_ >= 0) plan_stop("abgebrochen (neuer Plan)");
+  if (nr >= ZR_PLAN_ERSTER_) {   // Zeitreise
+    plan_ = nr;
+    plan_schritt_nr_ = 0;
+    plan_ergebnis_.clear();
+    plan_bestanden_ = false;
+    p_.phase = 1;
+    spur_setzen_(true);
+    ESP_LOGI(TAG, "Testplan „%s“ gestartet", PLAENE[nr].name);
+    zr_start_();
+    return;
+  }
   plan_ = nr;
   plan_start_s_ = p_.sekunden();
   plan_ref_von_ = plan_ref_bis_ = plan_erh_von_ = 0;
@@ -390,6 +421,14 @@ void Testgeraet::plan_start(int nr) {
 
 void Testgeraet::plan_stop(const char *grund) {
   if (plan_ < 0) return;
+  if (zr_plan_()) {
+    zr_log_("Plan gestoppt: %s", grund);
+    zr_ablauf_.clear();
+    zr_mitt_ = 0;
+    std::lock_guard<std::mutex> l(zr_m_);
+    zr_ergebnis_text_ = grund;
+    zr_stand_.clear();
+  }
   p_.last_an = false;
   zyk_soll_ = 0;
   if (!strom_an_) strom(true);
@@ -431,6 +470,7 @@ void Testgeraet::plan_schritt_(int i) {
 
 void Testgeraet::plan_loop_(uint32_t jetzt) {
   if (plan_ < 0) return;
+  if (zr_plan_()) { zr_loop_(jetzt); return; }
   const Schritt &s = PLAENE[plan_].s[plan_schritt_nr_];
   if (s.rolle == 3 && zyk_soll_ != 0) return;   // warten, bis die Zyklen durch sind
   if ((int32_t) (jetzt - plan_schritt_ende_) >= 0) plan_schritt_(plan_schritt_nr_ + 1);
@@ -491,11 +531,19 @@ static void js_esc(std::string &o, const std::string &t) {
   }
 }
 
-void Testgeraet::zeit_springen(int art) {
+int64_t Testgeraet::zeit_springen(int art) {
+  if (!tsim::ZeitServer::echt_gueltig()) { zt_msg_ = "Uhr des Testgeräts noch nicht gestellt (kein Internet?)"; return 0; }
+  static const char *const N[] = {"vor Mitternacht", "vor Monatsende", "vor Jahresende", "vor Sommerzeit", "vor Winterzeit"};
+  const int64_t ziel = tsim::sprung_ziel(zeit_.modus == 2 ? zeit_.jetzt() : tsim::ZeitServer::echt(), art);
+  zeit_springen_auf(ziel, N[art < 0 || art > 4 ? 0 : art]);
+  return ziel;
+}
+
+void Testgeraet::zeit_springen_auf(int64_t ziel, const char *was) {
   if (!tsim::ZeitServer::echt_gueltig()) { zt_msg_ = "Uhr des Testgeräts noch nicht gestellt (kein Internet?)"; return; }
+  const int64_t vorher = zeit_.modus == 2 ? zeit_.jetzt() : tsim::ZeitServer::echt();
   zeit_.modus = 2;
-  const int64_t vorher = zeit_.jetzt(), ziel = tsim::sprung_ziel(vorher, art);
-  // Übersprungene Zeit wie ein echter Haushalt nachzählen: Zählerstände und PV-Gesamtertrag
+  // Übersprungene Zeit wie ein echter Haushalt nachzählen: Zählerstände und PV-Gesamtertrag (rückwärts: nichts)
   const tsim::Tagesenergie e = tsim::energie_zwischen(vorher, ziel);
   w_.bezug_wh += e.bezug * 1000;
   w_.einsp_wh += e.einsp * 1000;
@@ -503,10 +551,9 @@ void Testgeraet::zeit_springen(int art) {
   zeit_.versatz_s = ziel - tsim::ZeitServer::echt();
   zt_spruenge_++;
   zt_holen_ms_ = millis() + 1500;
-  static const char *const N[] = {"Mitternacht", "Monatsende", "Jahresende", "Sommerzeit", "Winterzeit"};
-  char b[160];
-  snprintf(b, sizeof(b), "Sprung vor %s: %.1f Tage weiter, nachgezählt Bezug %.1f / Einsp. %.1f / PV %.1f kWh",
-           N[art < 0 || art > 4 ? 0 : art], (ziel - vorher) / 86400.0, e.bezug, e.einsp, e.pv);
+  char b[200];
+  snprintf(b, sizeof(b), "Sprung %s: %.1f Tage weiter, nachgezählt Bezug %.1f / Einsp. %.1f / PV %.1f kWh", was,
+           (ziel - vorher) / 86400.0, e.bezug, e.einsp, e.pv);
   zt_msg_ = b;
   ESP_LOGI(TAG, "Zeitserver: %s", b);
 }
@@ -574,14 +621,20 @@ std::string Testgeraet::status_json() {
   o += b;
   js_esc(o, p_.grund());
   const uint32_t lt = p_.last_an ? (tsim::jetzt_ms() - p_.last_start_ms) / 1000 : 0;
+  int plan_schritt = 0, plan_von = 0, plan_rest = 0;
+  std::string plan_sname;
+  if (zr_plan_()) {   // Zeitreise: Aktionen statt Schritte, Rest geschätzt
+    plan_schritt = (int) zr_i_ + 1; plan_von = (int) zr_ablauf_.size(); plan_sname = zr_aktion_text_(); plan_rest = zr_rest_s_();
+  } else if (plan_ >= 0) {
+    plan_schritt = plan_schritt_nr_ + 1; plan_von = PLAENE[plan_].n; plan_sname = PLAENE[plan_].s[plan_schritt_nr_].name;
+    plan_rest = (int) ((int32_t) (plan_schritt_ende_ - jetzt) / 1000);
+  }
   snprintf(b, sizeof(b),
            "\"},\"l\":{\"an\":%d,\"t\":%u,\"dauer\":%u,\"par\":%d,\"art\":%d,\"profil\":%d,\"norm\":%u,\"ok\":%u,\"weg\":%u,\"f5\":%u,\"fies\":%u},"
            "\"plan\":{\"nr\":%d,\"name\":\"%s\",\"schritt\":%d,\"von\":%d,\"sname\":\"%s\",\"rest\":%d,\"ok\":%d,\"erg\":\"",
            (bool) p_.last_an, (unsigned) lt, (unsigned) p_.last_dauer_s, (int) p_.parallel, (int) p_.art, (int) p_.profil, (unsigned) p_.n_norm,
            (unsigned) p_.n_ok, (unsigned) p_.n_weg, (unsigned) p_.n_5xx, (unsigned) p_.n_fies, plan_,
-           plan_ >= 0 ? PLAENE[plan_].name : "", plan_ >= 0 ? plan_schritt_nr_ + 1 : 0, plan_ >= 0 ? PLAENE[plan_].n : 0,
-           plan_ >= 0 ? PLAENE[plan_].s[plan_schritt_nr_].name : "",
-           plan_ >= 0 ? (int) ((int32_t) (plan_schritt_ende_ - jetzt) / 1000) : 0, plan_bestanden_);
+           plan_ >= 0 ? PLAENE[plan_].name : "", plan_schritt, plan_von, plan_sname.c_str(), plan_rest, plan_bestanden_);
   o += b;
   js_esc(o, plan_ergebnis_);
   {
