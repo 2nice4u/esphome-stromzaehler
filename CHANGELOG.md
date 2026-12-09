@@ -32,6 +32,8 @@
   Überlauf von Monats- und Tagesspeicher) und vergleichen nach jeder Mitternacht `/tage.csv` und die Monatswerte des
   Prüflings mit den eigenen Zählerständen. Debug-Ausgabe mit Ablauf, Soll/Ist je Tag und Monat und Rohdaten unter
   `:8080/zeitreise.csv`; „Zeitreise aufräumen“ stellt den Prüfling danach zurück.
+- **Zeitzone ausdrücklich dokumentiert:** Die Firmware rechnet fest in Berlin-Zeit (README, „Was du brauchst“).
+  Testgerät: Sprungziele rechnen mit eigener Ortszeit-Rechnung statt `mktime` (lag auf dem ESP32 eine Stunde daneben).
 - **PV-Kachel mit Tagesspitze (ESP32):** „PV jetzt“ zeigt Spitze heute und gestern mit Uhrzeit und Balken im
   Sonnenverlauf (Reset um Mitternacht) und den Gesamtertrag als Pille oben rechts; die eigene Kachel „PV gesamt“
   entfällt. Neue Einträge „PV Spitze heute“ und „PV Spitze gestern“ für Home Assistant.

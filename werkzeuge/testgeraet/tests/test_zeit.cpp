@@ -12,12 +12,12 @@ static int fails = 0;
 
 static std::string txt(int64_t t) {
   struct tm m = lokal(t); char b[40];
-  strftime(b, sizeof(b), "%d.%m.%Y %H:%M:%S %Z", &m); return b;
+  strftime(b, sizeof(b), "%d.%m.%Y %H:%M:%S", &m); return std::string(b) + (m.tm_isdst ? " CEST" : " CET");
 }
 static int64_t at(int y, int mo, int d, int h, int mi) { struct tm m{}; m.tm_year = y - 1900; m.tm_mon = mo - 1; m.tm_mday = d; m.tm_hour = h; m.tm_min = mi; return aus_lokal(m); }
 
 int main() {
-  setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1); tzset();
+  setenv("TZ", "UTC", 1); tzset();   // absichtlich falsche Zeitzone: lokal()/aus_lokal() müssen unabhängig davon rechnen (auf dem ESP32 war mktime daneben)
   CHECK(wochentag(0) == 4);
   CHECK(eu_umstellung_utc(2027, true) == tage_aus_datum(2027, 3, 28) * 86400 + 3600);
   CHECK(eu_umstellung_utc(2027, false) == tage_aus_datum(2027, 10, 31) * 86400 + 3600);
@@ -27,6 +27,27 @@ int main() {
     {S_MITTERNACHT, "09.12.2026 23:58:00 CET"}, {S_MONAT, "31.12.2026 23:58:00 CET"}, {S_JAHR, "31.12.2026 23:58:00 CET"},
     {S_SOMMER, "28.03.2027 01:58:00 CET"}, {S_WINTER, "31.10.2027 02:58:00 CEST"}};
   for (auto &f : F) { std::string s = txt(sprung_ziel(t, f.art)); printf("Sprung %d: %s\n", f.art, s.c_str()); CHECK(s == f.soll); }
+  // Umstellungstage und Randfälle der eigenen Ortszeit (Berlin)
+  CHECK(txt(eu_umstellung_utc(2027, true) - 1) == "28.03.2027 01:59:59 CET");
+  CHECK(txt(eu_umstellung_utc(2027, true)) == "28.03.2027 03:00:00 CEST");
+  CHECK(txt(eu_umstellung_utc(2027, false) - 1) == "31.10.2027 02:59:59 CEST");
+  CHECK(txt(eu_umstellung_utc(2027, false)) == "31.10.2027 02:00:00 CET");
+  CHECK(at(2027, 3, 27, 12, 0) == tage_aus_datum(2027, 3, 27) * 86400 + 11 * 3600);          // Winter: UTC+1
+  CHECK(at(2027, 7, 1, 12, 0) == tage_aus_datum(2027, 7, 1) * 86400 + 10 * 3600);            // Sommer: UTC+2
+  CHECK(at(2028, 2, 29, 23, 58) == tage_aus_datum(2028, 2, 29) * 86400 + 22 * 3600 + 58 * 60);
+  { struct tm m{}; m.tm_year = 2026 - 1900; m.tm_mon = 11; m.tm_mday = 31 + 1; m.tm_hour = 0; CHECK(txt(aus_lokal(m)) == "01.01.2027 00:00:00 CET"); }   // Tag überläuft
+  { struct tm m{}; m.tm_year = 2026 - 1900; m.tm_mon = 12; m.tm_mday = 1; CHECK(txt(aus_lokal(m)) == "01.01.2027 00:00:00 CET"); }              // Monat überläuft
+  for (int h = 0; h < 24 * 400; h += 5) { int64_t u = 1800000000 + (int64_t) h * 3600; if (txt(u).size() < 20) fails++; }
+  {  // Rundreise lokal → UTC → lokal über zwei Jahre, stündlich (ohne die doppelte Stunde im Oktober)
+    int bad = 0;
+    for (int64_t u = tage_aus_datum(2027, 1, 1) * 86400; u < tage_aus_datum(2029, 1, 1) * 86400; u += 3600) {
+      struct tm l = lokal(u);
+      const int64_t u2 = aus_lokal(l);
+      const bool doppelt = txt(u) .find("02:") == 11 && l.tm_mon == 9 && l.tm_mday >= 25;
+      if (u2 != u && !doppelt) bad++;
+    }
+    CHECK(bad == 0);
+  }
   // Kurz vor dem Ziel: nächstes Ereignis, nicht dasselbe nochmal
   int64_t z = sprung_ziel(t, S_MITTERNACHT);
   CHECK(txt(sprung_ziel(z, S_MITTERNACHT)) == "10.12.2026 23:58:00 CET");

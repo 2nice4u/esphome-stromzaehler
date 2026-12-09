@@ -1,7 +1,7 @@
 // Testgerät – Zeitserver (NTP, UDP-Port 123) mit Testzeit: liefert dem Prüfling eine verschobene Uhrzeit, um
 // Mitternacht, Monats- und Jahreswechsel sowie die Zeitumstellung in wenigen Minuten durchzuspielen.
 // Läuft auf dem ESP32 (lwIP) und am PC (Test, Port frei wählbar). Die Kalender-Rechnungen sind ohne Zeitzone
-// testbar; nur die Sprungziele "Mitternacht/Monat/Jahr" brauchen die lokale Zeit (TZ, setzt ESPHome).
+// testbar; die lokale Zeit (Europe/Berlin) rechnet zeit.h selbst, unabhängig von der Zeitzone des Geräts.
 #pragma once
 #include <atomic>
 #include <cstdint>
@@ -34,9 +34,33 @@ inline int64_t eu_umstellung_utc(int jahr, bool sommer) {
   return t * 86400 + 3600;
 }
 
-// ---------------------------------------------------------------- Lokale Zeit (Zeitzone über TZ)
-inline struct tm lokal(int64_t t) { time_t x = (time_t) t; struct tm r; localtime_r(&x, &r); return r; }
-inline int64_t aus_lokal(struct tm tm) { tm.tm_isdst = -1; return (int64_t) mktime(&tm); }
+// ---------------------------------------------------------------- Lokale Zeit (Europe/Berlin, eigene Rechnung)
+// Bewusst ohne localtime_r/mktime: auf dem ESP32 liefert mktime die Zeitzone nicht zuverlässig (Sprungziele lagen
+// eine Stunde daneben). Hier: MEZ (UTC+1) bzw. MESZ (UTC+2) nach der EU-Regel, unabhängig von TZ.
+inline bool sommerzeit_utc(int64_t t) {
+  time_t x = (time_t) t;
+  struct tm g;
+  gmtime_r(&x, &g);
+  const int y = g.tm_year + 1900;
+  return t >= eu_umstellung_utc(y, true) && t < eu_umstellung_utc(y, false);
+}
+inline struct tm lokal(int64_t t) {
+  const int64_t off = sommerzeit_utc(t) ? 7200 : 3600;
+  time_t x = (time_t) (t + off);
+  struct tm r;
+  gmtime_r(&x, &r);
+  r.tm_isdst = off == 7200;
+  return r;
+}
+// Felder dürfen überlaufen (mday + 1, mon + 1 …), wie bei mktime
+inline int64_t aus_lokal(struct tm tm) {
+  int y = tm.tm_year + 1900, mon = tm.tm_mon;
+  y += (mon >= 0 ? mon / 12 : -((11 - mon) / 12));
+  mon = ((mon % 12) + 12) % 12;
+  const int64_t naiv = (tage_aus_datum(y, (unsigned) mon + 1, 1) + (tm.tm_mday - 1)) * 86400 + (int64_t) tm.tm_hour * 3600 +
+                       tm.tm_min * 60 + tm.tm_sec;
+  return sommerzeit_utc(naiv - 7200) ? naiv - 7200 : naiv - 3600;
+}
 
 enum Sprung : int { S_MITTERNACHT = 0, S_MONAT, S_JAHR, S_SOMMER, S_WINTER };
 static const int VOR_S = 120;   // Sprung landet 2 Minuten vor dem Ereignis

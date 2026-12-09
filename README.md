@@ -29,6 +29,10 @@ Web-Dashboard direkt auf dem ESP und optionaler Teilnahme an
 - einen ESP32 (siehe Boards) – oder für die [Light-Firmware](#light-firmware-für-esp8266) einen
   ESP8266 (Wemos D1 mini mit ESP8266, NodeMCU, Lesekopf mit ESP-01S) – und einen IR-Lesekopf mit TTL-Ausgang für 3,3 V (z. B. „Hichi“ oder ähnliche)
 - [ESPHome](https://esphome.io/) 2026.11 oder neuer (ESPHome-Dashboard in Home Assistant oder `pip install esphome`)
+- **Zeitzone:** Die Firmware rechnet fest in **Berlin-Zeit (MEZ/MESZ)** und stellt die Uhr per NTP. Mitternacht
+  (Tagesabschluss), Monatswechsel und Sommer-/Winterzeit richten sich danach – die Zeitzone ist keine Einstellung.
+  Für Deutschland, Österreich, die Schweiz und die Nachbarländer in MEZ passt das; wer in einer anderen Zeitzone
+  wohnt, bekommt Tages- und Monatswechsel zur Berliner Mitternacht.
 
 ### Boards
 

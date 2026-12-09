@@ -127,6 +127,10 @@ Nach dem Plan bleiben Testzeit und Prüfling so, wie sie sind – im Dashboard d
 **aufräumen** (Zeitserver-Karte): Prüfling zurück auf den Standard-Zeitserver, Testzeit = echt, 20 s später wird
 seine Statistik gelöscht.
 
+**Zeitzone:** Prüfling und Testgerät rechnen fest in Berlin-Zeit (MEZ/MESZ). Das Testgerät nutzt dafür eine eigene
+Rechnung (`zeit.h`) und nicht die Zeitzone des Geräts – `mktime` lieferte auf dem ESP32 Sprungziele eine Stunde
+daneben. Der PC-Test läuft deshalb absichtlich mit `TZ=UTC`.
+
 Hinweis: Ein echter Zeitraffer (Uhr läuft 60× schneller) geht nicht – ESPHome erkennt große Zeitsprünge und lässt
 dann die Mitternacht aus. Deshalb springt das Testgerät kurz vor das Ereignis und die letzten 2 Minuten laufen echt.
 
