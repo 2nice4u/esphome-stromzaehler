@@ -21,6 +21,10 @@
   am 1. für die letzten 24 Monate (rollierend). CSV-Export nach Kalenderjahr, von–bis oder letzten 1–24 Monaten.
   Neue Einträge „Zählerstand Monatsanfang Bezug/Einspeisung“ für Home Assistant, auch in der Light-Firmware (beim
   ESP8266 hinter den WLAN-Daten gespeichert, nichts verrutscht).
+- **Diagnose (ESP32): Speicherstand vor dem Absturz und Ethernet-Link-Wackler.** Nach einem Absturz, Watchdog- oder
+  Brownout-Neustart steht im Ereignisprotokoll „Heap zuletzt: frei …, Block …, min … kB“ (Stand höchstens 5 s vor
+  dem Absturz). Kurze Ethernet-Link-Aussetzer unter 5 s, die die Netzwerk-Überwachung nicht als Ausfall zeigt,
+  erscheinen als „Ethernet-Link: n× kurz weg“ (höchstens einmal pro Minute).
 - **Zeitserver einstellbar:** „Zeitserver“ (leer = pool.ntp.org) unter Diagnose bzw. in HA, z. B. der Router in
   einem Netz ohne Internet. ESP32-Dashboard zusätzlich „Uhrzeit des Geräts“ und **Statistik löschen** (Monate, Tage,
   Spitzen, Verlauf).

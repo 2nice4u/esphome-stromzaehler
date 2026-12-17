@@ -3,9 +3,26 @@
 
 esphome:
   on_boot:
+    - priority: 100                # nach dem Netzwerk-Start (der Ethernet-Treiber muss schon laufen)
+      then:
+        - lambda: |-
+            #ifdef USE_ETHERNET
+            diag::link_start();    // Link-Aussetzer zählen (siehe diagnose.h)
+            #endif
     - priority: 600
       then:
         - lambda: |-
+            // Speicherstand vor dem Absturz (siehe diagnose.h) – nur nach Absturz, Watchdog oder Brownout
+            {
+              char h[46];
+              const auto r = esp_reset_reason();
+              const bool schlimm = r == ESP_RST_PANIC || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT ||
+                                   r == ESP_RST_WDT || r == ESP_RST_BROWNOUT;
+              if (diag::heap_spur_lesen(h, sizeof(h)) && schlimm) {
+                ESP_LOGW("diagnose", "%s", h);
+                diag::neu(diag::L(id(diag_log)), 3, h);
+              }
+            }
             // Absturzbericht des letzten Starts übernehmen (siehe diagnose.h) und anzeigen
             #ifdef USE_ESP32_CRASH_HANDLER
             if (esphome::esp32::crash_handler_has_data()) {
@@ -28,6 +45,31 @@ esphome:
               m[sizeof(id(dg_absturz)) - 1] = 0;
               id(diag_absturz).publish_state(m);
             }
+
+interval:
+  - interval: 5s
+    then:
+      - lambda: diag::heap_merken();   // Speicherstand für die Spur nach einem Absturz
+  - interval: 1s
+    then:
+      - lambda: |-
+          #ifdef USE_ETHERNET
+          // kurze Ethernet-Link-Aussetzer (unter 5 s) melden, die die Netzwerk-Überwachung nicht als Ausfall zeigt;
+          // höchstens einmal pro Minute (Sammelmeldung)
+          static uint32_t gemeldet = 0, zuletzt_ms = 0;
+          const uint32_t n = diag::link_weg().load();
+          if (n != gemeldet) {
+            if (!(id(dg_zustand) & 1)) {
+              gemeldet = n;        // Netzwerk gilt als getrennt: das steht schon als Ausfall im Protokoll
+            } else if (zuletzt_ms == 0 || millis() - zuletzt_ms > 60000) {
+              char b[46];
+              snprintf(b, sizeof(b), "Ethernet-Link: %u× kurz weg", (unsigned) (n - gemeldet));
+              diag::neu(diag::L(id(diag_log)), 2, b);
+              gemeldet = n;
+              zuletzt_ms = millis() ? millis() : 1;
+            }
+          }
+          #endif
 
 globals:
   - id: dg_absturz               # letzter Absturzbericht als Text (siehe diagnose.h), 600 Byte im Flash

@@ -18,6 +18,10 @@
 #include "esphome/core/application.h"
 #endif
 #include "esphome/core/hal.h"
+#include <atomic>
+#ifdef USE_ETHERNET
+#include <esp_eth.h>
+#endif
 #ifdef USE_ESP32_CRASH_HANDLER
 #include "esphome/components/esp32/crash_handler.h"
 #endif
@@ -287,6 +291,55 @@ inline bool wdt_spur_lesen(char *a, size_t na, char *b, size_t nb) {
   else b[0] = 0;
   return true;
 }
+
+// Speicher-Spur: Der Speicherstand (frei, größter Block, Minimum seit dem Start) wird alle 5 s in den RTC-Speicher
+// (ohne Initialisierung) geschrieben. Nach einem Absturz oder Watchdog-Neustart steht er im Ereignisprotokoll –
+// so sieht man, ob kurz davor der Speicher knapp war. Nach dem Einschalten ist der Bereich ungültig (Magic).
+struct HeapSpur {
+  uint32_t magic;
+  uint32_t frei, block, min;
+};
+static const uint32_t HEAP_MAGIC = 0x48454150;   // "HEAP"
+
+inline HeapSpur &heap_spur() {
+  static RTC_NOINIT_ATTR HeapSpur s;
+  return s;
+}
+
+inline void heap_merken() {
+  HeapSpur &s = heap_spur();
+  s.frei = (uint32_t) heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+  s.block = (uint32_t) heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL);
+  s.min = (uint32_t) heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL);
+  s.magic = HEAP_MAGIC;
+}
+
+// Für das Ereignisprotokoll nach einem Absturz; danach ist die Spur verbraucht
+inline bool heap_spur_lesen(char *a, size_t na) {
+  HeapSpur &s = heap_spur();
+  const bool gueltig = s.magic == HEAP_MAGIC;
+  s.magic = 0;
+  if (!gueltig) return false;
+  snprintf(a, na, "Heap zuletzt: frei %u, Block %u, min %u kB", (unsigned) (s.frei / 1024), (unsigned) (s.block / 1024),
+           (unsigned) (s.min / 1024));
+  return true;
+}
+
+#ifdef USE_ETHERNET
+// Ethernet-Link-Aussetzer: zählt jedes "Link weg" des Ethernet-Treibers. Kurze Wackler (unter 5 s) sieht die
+// Netzwerk-Überwachung in diagnose.yaml sonst nicht; diagnose-esp32.yaml trägt sie ins Ereignisprotokoll ein.
+inline std::atomic<uint32_t> &link_weg() {
+  static std::atomic<uint32_t> n{0};
+  return n;
+}
+inline void link_ereignis(void *, esp_event_base_t, int32_t id, void *) {
+  if (id == ETHERNET_EVENT_DISCONNECTED) link_weg().fetch_add(1);
+}
+inline void link_start() {
+  static bool ok = false;
+  if (!ok) ok = esp_event_handler_register(ETH_EVENT, ESP_EVENT_ANY_ID, &link_ereignis, nullptr) == ESP_OK;
+}
+#endif
 #endif
 
 }  // namespace diag
