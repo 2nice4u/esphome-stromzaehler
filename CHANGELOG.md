@@ -44,7 +44,8 @@
   als Hinweis (Simulationseffekt), nicht als Fehler. Die große `/tage.csv`-Antwort und die Tageswerte liegen im PSRAM
   (bei ESPHome nutzt `new`/`malloc` nur den internen RAM); der Ablauf-Log zeigt internen RAM und PSRAM getrennt.
   Das Webinterface zeigt die Bauzeit der Firmware und einen Link „ESPHome“; `/zeitreise.csv` nennt die Firmware von
-  Testgerät und Prüfling.
+  Testgerät und Prüfling. Die Oberfläche heißt jetzt `testgeraet-oberflaeche.js`, damit eine alte Kopie im Builder-Ordner
+  sie nicht mehr verdeckt (ESPHome sucht `js_include` zuerst im eigenen Config-Ordner).
 - **Zeitzone ausdrücklich dokumentiert:** Die Firmware rechnet fest in Berlin-Zeit (README, „Was du brauchst“).
   Testgerät: Sprungziele rechnen mit eigener Ortszeit-Rechnung statt `mktime` (lag auf dem ESP32 eine Stunde daneben).
 - **Statistik löschen & Zähler neu:** setzt auch den PV-Gesamtertrag zurück (nimmt beim nächsten Abruf den Stand der
