@@ -133,6 +133,13 @@ int main() {
     CHECK(zr_vergleich(s7, t7, m7, e7).fehler == 1);
     m7[0].p = 4900; m7[0].i = 22000;   // Bezug falsch bleibt ein Fehler
     CHECK(zr_vergleich(s7, t7, m7, e7).fehler == 1);
+    // nach einem Stromausfall (art 2) ist ein zu niedriger PV-Stand ein Fehler, kein Hinweis
+    std::vector<ZrSchnapp> s7b = {{d7, 23000, 400, 5000, true, 2}};
+    m7[0].i = 23000; m7[0].p = 4900;
+    ZrErgebnis r7b = zr_vergleich(s7b, t7, m7, e7);
+    CHECK(r7b.fehler == 1 && r7b.hinweise == 0);
+    m7[0].p = 5000;
+    CHECK(zr_vergleich(s7b, t7, m7, e7).fehler == 0);
   }
   // Überlauf-Größe: 1827 Tage lesen (chunked, in place) und prüfen, CSV bleibt klein
   {

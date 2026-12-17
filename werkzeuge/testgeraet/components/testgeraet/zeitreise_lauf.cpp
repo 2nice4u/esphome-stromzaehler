@@ -503,7 +503,7 @@ void Testgeraet::zr_loop_(uint32_t jetzt) {
         strom(true);
         zr_an_ms_ = jetzt;
         zr_log_("Strom des Prüflings an");
-        zr_schnapp_(1, tag_von(zeit_.jetzt()), true);   // Wiederkehr: in einem neuen Monat holt er den Anfang nach
+        zr_schnapp_(2, tag_von(zeit_.jetzt()), true);   // Wiederkehr nach Stromausfall: in einem neuen Monat holt er den Anfang nach
         zr_phase_ = 1;
         return;
       }

@@ -41,7 +41,7 @@
   `:8080/zeitreise.csv`; „Zeitreise aufräumen“ stellt den Prüfling danach zurück.
   Für den Überlauf-Plan speicherschonender (kein Absturz mehr beim Einlesen von 1827 Tagen, Debug-CSV kompakt, Heap im
   Ablauf-Log); ein nachträglicher Monatsanfang direkt nach einem Zeitsprung mit etwas zu niedrigem PV-Stand zählt nur
-  als Hinweis (Simulationseffekt), nicht als Fehler. Die große `/tage.csv`-Antwort und die Tageswerte liegen im PSRAM
+  als Hinweis (Simulationseffekt), nicht als Fehler – nach einem Stromausfall nicht: dort ist ein zu niedriger PV-Stand ein Fehler. Die große `/tage.csv`-Antwort und die Tageswerte liegen im PSRAM
   (bei ESPHome nutzt `new`/`malloc` nur den internen RAM); der Ablauf-Log zeigt internen RAM und PSRAM getrennt.
   Das Webinterface zeigt die Bauzeit der Firmware und einen Link „ESPHome“; `/zeitreise.csv` nennt die Firmware von
   Testgerät und Prüfling. Die Oberfläche heißt jetzt `testgeraet-oberflaeche.js`, damit eine alte Kopie im Builder-Ordner

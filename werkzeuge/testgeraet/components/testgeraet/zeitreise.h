@@ -16,7 +16,7 @@ namespace tsim {
 
 // Schnappschuss der Simulator-Zählerstände (kWh): art 0 = Mitternacht (tag = Datum, das um 0:00 beginnt),
 // art 1 = Wiederkehr nach Stromausfall (tag = Datum, an dem der Prüfling wieder lief)
-struct ZrSchnapp { int64_t tag; double bez, ein, pv; bool an; uint8_t art; };
+struct ZrSchnapp { int64_t tag; double bez, ein, pv; bool an; uint8_t art; };   // art: 0 Mitternacht, 1 Wiederkehr/Sprung, 2 Wiederkehr nach Stromausfall
 struct ZrTagIst { int64_t tag; float b, e, p; bool hb, he, hp, merk; };   // float: 1827 Tage passen so in ca. 44 kB
 using ZrTagVec = std::vector<ZrTagIst, PsramAlloc<ZrTagIst>>;   // Tageswerte des Prüflings: im PSRAM
 struct ZrMonat { int64_t ym; int tag; double i, e, p; bool hi, he, hp; };   // ym = Jahr*12 + Monat-1, tag 0 = genau 0:00 am 1.
@@ -273,7 +273,7 @@ template<class V = ZrTagVec> inline ZrErgebnis zr_vergleich(const std::vector<Zr
     datum_teile(s.tag, y, m, d);
     const int64_t ym = (int64_t) y * 12 + m - 1;
     if (s.art == 0 && d == 1 && s.an) monat_soll[ym] = s;
-    if (s.art == 1 && s.an && !monat_soll.count(ym)) monat_soll[ym] = s;
+    if (s.art >= 1 && s.an && !monat_soll.count(ym)) monat_soll[ym] = s;
   }
   int monate_anzahl = erw.monate_anzahl;
   int64_t monat_aeltester = erw.monat_aeltester;
@@ -289,7 +289,7 @@ template<class V = ZrTagVec> inline ZrErgebnis zr_vergleich(const std::vector<Zr
     auto f = mi.find(kv.first);
     std::string erg;
     int dd = 0;
-    if (s.art == 1) { int y; unsigned m, d; datum_teile(s.tag, y, m, d); dd = (int) d; }
+    if (s.art >= 1) { int y; unsigned m, d; datum_teile(s.tag, y, m, d); dd = (int) d; }
     if (f == mi.end()) {
       // beim Überlauf darf er fehlen, wenn er älter ist als der älteste gespeicherte Monat
       if (monat_aeltester >= 0 && kv.first < monat_aeltester) erg = "nicht mehr gespeichert (Überlauf, ok)";
@@ -305,8 +305,9 @@ template<class V = ZrTagVec> inline ZrErgebnis zr_vergleich(const std::vector<Zr
       if (r.pv && f->second.hp && std::fabs(f->second.p - s.pv) > tol + 0.02) {
         // Nachträglicher Anfang direkt nach einem Zeitsprung: der Prüfling nimmt den PV-Stand von vor dem Sprung (bis zu
         // einigen Sekunden alt). In der Simulation wächst PV beim Sprung auf einmal stark – im echten Betrieb nicht.
-        // Liegt der Wert nur darunter, ist es ein Hinweis; darüber oder fehlend bleibt es ein Fehler.
-        if (!genau && f->second.p < s.pv) pv_hinweis = true;
+        // Liegt der Wert nur darunter, ist es ein Hinweis; darüber oder fehlend bleibt es ein Fehler. Nach einem Stromausfall
+        // (art 2) gilt das nicht: dort muss der PV-Stand nach dem Hochfahren frisch von der Quelle kommen.
+        if (s.art == 1 && f->second.p < s.pv) pv_hinweis = true;
         else ab += " PV";
       }
       r.monate_geprueft++;
