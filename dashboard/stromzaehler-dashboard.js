@@ -358,6 +358,8 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
     <span id="ex_jahr_w"><select class="in" id="ex_jahr" aria-label="Jahr" style="width:100px"></select></span>
     <span id="ex_ber_w" hidden><select class="in" id="ex_von" aria-label="von" style="width:120px"></select> – <select class="in" id="ex_bis" aria-label="bis" style="width:120px"></select></span>
     <span id="ex_n_w" hidden><input class="in" type="number" id="ex_n" min="1" max="24" value="12" style="width:70px" aria-label="Anzahl Monate"> <span class="mut">Monate</span></span>
+    <span id="ex_dber_w" hidden><input class="in" type="date" id="ex_dvon" aria-label="von (Datum)" style="width:150px"> – <input class="in" type="date" id="ex_dbis" aria-label="bis (Datum)" style="width:150px"></span>
+    <span id="ex_nt_w" hidden><input class="in" type="number" id="ex_nt" min="1" max="1827" value="365" style="width:80px" aria-label="Anzahl Tage"> <span class="mut">Tage</span></span>
     <button class="btn" id="b_ex">${ic(P.dl, 14)} CSV herunterladen</button></div>
    <div class="fb" id="ex_fb">Für Excel und LibreOffice: Semikolon als Trenner, Komma als Dezimalzeichen.</div>
   </div>
@@ -952,18 +954,72 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
         $('ex_art')._sig = sig;
         const jahre = [...new Set(yms.map(ymJahr))].reverse();
         const alt = { j: $('ex_jahr').value, v: $('ex_von').value, b: $('ex_bis').value };
-        $('ex_jahr').innerHTML = jahre.map(j => `<option>${j}</option>`).join('');
+        exYms = yms;
+        if ($('ex_res').value !== 'tage') {
+          $('ex_jahr').innerHTML = jahre.map(j => `<option>${j}</option>`).join('');
+          $('ex_jahr').value = jahre.includes(+alt.j) ? alt.j : String(jahre[0]);
+        }
         const opt = yms.map(ym => `<option value="${ym}">${ymKurz(ym)}</option>`).join('');
         $('ex_von').innerHTML = opt; $('ex_bis').innerHTML = opt;
-        $('ex_jahr').value = jahre.includes(+alt.j) ? alt.j : String(jahre[0]);
         $('ex_von').value = yms.includes(+alt.v) ? alt.v : String(yms[0]);
         $('ex_bis').value = yms.includes(+alt.b) ? alt.b : String(yms[yms.length - 1]);
       }
     }
 
+    let exYms = [];      // Monate der Monatstabelle (für die Auswahl „pro Monat“)
+    let exTage = null;   // Tage auf dem ESP: { erster, letzter, n, jahre } (für die Auswahl „pro Tag“)
+    let exTageZeit = 0;
+    const ymdText = d => d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4);
     function exportArt() {
-      const a = $('ex_art').value;
-      show('ex_jahr_w', a === 'jahr'); show('ex_ber_w', a === 'bereich'); show('ex_n_w', a === 'letzte');
+      const tage = $('ex_res').value === 'tage', a = $('ex_art').value;
+      show('ex_jahr_w', a === 'jahr');
+      show('ex_ber_w', !tage && a === 'bereich'); show('ex_n_w', !tage && a === 'letzte');
+      show('ex_dber_w', tage && a === 'bereich'); show('ex_nt_w', tage && a === 'letzte');
+    }
+    // „pro Monat“ / „pro Tag“: Zeitraumarten und Jahresliste passend setzen; bei Tagen den Bestand vom ESP lesen
+    async function exportRes() {
+      const tage = $('ex_res').value === 'tage', art = $('ex_art'), alt = art.value;
+      art.innerHTML = tage
+        ? '<option value="jahr">Kalenderjahr</option><option value="bereich">Von – bis (Datum)</option><option value="letzte">Letzte Tage</option><option value="alles">Alles</option>'
+        : '<option value="jahr">Kalenderjahr</option><option value="bereich">Von – bis</option><option value="letzte">Letzte Monate</option>';
+      if ([...art.options].some(o => o.value === alt)) art.value = alt;
+      if (!tage) {
+        const jahre = [...new Set(exYms.map(ymJahr))].reverse(), j = $('ex_jahr').value;
+        $('ex_jahr').innerHTML = jahre.map(x => `<option>${x}</option>`).join('');
+        if (jahre.length) $('ex_jahr').value = jahre.includes(+j) ? j : String(jahre[0]);
+      }
+      exportArt();
+      if (tage) await tageBestand();
+    }
+    // Tageswerte vom ESP: Zeilen { d, b, e, p, h }, älteste zuerst
+    async function tageHolen() {
+      const r = await fetch('/tage.csv', { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status === 401 ? 'kein Zugriff (Passwort?)' : r.status === 404 ? 'diese Firmware speichert noch keine Tageswerte' : 'HTTP ' + r.status);
+      const zahl = x => x === '' || x == null ? null : parseFloat(x.replace(',', '.'));
+      return (await r.text()).replace(/^\uFEFF/, '').split(/\r?\n/).slice(1).filter(Boolean).map(l => {
+        const f = l.split(';');
+        return { d: f[0], b: zahl(f[1]), e: zahl(f[2]), p: zahl(f[3]), h: f[4] || '' };
+      });
+    }
+    // Bestand lesen und Jahresliste sowie Datumsgrenzen setzen (höchstens alle 30 s neu)
+    async function tageBestand() {
+      if (exTage && Date.now() - exTageZeit < 30000) return;
+      try {
+        const z = await tageHolen();
+        exTageZeit = Date.now();
+        if (!z.length) { exTage = null; exMeldung('Es gibt noch keine Tageswerte (sie beginnen mit dem ersten Tag dieser Version).', 'var(--or)'); return; }
+        const jahre = [...new Set(z.map(t => +t.d.slice(0, 4)))].sort((a, b) => b - a);
+        exTage = { erster: z[0].d, letzter: z[z.length - 1].d, n: z.length, jahre };
+        if ($('ex_res').value !== 'tage') return;
+        const j = $('ex_jahr').value;
+        $('ex_jahr').innerHTML = jahre.map(x => `<option>${x}</option>`).join('');
+        $('ex_jahr').value = jahre.includes(+j) ? j : String(jahre[0]);
+        for (const id of ['ex_dvon', 'ex_dbis']) { $(id).min = exTage.erster; $(id).max = exTage.letzter; }
+        if (!$('ex_dvon').value || $('ex_dvon').value < exTage.erster) $('ex_dvon').value = exTage.erster;
+        if (!$('ex_dbis').value || $('ex_dbis').value > exTage.letzter) $('ex_dbis').value = exTage.letzter;
+        $('ex_nt').max = String(exTage.n);
+        exMeldung(exTage.n + ' Tage gespeichert (' + ymdText(exTage.erster) + ' – ' + ymdText(exTage.letzter) + ').', 'var(--t2)');
+      } catch (err) { exMeldung('Fehler: ' + err.message, 'var(--rd)'); }
     }
     // Zeitraum aus der Export-Auswahl: [von, bis] als Monatszahlen, dazu ein Teil für den Dateinamen
     let exAlle = false;   // Lösch-Dialog: alles exportieren, unabhängig von der Auswahl
@@ -992,7 +1048,8 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       const d = $('lz_fb'); if (d) { d.textContent = t; d.style.color = farbe; }
     };
     function csvExport(res) {
-      if ((res || $('ex_res').value) === 'tage') return csvTage();
+      // per Klick kommt das Ereignis als Argument, aus dem Lösch-Dialog 'tage' bzw. 'monate'
+      if ((typeof res === 'string' ? res : $('ex_res').value) === 'tage') return csvTage();
       const ms = monateLesen(), tl = tarifeLesen(T.tarife);
       if (!ms.length) return;
       const nach = {}; ms.forEach(m => { nach[m.ym] = m; });
@@ -1029,20 +1086,21 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
     // Tageswerte vom ESP (/tage.csv, pakete/tage.h) holen und mit Kosten und PV-Auswertung ergänzen
     async function csvTage() {
       exMeldung('Tageswerte werden geladen …', 'var(--t2)');
-      let text;
-      try {
-        const r = await fetch('/tage.csv', { cache: 'no-store' });
-        if (!r.ok) throw new Error(r.status === 401 ? 'kein Zugriff (Passwort?)' : r.status === 404 ? 'diese Firmware speichert noch keine Tageswerte' : 'HTTP ' + r.status);
-        text = await r.text();
-      } catch (err) { exMeldung('Fehler: ' + err.message, 'var(--rd)'); return; }
+      let alle;
+      try { alle = await tageHolen(); } catch (err) { exMeldung('Fehler: ' + err.message, 'var(--rd)'); return; }
       const tl = tarifeLesen(T.tarife), z = csvZahl;
-      const zahl = x => x === '' || x == null ? null : parseFloat(x.replace(',', '.'));
-      const { von, bis, name } = exportZeitraum();
-      const tage = text.replace(/^﻿/, '').split(/\r?\n/).slice(1).filter(Boolean).map(l => {
-        const f = l.split(';');
-        return { d: f[0], b: zahl(f[1]), e: zahl(f[2]), p: zahl(f[3]), h: f[4] || '' };
-      }).filter(t => { const ym = +t.d.slice(0, 4) * 12 + (+t.d.slice(5, 7) - 1); return ym >= von && ym <= bis; });
-      if (!tage.length) { exMeldung('Für diesen Zeitraum gibt es noch keine Tageswerte (sie beginnen mit dem ersten Tag dieser Version).', 'var(--or)'); return; }
+      // Zeitraum: Kalenderjahr, Von – bis (Datum), letzte N Tage oder alles
+      const a = exAlle ? 'alles' : $('ex_art').value;
+      let tage, name;
+      if (a === 'alles') { tage = alle; name = 'alles'; }
+      else if (a === 'jahr') { const j = $('ex_jahr').value; tage = alle.filter(t => t.d.slice(0, 4) === j); name = j; }
+      else if (a === 'bereich') {
+        let v = $('ex_dvon').value || '0000-00-00', b = $('ex_dbis').value || '9999-99-99';
+        if (v > b) [v, b] = [b, v];
+        tage = alle.filter(t => t.d >= v && t.d <= b);
+        name = (v === '0000-00-00' ? 'anfang' : v) + '_bis_' + (b === '9999-99-99' ? 'ende' : b);
+      } else { const n = Math.min(1827, Math.max(1, parseInt($('ex_nt').value, 10) || 365)); tage = alle.slice(-n); name = 'letzte_' + n + '_tage'; }
+      if (!tage.length) { exMeldung('Für diesen Zeitraum gibt es keine Tageswerte (gespeichert: ' + (alle.length ? ymdText(alle[0].d) + ' – ' + ymdText(alle[alle.length - 1].d) : 'keine') + ').', 'var(--or)'); return; }
       const pv = tage.some(t => isNum(t.p));
       const kopf = ['Datum', 'Wochentag', 'Bezug (kWh)', 'Einspeisung (kWh)'].concat(pv ? ['PV-Erzeugung (kWh)', 'Eigenverbrauch PV (kWh)', 'Verbrauch ohne PV (kWh)'] : [])
         .concat(['Arbeitspreis (ct/kWh)', 'Kosten inkl. Grundpreis-Anteil (€)', 'Vergütung (€)']).concat(pv ? ['Gespart durch PV (€)'] : []).concat(['Hinweis']);
@@ -1062,7 +1120,7 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       zeilen.push(['Summe', ''].concat([z(sum.b, 2), z(sum.e, 2)]).concat(pv ? [z(sum.p, 2), z(sum.ei, 2), z(sum.h, 2)] : [])
         .concat(['', z(sum.k, 2), z(sum.v, 2)]).concat(pv ? [z(sum.g, 2)] : []).concat([tage.length + ' Tage']));
       csvSpeichern(zeilen, 'stromzaehler-tage-' + name + '.csv');
-      exMeldung('✓ ' + tage.length + ' Tage exportiert', 'var(--gr)');
+      exMeldung('✓ ' + tage.length + ' Tage exportiert (' + ymdText(tage[0].d) + ' – ' + ymdText(tage[tage.length - 1].d) + ')', 'var(--gr)');
     }
 
     // Statistik löschen: Dialog mit dem, was verloren geht, Export aller Daten und Bestätigung per Eintippen
@@ -2158,6 +2216,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     $('b_ko_tarif').onclick = tarifOeffnen;
     $('b_mo_tarif').onclick = tarifOeffnen;
     $('ex_art').onchange = exportArt;
+    $('ex_res').onchange = exportRes;
     $('b_ex').onclick = csvExport;
     $('b_ta_neu').onclick = () => {
       if (!taListe || taListe.length >= 8) return;

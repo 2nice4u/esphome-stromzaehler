@@ -507,8 +507,9 @@ bleiben unangetastet. Die kurze GitHub-Variante von oben geht am PC genauso.
   letzten **5 Jahre** (rollierend, rund 11 kB). Abrufbar unter `http://<gerät>/tage.csv` (mit Web-Passwort, falls
   gesetzt). War der ESP über Mitternacht aus, bleibt der Tag leer und der nächste Wert ist als „unvollständig“
   markiert.
-- **CSV-Export** (Karte Monate): pro Monat oder pro Tag, für ein Kalenderjahr, von–bis (z. B. Dez. bis Dez.) oder
-  die letzten 1–24 Monate. Spalten: Bezug, Einspeisung, mit PV zusätzlich PV-Erzeugung, Eigenverbrauch
+- **CSV-Export** (Karte Monate): **pro Monat** für ein Kalenderjahr, von–bis (z. B. Dez. bis Dez.) oder die letzten
+  1–24 Monate. **Pro Tag** für ein Kalenderjahr, von–bis mit Datum, die letzten 1–1827 Tage oder alles – frei im
+  ganzen Bestand der Tageswerte, nicht nur in den 24 Monaten. Spalten: Bezug, Einspeisung, mit PV zusätzlich PV-Erzeugung, Eigenverbrauch
   (= PV − Einspeisung) und Verbrauch ohne PV (= Bezug + Eigenverbrauch), dazu Tarif, Kosten, Vergütung und „gespart
   durch PV“ (Eigenverbrauch × Arbeitspreis). Die Datei öffnet sich direkt in Excel, LibreOffice oder Google Tabellen
   (Semikolon, Dezimalkomma); dort lassen sich mit „Einfügen → Diagramm“ eigene Auswertungen bauen.

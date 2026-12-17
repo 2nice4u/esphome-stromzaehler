@@ -16,6 +16,10 @@
 
 ### Neu
 
+- **CSV-Export pro Tag frei im ganzen Bestand:** Kalenderjahr (alle Jahre mit Tageswerten), von–bis mit Datum, die
+  letzten N Tage (bis 1827) oder alles – nicht mehr nur die 24 Monate der Monatstabelle. Außerdem behoben: Der
+  Knopf „CSV herunterladen“ exportierte bei „pro Tag“ trotzdem Monate.
+
 - **Kosten und Monate (ESP32-Dashboard):** Tarifliste mit „gültig ab“ (bis 8, rückwirkend, Wechsel im Monat
   anteilig), Kostenkarte (heute, gestern, 7 Tage, Monat, Vormonat, Vergütung) und Monatsübersicht mit Zählerstand
   am 1. für die letzten 24 Monate (rollierend). CSV-Export nach Kalenderjahr, von–bis oder letzten 1–24 Monaten.
