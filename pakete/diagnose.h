@@ -357,12 +357,12 @@ inline bool heap_spur_lesen(char *a, size_t na, char *b, size_t nb) {
   const bool gueltig = s.magic == HEAP_MAGIC;
   s.magic = 0;
   if (!gueltig) return false;
-  snprintf(a, na, "Heap zuletzt: frei %u, Block %u, min %u kB", (unsigned) (s.frei / 1024), (unsigned) (s.block / 1024),
-           (unsigned) (s.min / 1024));
+  // Werte begrenzen, damit die Texte sicher in 46 Zeichen passen
+  auto kl = [](uint32_t v, uint32_t m) { return (unsigned) (v < m ? v : m); };
+  snprintf(a, na, "Heap zuletzt: frei %u, Block %u, min %u kB", kl(s.frei / 1024, 999), kl(s.block / 1024, 999), kl(s.min / 1024, 999));
   if (s.link_n == 0xFFFFFFFF) b[0] = 0;
-  else if (s.link_n == 0) snprintf(b, nb, "Link: kein Aussetzer, lief %u h", (unsigned) (s.lauf_s / 3600));
-  else snprintf(b, nb, "Link: %ux weg, zuletzt vor %u s, lief %u h", (unsigned) s.link_n, (unsigned) s.link_alter_s,
-                (unsigned) (s.lauf_s / 3600));
+  else if (s.link_n == 0) snprintf(b, nb, "Link: kein Aussetzer, lief %u h", kl(s.lauf_s / 3600, 99999));
+  else snprintf(b, nb, "Link: %ux weg, zuletzt vor %u s, lief %u h", kl(s.link_n, 99), kl(s.link_alter_s, 9999), kl(s.lauf_s / 3600, 999));
   return true;
 }
 
