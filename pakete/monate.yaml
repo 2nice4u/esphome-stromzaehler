@@ -62,8 +62,16 @@ script:
   - id: !extend monat_setzen
     then:
       - lambda: |-
-          id(m0_pv) = id(pv_stand);
-          id(m0_pv_ab) = (uint8_t) (kennung % 32);
+          // Nachträglicher Anfang (Kennung ≠ 0, z. B. nach einem Stromausfall über den Monatswechsel): den PV-Stand nur
+          // übernehmen, wenn er frisch abgefragt wurde. Sonst wäre es der Stand von vor dem Ausfall (die PV, die in der
+          // Zwischenzeit kam, fehlte). Das Intervall unten trägt ihn dann nach, sobald die Quelle antwortet.
+          if (kennung % 32 != 0 && !id(pv_stand_ok)) {
+            id(m0_pv) = NAN;
+            id(m0_pv_ab) = 0;
+          } else {
+            id(m0_pv) = id(pv_stand);
+            id(m0_pv_ab) = (uint8_t) (kennung % 32);
+          }
       - component.update: monate
 
 interval:
@@ -72,7 +80,7 @@ interval:
     then:
       - lambda: |-
           auto jetzt = id(sntp_time).now();
-          if (!jetzt.is_valid() || id(monat0)[2] == 0 || !std::isnan(id(m0_pv)) || std::isnan(id(pv_stand))) return;
+          if (!jetzt.is_valid() || id(monat0)[2] == 0 || !std::isnan(id(m0_pv)) || std::isnan(id(pv_stand)) || !id(pv_stand_ok)) return;
           if ((uint32_t) id(monat0)[2] / 32u != zs_monat(jetzt)) return;   // Monatswechsel steht noch aus
           id(m0_pv) = id(pv_stand);
           id(m0_pv_ab) = jetzt.day_of_month <= 1 ? 1 : jetzt.day_of_month;

@@ -121,6 +121,10 @@ globals:
     type: float
     restore_value: false
     initial_value: "NAN"
+  - id: pv_stand_ok         # pv_stand stammt aus einer frischen PV-Abfrage (setzt pv.yaml); false nach dem Start, bis sie klappt
+    type: bool
+    restore_value: false
+    initial_value: "false"
   - id: zaehler_last_ms     # letzte Zählerdaten (millis), 0 = noch keine
     type: uint32_t
     restore_value: false

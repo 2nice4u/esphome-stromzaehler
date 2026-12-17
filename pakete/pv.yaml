@@ -64,6 +64,9 @@ globals:
   - id: pv_ok_ms                 # letzte gültige Antwort (millis), 0 = noch keine
     type: uint32_t
     initial_value: "0"
+  - id: pv_tot_ms                # letzter Gesamtertrag aus einer Abfrage seit dem Start (millis), 0 = noch keiner
+    type: uint32_t
+    initial_value: "0"
   - id: pv_frage_ms              # letzte Abfrage gestartet
     type: uint32_t
     initial_value: "0"
@@ -166,6 +169,7 @@ script:
             if (!std::isnan(e.gesamt) && e.gesamt > 0 &&
                 (std::isnan(id(pv_tot)) || e.gesamt >= id(pv_tot) - 0.001f))
               id(pv_tot) = e.gesamt;
+            if (!std::isnan(e.gesamt) && e.gesamt > 0) id(pv_tot_ms) = millis();
           }
           id(pv_msg) = e.namen.empty() ? std::string(b) : e.namen + " · " + b;
           // Tageswechsel für "PV heute"
@@ -203,6 +207,9 @@ interval:
     then:
       - lambda: |-
           id(pv_stand) = id(pv_st) == "aus" ? NAN : id(pv_tot);
+          // "frisch": der Gesamtertrag kam in der letzten Minute von der Quelle (nach dem Start steht in pv_tot noch der
+          // gespeicherte Wert von vor dem Ausfall) – monate.yaml wartet damit beim nachträglichen Monatsanfang
+          id(pv_stand_ok) = id(pv_st) != "aus" && id(pv_tot_ms) != 0 && millis() - id(pv_tot_ms) < 60000;
   # Hausverbrauch bei jedem neuen Zählerwert neu berechnen – so oft wie „Leistung jetzt“ (mit dem letzten PV-Wert)
   - interval: 250ms
     then:
