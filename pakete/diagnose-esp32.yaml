@@ -14,13 +14,14 @@ esphome:
         - lambda: |-
             // Speicherstand vor dem Absturz (siehe diagnose.h) – nur nach Absturz, Watchdog oder Brownout
             {
-              char h[46];
+              char h[46], l[46];
               const auto r = esp_reset_reason();
               const bool schlimm = r == ESP_RST_PANIC || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT ||
                                    r == ESP_RST_WDT || r == ESP_RST_BROWNOUT;
-              if (diag::heap_spur_lesen(h, sizeof(h)) && schlimm) {
+              if (diag::heap_spur_lesen(h, sizeof(h), l, sizeof(l)) && schlimm) {
                 ESP_LOGW("diagnose", "%s", h);
                 diag::neu(diag::L(id(diag_log)), 3, h);
+                if (l[0]) { ESP_LOGW("diagnose", "%s", l); diag::neu(diag::L(id(diag_log)), 3, l); }
               }
             }
             // Absturzbericht des letzten Starts übernehmen (siehe diagnose.h) und anzeigen

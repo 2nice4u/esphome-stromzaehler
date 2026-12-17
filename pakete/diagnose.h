@@ -11,6 +11,8 @@
 #include <string>
 #ifdef USE_ESP32
 #include <esp_attr.h>
+#include <esp_heap_caps.h>
+#include <esp_timer.h>
 #include <esp_system.h>
 #include <esp_task_wdt.h>
 #include <freertos/FreeRTOS.h>
@@ -298,8 +300,34 @@ inline bool wdt_spur_lesen(char *a, size_t na, char *b, size_t nb) {
 struct HeapSpur {
   uint32_t magic;
   uint32_t frei, block, min;
+  uint32_t link_n;        // Ethernet-Link-Aussetzer seit dem Start, 0xFFFFFFFF = kein Ethernet
+  uint32_t link_alter_s;  // letzter Aussetzer vor so vielen Sekunden (beim Merken)
+  uint32_t lauf_s;        // Laufzeit seit dem Start
 };
 static const uint32_t HEAP_MAGIC = 0x48454150;   // "HEAP"
+
+#ifdef USE_ETHERNET
+// Ethernet-Link-Aussetzer: zählt jedes "Link weg" des Ethernet-Treibers. Kurze Wackler (unter 5 s) sieht die
+// Netzwerk-Überwachung in diagnose.yaml sonst nicht; diagnose-esp32.yaml trägt sie ins Ereignisprotokoll ein.
+inline std::atomic<uint32_t> &link_weg() {
+  static std::atomic<uint32_t> n{0};
+  return n;
+}
+inline std::atomic<uint32_t> &link_letzte_ms() {
+  static std::atomic<uint32_t> t{0};
+  return t;
+}
+inline void link_ereignis(void *, esp_event_base_t, int32_t id, void *) {
+  if (id == ETHERNET_EVENT_DISCONNECTED) {
+    link_letzte_ms().store((uint32_t) (esp_timer_get_time() / 1000));
+    link_weg().fetch_add(1);
+  }
+}
+inline void link_start() {
+  static bool ok = false;
+  if (!ok) ok = esp_event_handler_register(ETH_EVENT, ESP_EVENT_ANY_ID, &link_ereignis, nullptr) == ESP_OK;
+}
+#endif
 
 inline HeapSpur &heap_spur() {
   static RTC_NOINIT_ATTR HeapSpur s;
@@ -311,35 +339,33 @@ inline void heap_merken() {
   s.frei = (uint32_t) heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
   s.block = (uint32_t) heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL);
   s.min = (uint32_t) heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL);
+  const uint32_t jetzt_ms = (uint32_t) (esp_timer_get_time() / 1000);
+  s.lauf_s = jetzt_ms / 1000;
+#ifdef USE_ETHERNET
+  s.link_n = link_weg().load();
+  s.link_alter_s = s.link_n ? (jetzt_ms - link_letzte_ms().load()) / 1000 : 0;
+#else
+  s.link_n = 0xFFFFFFFF;
+  s.link_alter_s = 0;
+#endif
   s.magic = HEAP_MAGIC;
 }
 
 // Für das Ereignisprotokoll nach einem Absturz; danach ist die Spur verbraucht
-inline bool heap_spur_lesen(char *a, size_t na) {
+inline bool heap_spur_lesen(char *a, size_t na, char *b, size_t nb) {
   HeapSpur &s = heap_spur();
   const bool gueltig = s.magic == HEAP_MAGIC;
   s.magic = 0;
   if (!gueltig) return false;
   snprintf(a, na, "Heap zuletzt: frei %u, Block %u, min %u kB", (unsigned) (s.frei / 1024), (unsigned) (s.block / 1024),
            (unsigned) (s.min / 1024));
+  if (s.link_n == 0xFFFFFFFF) b[0] = 0;
+  else if (s.link_n == 0) snprintf(b, nb, "Link: kein Aussetzer, lief %u h", (unsigned) (s.lauf_s / 3600));
+  else snprintf(b, nb, "Link: %ux weg, zuletzt vor %u s, lief %u h", (unsigned) s.link_n, (unsigned) s.link_alter_s,
+                (unsigned) (s.lauf_s / 3600));
   return true;
 }
 
-#ifdef USE_ETHERNET
-// Ethernet-Link-Aussetzer: zählt jedes "Link weg" des Ethernet-Treibers. Kurze Wackler (unter 5 s) sieht die
-// Netzwerk-Überwachung in diagnose.yaml sonst nicht; diagnose-esp32.yaml trägt sie ins Ereignisprotokoll ein.
-inline std::atomic<uint32_t> &link_weg() {
-  static std::atomic<uint32_t> n{0};
-  return n;
-}
-inline void link_ereignis(void *, esp_event_base_t, int32_t id, void *) {
-  if (id == ETHERNET_EVENT_DISCONNECTED) link_weg().fetch_add(1);
-}
-inline void link_start() {
-  static bool ok = false;
-  if (!ok) ok = esp_event_handler_register(ETH_EVENT, ESP_EVENT_ANY_ID, &link_ereignis, nullptr) == ESP_OK;
-}
-#endif
 #endif
 
 }  // namespace diag
