@@ -1,6 +1,7 @@
 // esphome-zaehler-testgeraet – Testgerät für esphome-stromzaehler: Zähler-Simulator (UART), OpenDTU-Simulator
 // (eigener HTTP-Server) und Stromschalter für den Prüfling (MOSFET/Optokoppler) mit automatischen Zyklen.
 #pragma once
+#include <ctime>
 #include "esphome/core/component.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
@@ -78,6 +79,14 @@ class Testgeraet : public Component, public uart::UARTDevice {
   bool plan_laeuft() const { return plan_ >= 0; }
 
   // ---- Zeitreise (Testpläne mit Testzeit, Vergleich mit /tage.csv und "Monate" des Prüflings)
+  void firmware(uint32_t bauzeit) {
+    time_t t = (time_t) bauzeit;
+    struct tm m;
+    gmtime_r(&t, &m);
+    char b[40];
+    strftime(b, sizeof(b), "%d.%m.%Y %H:%M UTC", &m);
+    firmware_ = b;
+  }   // Bauzeit der Firmware (aus der YAML), für Anzeige und Debug-CSV
   void eigene_ip(const std::string &ip) { eigene_ip_ = ip; }   // für den Prüfling: Zeitserver = Testgerät
   void zeitreise_aufraeumen();                                 // Prüfling zurück auf echte Zeit, Statistik löschen
 
@@ -129,6 +138,7 @@ class Testgeraet : public Component, public uart::UARTDevice {
   std::string plan_name_(int nr) const;
   static const int ZR_PLAN_ERSTER_ = 8;   // Nummer des ersten Zeitreise-Plans in PLAENE
   std::string eigene_ip_;
+  std::string firmware_, pr_firmware_;
 
   tsim::Pruefling p_;
   tsim::ZeitServer zeit_;

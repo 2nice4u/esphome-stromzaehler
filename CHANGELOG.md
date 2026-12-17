@@ -41,7 +41,10 @@
   `:8080/zeitreise.csv`; „Zeitreise aufräumen“ stellt den Prüfling danach zurück.
   Für den Überlauf-Plan speicherschonender (kein Absturz mehr beim Einlesen von 1827 Tagen, Debug-CSV kompakt, Heap im
   Ablauf-Log); ein nachträglicher Monatsanfang direkt nach einem Zeitsprung mit etwas zu niedrigem PV-Stand zählt nur
-  als Hinweis (Simulationseffekt), nicht als Fehler.
+  als Hinweis (Simulationseffekt), nicht als Fehler. Die große `/tage.csv`-Antwort und die Tageswerte liegen im PSRAM
+  (bei ESPHome nutzt `new`/`malloc` nur den internen RAM); der Ablauf-Log zeigt internen RAM und PSRAM getrennt.
+  Das Webinterface zeigt die Bauzeit der Firmware und einen Link „ESPHome“; `/zeitreise.csv` nennt die Firmware von
+  Testgerät und Prüfling.
 - **Zeitzone ausdrücklich dokumentiert:** Die Firmware rechnet fest in Berlin-Zeit (README, „Was du brauchst“).
   Testgerät: Sprungziele rechnen mit eigener Ortszeit-Rechnung statt `mktime` (lag auf dem ESP32 eine Stunde daneben).
 - **Statistik löschen & Zähler neu:** setzt auch den PV-Gesamtertrag zurück (nimmt beim nächsten Abruf den Stand der

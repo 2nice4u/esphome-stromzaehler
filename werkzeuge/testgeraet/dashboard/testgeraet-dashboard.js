@@ -57,7 +57,7 @@ input.t{width:190px;text-align:left}a{color:var(--bl)}`;
   document.head.insertAdjacentHTML('beforeend', `<meta name="viewport" content="width=device-width,initial-scale=1"><style>${CSS}</style>`);
   document.title = 'Testgerät';
   document.body.innerHTML = `<div class="wrap">
- <div class="top"><h1>🧪 Testgerät</h1><div class="st"><span class="dot" id="dot"></span><span id="con">verbinde …</span></div></div>
+ <div class="top"><h1>🧪 Testgerät</h1><div class="st"><span id="fw" title="Zeitpunkt, zu dem diese Firmware gebaut wurde"></span><a href="/?esphome" style="color:var(--bl)">ESPHome</a><span class="dot" id="dot"></span><span id="con">verbinde …</span></div></div>
  <div class="grid">
   <div class="card wide" style="--acc:var(--gr)">
    <h2>Testplan <span><button class="btn go" data-press="testplan_starten">Start</button> <button class="btn stop" data-press="testplan_stoppen">Stopp</button></span></h2>
@@ -192,6 +192,7 @@ input.t{width:190px;text-align:left}a{color:var(--bl)}`;
     $('pl_erg').className = 'erg ' + (pl.erg ? (pl.ok ? 'ok' : 'nok') : '');
     setText('pl_n', fmt(p.log));
     const tg = st.tg || {};
+    setText('fw', tg.fw ? 'Firmware gebaut ' + tg.fw : '');
     setText('tg_info', tg.grund ? 'läuft seit ' + dauer(tg.lz) + ' · letzter Start: ' + tg.grund : '–');
     const tgFehler = /Absturz|Watchdog|Unterspannung|Spannungseinbruch/.test(tg.grund || '');
     $('tg_info').style.color = tgFehler ? 'var(--rd)' : '';

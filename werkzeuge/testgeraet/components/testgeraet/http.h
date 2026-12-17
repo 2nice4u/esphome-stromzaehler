@@ -2,6 +2,7 @@
 // Absichtlich selbst gebaut: für die Belastung braucht es Dinge, die ein normaler Client nicht kann
 // (mitten im Download abbrechen, im Schneckentempo lesen, Kopfzeilen tröpfeln, Unsinn senden).
 #pragma once
+#include "psram.h"
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <netinet/in.h>
@@ -81,6 +82,7 @@ struct Antwort {
 struct Optionen {
   uint32_t timeout_ms = 8000;
   size_t max_body = 2048;
+  PsramString *ziel = nullptr;   // gesetzt: die Antwort kommt hierher (PSRAM) statt in Antwort::body
   size_t reserve = 0;            // erwartete Größe: Platz einmal anlegen statt beim Wachsen zu verdoppeln (spart Speicher)
   uint32_t abbruch_ms = 0;       // > 0: nach so vielen ms aufhören zu lesen (absichtlicher Abbruch)
   uint32_t bytes_pro_s = 0;      // > 0: so langsam lesen
@@ -201,8 +203,14 @@ inline Antwort anfrage1_(const Ziel &z, const std::string &methode, const std::s
         size_t w = kopf.find("WWW-Authenticate:");
         if (w == std::string::npos) w = kopf.find("www-authenticate:");
         if (w != std::string::npos) a.auth = kopf.substr(w, kopf.find("\r\n", w) - w);
-        a.body = kopf.substr(e + 4, o.max_body);
-        if (o.reserve > a.body.capacity()) a.body.reserve(std::min(o.reserve, o.max_body));
+        if (o.ziel != nullptr) {
+          o.ziel->clear();
+          if (o.reserve) o.ziel->reserve(std::min(o.reserve, o.max_body));
+          o.ziel->append(kopf.data() + e + 4, std::min(kopf.size() - (e + 4), o.max_body));
+        } else {
+          a.body = kopf.substr(e + 4, o.max_body);
+          if (o.reserve > a.body.capacity()) a.body.reserve(std::min(o.reserve, o.max_body));
+        }
         inhalt_n = kopf.size() - (e + 4);
         merk_ende(kopf.data() + e + 4, inhalt_n);
         const std::string cl = kopfwert("content-length");
@@ -211,7 +219,9 @@ inline Antwort anfrage1_(const Ziel &z, const std::string &methode, const std::s
         if (methode == "HEAD" || a.code == 204 || a.code == 304) laenge = 0;
       }
     } else {
-      if (a.body.size() < o.max_body) a.body.append(buf, std::min((size_t) n, o.max_body - a.body.size()));
+      if (o.ziel != nullptr) {
+        if (o.ziel->size() < o.max_body) o.ziel->append(buf, std::min((size_t) n, o.max_body - o.ziel->size()));
+      } else if (a.body.size() < o.max_body) a.body.append(buf, std::min((size_t) n, o.max_body - a.body.size()));
       inhalt_n += n;
       merk_ende(buf, n);
     }

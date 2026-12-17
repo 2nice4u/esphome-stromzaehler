@@ -5,6 +5,7 @@ esphome:
   on_boot:
     - priority: -100
       then:
+        - lambda: id(tg).firmware((uint32_t) App.get_build_time());
         - script.execute: tg_ziel
         - lambda: id(tg).zyklus_cfg((uint32_t) id(zyk_n).state, (uint32_t) id(zyk_aus).state, (uint32_t) id(zyk_an).state);
 

@@ -2,6 +2,7 @@
 // als Tages- und Monatswerte gespeichert hat (/tage.csv und Eintrag "Monate"). Reine Logik ohne ESPHome –
 // am PC testbar (tests/test_zeitreise.cpp). Den Ablauf (Sprünge, Strom, Abruf) steuert testgeraet.cpp.
 #pragma once
+#include "psram.h"
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -17,6 +18,7 @@ namespace tsim {
 // art 1 = Wiederkehr nach Stromausfall (tag = Datum, an dem der Prüfling wieder lief)
 struct ZrSchnapp { int64_t tag; double bez, ein, pv; bool an; uint8_t art; };
 struct ZrTagIst { int64_t tag; float b, e, p; bool hb, he, hp, merk; };   // float: 1827 Tage passen so in ca. 44 kB
+using ZrTagVec = std::vector<ZrTagIst, PsramAlloc<ZrTagIst>>;   // Tageswerte des Prüflings: im PSRAM
 struct ZrMonat { int64_t ym; int tag; double i, e, p; bool hi, he, hp; };   // ym = Jahr*12 + Monat-1, tag 0 = genau 0:00 am 1.
 
 inline std::string datum_text(int64_t tag) {
@@ -40,7 +42,7 @@ inline std::string ym_text(int64_t ym) { char b[12]; snprintf(b, sizeof(b), "%02
 
 // Antwort mit "Transfer-Encoding: chunked" zusammensetzen (Größenzeilen entfernen)
 // Chunked-Antwort in derselben Zeichenkette zusammenschieben (ohne zweite Kopie – spart beim ESP Speicher)
-inline void entchunken_inplace(std::string &s) {
+template<class S> inline void entchunken_inplace(S &s) {
   size_t i = 0, o = 0;
   while (i < s.size()) {
     const size_t e = s.find("\r\n", i);
@@ -79,8 +81,8 @@ inline bool zahl_de_z(const char *a, const char *b, double &v) {
   return e != x;
 }
 // Liest direkt im Text, ohne Zwischenkopien je Zeile; der Vektor wird einmal in der nötigen Größe angelegt
-inline std::vector<ZrTagIst> tage_csv_lesen(const std::string &csv) {
-  std::vector<ZrTagIst> r;
+template<class S> inline ZrTagVec tage_csv_lesen(const S &csv) {
+  ZrTagVec r;
   size_t zeilen = 0;
   for (char c : csv) if (c == '\n') zeilen++;
   r.reserve(zeilen + 1);
@@ -177,7 +179,7 @@ struct ZrErgebnis {
 
 static const double ZR_TOL_TAG = 0.03, ZR_TOL_PV = 0.05, ZR_TOL_MONAT = 0.03, ZR_TOL_WIEDER = 0.15;
 
-inline ZrErgebnis zr_vergleich(const std::vector<ZrSchnapp> &soll, const std::vector<ZrTagIst> &ist,
+template<class V = ZrTagVec> inline ZrErgebnis zr_vergleich(const std::vector<ZrSchnapp> &soll, const V &ist,
                                const std::vector<ZrMonat> &monate, const ZrErwartung &erw) {
   ZrErgebnis r;
   char b[300];

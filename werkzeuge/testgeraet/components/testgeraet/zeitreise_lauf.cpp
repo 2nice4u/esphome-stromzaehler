@@ -5,7 +5,6 @@
 #include <cstdarg>
 #include <pthread.h>
 #include <esp_heap_caps.h>
-#include <esp_system.h>
 
 namespace esphome::testgeraet {
 
@@ -143,9 +142,9 @@ void Testgeraet::zr_job_lauf_(ZrJob *j) {
     if (r.code != 200 || !tsim::json_text_wert(r.body, j->text)) j->text = r.body.substr(0, 120);
     return;
   }
-  // Tage und Monate
-  std::vector<tsim::ZrTagIst> ist;
-  std::string csv_roh;
+  // Tage und Monate: Antwort und Tageswerte liegen im PSRAM (ESPHome nutzt für new/malloc nur den internen RAM)
+  tsim::ZrTagVec ist;
+  tsim::PsramString csv_roh;
   bool roh_weg = false;
   {
     tsim::Optionen o;
@@ -154,25 +153,29 @@ void Testgeraet::zr_job_lauf_(ZrJob *j) {
     // Erwartete Größe (ca. 48 Byte je Tag samt Chunk-Köpfen): Platz einmal anlegen statt beim Wachsen zu verdoppeln
     const size_t tage_erw = j->erw.tage_anzahl > 0 ? (size_t) j->erw.tage_anzahl : 40;
     o.reserve = std::min<size_t>(o.max_body, tage_erw * 48 + 4096);
-    const size_t noetig_block = o.reserve + 4096;
-    const size_t noetig_frei = o.reserve + tage_erw * sizeof(tsim::ZrTagIst) + 24576;
-    const size_t block = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), frei = esp_get_free_heap_size();
-    if (block < noetig_block || frei < noetig_frei) {
+    o.ziel = &csv_roh;
+    const size_t vek = tage_erw * sizeof(tsim::ZrTagIst) + 1024;
+    const bool psram = heap_caps_get_total_size(MALLOC_CAP_SPIRAM) > 0;
+    const uint32_t kap = psram ? MALLOC_CAP_SPIRAM : MALLOC_CAP_INTERNAL;   // ohne PSRAM geht alles in den internen RAM
+    const size_t block = heap_caps_get_largest_free_block(kap), frei = heap_caps_get_free_size(kap);
+    const size_t noetig_block = std::max(o.reserve, vek) + 4096, noetig_frei = o.reserve + vek + 16384;
+    const size_t intern = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+    if (block < noetig_block || frei < noetig_frei || intern < 32768) {
       // std::bad_alloc würde den ESP abstürzen lassen (Ausnahmen sind abgeschaltet): lieber sauber abbrechen
-      char m[120];
-      snprintf(m, sizeof(m), "zu wenig Speicher für /tage.csv: größter Block %u kB (nötig %u), frei %u kB (nötig %u)",
-               (unsigned) (block / 1024), (unsigned) (noetig_block / 1024), (unsigned) (frei / 1024), (unsigned) (noetig_frei / 1024));
+      char m[160];
+      snprintf(m, sizeof(m), "zu wenig Speicher für /tage.csv: %s Block %u kB (nötig %u), frei %u kB (nötig %u), intern frei %u kB (nötig 32)",
+               psram ? "PSRAM" : "RAM", (unsigned) (block / 1024), (unsigned) (noetig_block / 1024), (unsigned) (frei / 1024),
+               (unsigned) (noetig_frei / 1024), (unsigned) (intern / 1024));
       j->code = -3;
       j->text = m;
       return;
     }
     tsim::Antwort r = tsim::anfrage(j->z, "GET", "/tage.csv", o);
     if (r.code != 200) { j->code = r.code; j->text = "/tage.csv: HTTP " + std::to_string(r.code); return; }
-    if (r.body.compare(0, 5, "Datum") != 0) tsim::entchunken_inplace(r.body);
-    ist = tsim::tage_csv_lesen(r.body);
-    csv_roh.swap(r.body);
+    if (csv_roh.compare(0, 5, "Datum") != 0) tsim::entchunken_inplace(csv_roh);
+    ist = tsim::tage_csv_lesen(csv_roh);
     // Bei vielen Tagen die Rohdaten nicht festhalten (Speicher): die Ist-Werte stehen auch in der Ablauf-CSV
-    if (ist.size() > 400) { std::string().swap(csv_roh); roh_weg = true; }
+    if (ist.size() > 400) { tsim::PsramString().swap(csv_roh); roh_weg = true; }
   }
   tsim::Optionen o;
   o.max_body = 16384;
@@ -186,9 +189,21 @@ void Testgeraet::zr_job_lauf_(ZrJob *j) {
   j->code = 200;
   if (j->erg.fehler) {
     j->roh = roh_weg ? std::string("# /tage.csv: bei vielen Tagen nicht aufgehoben (Speicher), Ist-Werte stehen in /zeitreise.csv\r\n")
-                     : "# /tage.csv\r\n" + csv_roh + "\r\n";
+                     : "# /tage.csv\r\n" + std::string(csv_roh.c_str(), csv_roh.size()) + "\r\n";
     j->roh += "# Monate (JSON)\r\n" + mj + "\r\n";
   }
+}
+
+// Speicherstand für den Ablauf-Log: interner RAM und PSRAM getrennt
+static std::string heap_text() {
+  char b[200];
+  snprintf(b, sizeof(b), "Heap intern: frei %u kB, Block %u kB, Minimum %u kB · PSRAM: frei %u kB, Block %u kB",
+           (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+           (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024),
+           (unsigned) (heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
+           (unsigned) (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
+           (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024));
+  return b;
 }
 
 bool Testgeraet::zr_plan_() const { return plan_ >= 0 && zr_ablauf_.size() > 0; }
@@ -365,8 +380,23 @@ void Testgeraet::zr_loop_(uint32_t jetzt) {
         zr_job_(0, "GET", "/text_sensor/Monate");
         zr_phase_ = 1;
       } else {
-        if (j->code == 200 && j->text.find("\\\"k\\\"") != std::string::npos) { zr_log_("Prüfling %s liefert Monatswerte", p_.ziel().host.c_str()); zr_weiter_(); }
-        else if (j->code == 401) zr_abbruch_("Prüfling verlangt Anmeldung – Benutzer/Passwort für den Prüfling eintragen");
+        if (zr_phase_ == 1 && j->code == 200 && j->text.find("\\\"k\\\"") != std::string::npos) {
+          zr_log_("Prüfling %s liefert Monatswerte", p_.ziel().host.c_str());
+          pr_firmware_.clear();
+          zr_job_(0, "GET", "/text_sensor/Projektversion");   // Version und Bauzeit des Prüflings für die Debug-Ausgabe (nicht kritisch)
+          zr_phase_ = 2;
+        } else if (zr_phase_ == 2) {
+          std::string v;
+          if (j->code == 200 && tsim::json_text_wert(j->text, v)) pr_firmware_ = v;
+          zr_job_(0, "GET", "/text_sensor/Firmware%20gebaut");
+          zr_phase_ = 3;
+        } else if (zr_phase_ == 3) {
+          std::string v;
+          if (j->code == 200 && tsim::json_text_wert(j->text, v)) pr_firmware_ += (pr_firmware_.empty() ? "" : " · gebaut ") + v;
+          if (pr_firmware_.empty()) pr_firmware_ = "unbekannt";
+          zr_log_("Prüfling-Firmware: %s · Testgerät-Firmware: gebaut %s", pr_firmware_.c_str(), firmware_.c_str());
+          zr_weiter_();
+        } else if (j->code == 401) zr_abbruch_("Prüfling verlangt Anmeldung – Benutzer/Passwort für den Prüfling eintragen");
         else zr_abbruch_("Prüfling liefert keine Monatswerte (HTTP " + std::to_string(j->code) +
                          ") – nötig ist ein ESP32-Prüfling mit Dashboard (Version ab 1.6)");
       }
@@ -505,16 +535,14 @@ void Testgeraet::zr_pruefung_fertig_() {
     zr_ablauf_fehler_++;
     if (!zr_erste_fehl_) zr_erste_fehl_ = zr_pruefungen_;
     zr_log_("Prüfung %d: Abruf fehlgeschlagen – %s", zr_pruefungen_, j ? j->text.c_str() : "?");
-    zr_log_("  Heap: frei %u kB, größter Block %u kB, Minimum seit Start %u kB", (unsigned) (esp_get_free_heap_size() / 1024),
-            (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024), (unsigned) (esp_get_minimum_free_heap_size() / 1024));
+    zr_log_("  %s", heap_text().c_str());
     return;
   }
   zr_log_("Prüfung %d: %d Tage und %d Monate gelesen · geprüft %d Tage, %d Monatsanfänge, %d Monatssummen · %d Abweichung(en)%s",
           zr_pruefungen_, j->tage_n, j->monate_n, j->erg.tage_geprueft, j->erg.monate_geprueft, j->erg.summen_geprueft,
           j->erg.fehler, j->erg.pv ? " · PV mit" : "");
   if (j->erg.hinweise) zr_log_("  Hinweis: %d Monatsanfang(e) mit PV-Stand von vor dem Sprung (Simulation, kein Fehler)", j->erg.hinweise);
-  zr_log_("  Heap: frei %u kB, größter Block %u kB, Minimum seit Start %u kB", (unsigned) (esp_get_free_heap_size() / 1024),
-          (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024), (unsigned) (esp_get_minimum_free_heap_size() / 1024));
+  zr_log_("  %s", heap_text().c_str());
   if (j->erg.fehler) {
     size_t a = 0;
     for (int n = 0; n < 4 && a < j->erg.meldungen.size(); n++) {
@@ -595,6 +623,7 @@ std::string Testgeraet::zr_csv_() {
   snprintf(b, sizeof(b), "Plan;%s\r\nGestartet;%s\r\nBasisjahr;%d\r\n", zr_plan_name_.c_str(),
            zr_start_echt_ ? uhr_sek(zr_start_echt_).c_str() : "", zr_basisjahr_);
   o += b;
+  o += "Testgerät-Firmware;gebaut " + firmware_ + "\r\nPrüfling-Firmware;" + (pr_firmware_.empty() ? std::string("(noch nicht abgefragt)") : pr_firmware_) + "\r\n";
   if (!zr_stand_.empty()) o += "Stand;" + zr_stand_ + "\r\n";
   o += "Ergebnis;" + (zr_ergebnis_text_.empty() ? std::string("(läuft)") : zr_ergebnis_text_) + "\r\n";
   o += "\r\n# Abweichungen der letzten Prüfung\r\n" + (zr_erg_.meldungen.empty() ? std::string("keine\r\n") : zr_erg_.meldungen);

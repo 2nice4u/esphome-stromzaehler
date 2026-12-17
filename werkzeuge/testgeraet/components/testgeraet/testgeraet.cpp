@@ -655,6 +655,8 @@ std::string Testgeraet::status_json() {
   js_esc(o, start_grund_);
   o += "\",\"abs\":\"";
   js_esc(o, absturz_);
+  o += "\",\"fw\":\"";
+  js_esc(o, firmware_);
   o += "\"}}";
   return o;
 }
