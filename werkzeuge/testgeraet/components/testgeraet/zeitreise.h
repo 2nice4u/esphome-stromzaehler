@@ -16,7 +16,7 @@ namespace tsim {
 // Schnappschuss der Simulator-Zählerstände (kWh): art 0 = Mitternacht (tag = Datum, das um 0:00 beginnt),
 // art 1 = Wiederkehr nach Stromausfall (tag = Datum, an dem der Prüfling wieder lief)
 struct ZrSchnapp { int64_t tag; double bez, ein, pv; bool an; uint8_t art; };
-struct ZrTagIst { int64_t tag; double b, e, p; bool hb, he, hp, merk; };
+struct ZrTagIst { int64_t tag; float b, e, p; bool hb, he, hp, merk; };   // float: 1827 Tage passen so in ca. 44 kB
 struct ZrMonat { int64_t ym; int tag; double i, e, p; bool hi, he, hp; };   // ym = Jahr*12 + Monat-1, tag 0 = genau 0:00 am 1.
 
 inline std::string datum_text(int64_t tag) {
@@ -39,17 +39,23 @@ inline int64_t tag_ym(int64_t tag) { int y; unsigned m, d; datum_teile(tag, y, m
 inline std::string ym_text(int64_t ym) { char b[12]; snprintf(b, sizeof(b), "%02d.%04d", (int) (ym % 12) + 1, (int) (ym / 12)); return b; }
 
 // Antwort mit "Transfer-Encoding: chunked" zusammensetzen (Größenzeilen entfernen)
-inline std::string entchunken(const std::string &s) {
-  std::string o;
-  size_t i = 0;
+// Chunked-Antwort in derselben Zeichenkette zusammenschieben (ohne zweite Kopie – spart beim ESP Speicher)
+inline void entchunken_inplace(std::string &s) {
+  size_t i = 0, o = 0;
   while (i < s.size()) {
     const size_t e = s.find("\r\n", i);
     if (e == std::string::npos) break;
     const long n = strtol(s.c_str() + i, nullptr, 16);
-    if (n <= 0) break;
-    o.append(s, e + 2, (size_t) n);
+    if (n <= 0 || e + 2 + (size_t) n > s.size()) break;
+    if (o != e + 2) memmove(&s[o], &s[e + 2], (size_t) n);   // o liegt immer vor dem Lesestand
+    o += (size_t) n;
     i = e + 2 + (size_t) n + 2;
   }
+  s.resize(o);
+}
+inline std::string entchunken(const std::string &s) {
+  std::string o = s;
+  entchunken_inplace(o);
   return o;
 }
 // deutsche Zahl ("8,20") oder leer
@@ -62,24 +68,47 @@ inline bool zahl_de(const std::string &t, double &v) {
   return e != x.c_str();
 }
 // /tage.csv des Prüflings: "Datum;Bezug (kWh);Einspeisung (kWh);PV (kWh);Hinweis", Datum JJJJ-MM-TT
+inline bool zahl_de_z(const char *a, const char *b, double &v) {
+  if (a >= b || b - a > 31) return false;
+  char x[32];
+  size_t n = 0;
+  for (const char *p = a; p < b; p++) x[n++] = *p == ',' ? '.' : *p;
+  x[n] = 0;
+  char *e = nullptr;
+  v = strtod(x, &e);
+  return e != x;
+}
+// Liest direkt im Text, ohne Zwischenkopien je Zeile; der Vektor wird einmal in der nötigen Größe angelegt
 inline std::vector<ZrTagIst> tage_csv_lesen(const std::string &csv) {
   std::vector<ZrTagIst> r;
-  size_t i = 0;
-  while (i < csv.size()) {
-    size_t e = csv.find('\n', i);
-    if (e == std::string::npos) e = csv.size();
-    std::string z = csv.substr(i, e - i);
-    i = e + 1;
-    if (!z.empty() && z.back() == '\r') z.pop_back();
-    if (z.size() < 11 || z[4] != '-' || z[7] != '-') continue;
-    std::vector<std::string> f;
-    size_t a = 0;
-    for (;;) { size_t b = z.find(';', a); f.push_back(z.substr(a, b == std::string::npos ? std::string::npos : b - a)); if (b == std::string::npos) break; a = b + 1; }
-    while (f.size() < 5) f.push_back("");
+  size_t zeilen = 0;
+  for (char c : csv) if (c == '\n') zeilen++;
+  r.reserve(zeilen + 1);
+  const char *p = csv.data(), *ende = p + csv.size();
+  while (p < ende) {
+    const char *e = static_cast<const char *>(memchr(p, '\n', (size_t) (ende - p)));
+    if (e == nullptr) e = ende;
+    const char *z = p, *ze = e;
+    p = e + 1;
+    if (ze > z && ze[-1] == '\r') ze--;
+    if (ze - z < 11 || z[4] != '-' || z[7] != '-') continue;
+    const char *fa[5], *fe[5];
+    int nf = 0;
+    const char *a = z;
+    for (;;) {
+      const char *s = static_cast<const char *>(memchr(a, ';', (size_t) (ze - a)));
+      fa[nf] = a; fe[nf] = s ? s : ze; nf++;
+      if (s == nullptr || nf == 5) break;
+      a = s + 1;
+    }
+    for (int k = nf; k < 5; k++) fa[k] = fe[k] = ze;
     ZrTagIst t{};
-    t.tag = tage_aus_datum(atoi(z.c_str()), (unsigned) atoi(z.c_str() + 5), (unsigned) atoi(z.c_str() + 8));
-    t.hb = zahl_de(f[1], t.b); t.he = zahl_de(f[2], t.e); t.hp = zahl_de(f[3], t.p);
-    t.merk = !f[4].empty();
+    t.tag = tage_aus_datum(atoi(z), (unsigned) atoi(z + 5), (unsigned) atoi(z + 8));
+    double v = 0;
+    t.hb = zahl_de_z(fa[1], fe[1], v); t.b = (float) v;
+    t.he = zahl_de_z(fa[2], fe[2], v); t.e = (float) v;
+    t.hp = zahl_de_z(fa[3], fe[3], v); t.p = (float) v;
+    t.merk = fe[4] > fa[4];
     r.push_back(t);
   }
   return r;
@@ -140,7 +169,7 @@ struct ZrErwartung {
                                // sich aus den erwarteten Monatsanfängen (überschreibt die beiden Werte oben)
 };
 struct ZrErgebnis {
-  int tage_geprueft = 0, monate_geprueft = 0, summen_geprueft = 0, fehler = 0;
+  int tage_geprueft = 0, monate_geprueft = 0, summen_geprueft = 0, fehler = 0, hinweise = 0;
   bool pv = false;
   std::string meldungen;       // erste Abweichungen, je Zeile
   std::string csv;             // Debug: Tage und Monate mit Soll/Ist
@@ -190,13 +219,18 @@ inline ZrErgebnis zr_vergleich(const std::vector<ZrSchnapp> &soll, const std::ve
   int pv_null = 0;   // Tage mit PV-Soll, aber 0 beim Prüfling (Hinweis am Ende)
   int leer = 0;   // Tage ohne Soll und ohne Wert (übersprungen) – in der CSV zusammengefasst
   auto leer_raus = [&]() { if (leer) { snprintf(b, sizeof(b), "…;;;;;;;;%d Tage ohne Wert (übersprungen)\r\n", leer); r.csv += b; leer = 0; } };
+  // Bei langen Listen (Überlauf, bis 1827 Tage) stehen unauffällige Tage nur gezählt in der CSV (die ersten und letzten 5
+  // einzeln) – die Datei bliebe sonst über 100 kB groß und wäre für den ESP zu viel Speicher
+  const bool kompakt = ist.size() > 150;
+  int ok_n = 0;
+  auto ok_raus = [&]() { if (ok_n) { snprintf(b, sizeof(b), "…;;;;;;;;%d Tage ok (nicht einzeln aufgeführt)\r\n", ok_n); r.csv += b; ok_n = 0; } };
   for (int64_t d = von; d <= bis && d - von < 4000; d++) {
     auto a = mitt.find(d), z = mitt.find(d + 1);
     const ZrTagIst *ii = finde(d);
     const bool hat_soll = a != mitt.end() && z != mitt.end() && a->second.an && z->second.an;
     if (!hat_soll && ii == nullptr) continue;
     const ZrTagIst t = ii != nullptr ? *ii : ZrTagIst{d, 0, 0, 0, false, false, false, false};
-    if (!hat_soll && !t.hb && !t.he && !t.hp && !t.merk && d != erw.erster_tag) { leer++; continue; }
+    if (!hat_soll && !t.hb && !t.he && !t.hp && !t.merk && d != erw.erster_tag) { ok_raus(); leer++; continue; }
     leer_raus();
     std::string erg;
     double sb = 0, se = 0, sp = 0;
@@ -218,11 +252,14 @@ inline ZrErgebnis zr_vergleich(const std::vector<ZrSchnapp> &soll, const std::ve
       }
     } else erg = d == erw.erster_tag ? "nicht geprüft (Start)" : "nicht geprüft (Sprung/Strom aus)";
     if (d == erw.erster_tag && ii != nullptr && !t.merk) { erg += "; Starttag nicht als unvollständig markiert"; fehler("Starttag " + datum_text(d) + " nicht als unvollständig markiert"); }
+    if (kompakt && erg == "ok" && !t.merk && d - von >= 5 && bis - d >= 5) { ok_n++; continue; }
+    ok_raus();
     snprintf(b, sizeof(b), "%s;%s;%s;%s;%s;%s;%s;%s;%s\r\n", datum_text(d).c_str(), f2(hat_soll, sb).c_str(), f2(t.hb, t.b).c_str(),
              f2(hat_soll, se).c_str(), f2(t.he, t.e).c_str(), f2(hat_soll, sp).c_str(), f2(t.hp, t.p).c_str(), t.merk ? "unvollständig" : "", erg.c_str());
     r.csv += b;
   }
   leer_raus();
+  ok_raus();
   // Monatsanfänge: Mitternacht am 1. mit Strom → genau (Kennung Tag 0); 1. verpasst und danach Wiederkehr im selben
   // Monat → nachträglich (Kennung = Tag der Wiederkehr)
   std::map<int64_t, ZrMonat> mi;
@@ -262,10 +299,19 @@ inline ZrErgebnis zr_vergleich(const std::vector<ZrSchnapp> &soll, const std::ve
       if (!genau && f->second.tag != dd) ab += " Kennung Tag " + std::to_string(f->second.tag) + " statt " + std::to_string(dd);
       if (!f->second.hi || std::fabs(f->second.i - s.bez) > tol) ab += " Bezug";
       if (!f->second.he || std::fabs(f->second.e - s.ein) > tol) ab += " Einsp.";
-      if (r.pv && f->second.hp && std::fabs(f->second.p - s.pv) > tol + 0.02) ab += " PV";
+      bool pv_hinweis = false;
+      if (r.pv && f->second.hp && std::fabs(f->second.p - s.pv) > tol + 0.02) {
+        // Nachträglicher Anfang direkt nach einem Zeitsprung: der Prüfling nimmt den PV-Stand von vor dem Sprung (bis zu
+        // einigen Sekunden alt). In der Simulation wächst PV beim Sprung auf einmal stark – im echten Betrieb nicht.
+        // Liegt der Wert nur darunter, ist es ein Hinweis; darüber oder fehlend bleibt es ein Fehler.
+        if (!genau && f->second.p < s.pv) pv_hinweis = true;
+        else ab += " PV";
+      }
       r.monate_geprueft++;
-      if (ab.empty()) erg = "ok";
-      else {
+      if (ab.empty()) {
+        erg = pv_hinweis ? "ok (Hinweis: PV-Stand vom Sprung, Soll " + f2(true, s.pv) + ")" : "ok";
+        if (pv_hinweis) r.hinweise++;
+      } else {
         erg = "ABWEICHUNG:" + ab;
         snprintf(b, sizeof(b), "Monatsanfang %s:%s – Soll %.2f/%.2f, Ist %.2f/%.2f kWh", ym_text(kv.first).c_str(), ab.c_str(), s.bez, s.ein, f->second.i, f->second.e);
         fehler(b);

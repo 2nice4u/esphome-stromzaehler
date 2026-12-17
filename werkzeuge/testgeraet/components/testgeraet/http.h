@@ -81,6 +81,7 @@ struct Antwort {
 struct Optionen {
   uint32_t timeout_ms = 8000;
   size_t max_body = 2048;
+  size_t reserve = 0;            // erwartete Größe: Platz einmal anlegen statt beim Wachsen zu verdoppeln (spart Speicher)
   uint32_t abbruch_ms = 0;       // > 0: nach so vielen ms aufhören zu lesen (absichtlicher Abbruch)
   uint32_t bytes_pro_s = 0;      // > 0: so langsam lesen
   bool nur_verbinden = false;    // Verbindung öffnen und halten (abbruch_ms lang), nichts senden
@@ -201,6 +202,7 @@ inline Antwort anfrage1_(const Ziel &z, const std::string &methode, const std::s
         if (w == std::string::npos) w = kopf.find("www-authenticate:");
         if (w != std::string::npos) a.auth = kopf.substr(w, kopf.find("\r\n", w) - w);
         a.body = kopf.substr(e + 4, o.max_body);
+        if (o.reserve > a.body.capacity()) a.body.reserve(std::min(o.reserve, o.max_body));
         inhalt_n = kopf.size() - (e + 4);
         merk_ende(kopf.data() + e + 4, inhalt_n);
         const std::string cl = kopfwert("content-length");

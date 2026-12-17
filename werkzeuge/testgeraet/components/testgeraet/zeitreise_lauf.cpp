@@ -4,6 +4,8 @@
 #include "testgeraet.h"
 #include <cstdarg>
 #include <pthread.h>
+#include <esp_heap_caps.h>
+#include <esp_system.h>
 
 namespace esphome::testgeraet {
 
@@ -144,15 +146,33 @@ void Testgeraet::zr_job_lauf_(ZrJob *j) {
   // Tage und Monate
   std::vector<tsim::ZrTagIst> ist;
   std::string csv_roh;
+  bool roh_weg = false;
   {
     tsim::Optionen o;
     o.max_body = 140000;
     o.timeout_ms = 30000;
+    // Erwartete Größe (ca. 48 Byte je Tag samt Chunk-Köpfen): Platz einmal anlegen statt beim Wachsen zu verdoppeln
+    const size_t tage_erw = j->erw.tage_anzahl > 0 ? (size_t) j->erw.tage_anzahl : 40;
+    o.reserve = std::min<size_t>(o.max_body, tage_erw * 48 + 4096);
+    const size_t noetig_block = o.reserve + 4096;
+    const size_t noetig_frei = o.reserve + tage_erw * sizeof(tsim::ZrTagIst) + 24576;
+    const size_t block = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), frei = esp_get_free_heap_size();
+    if (block < noetig_block || frei < noetig_frei) {
+      // std::bad_alloc würde den ESP abstürzen lassen (Ausnahmen sind abgeschaltet): lieber sauber abbrechen
+      char m[120];
+      snprintf(m, sizeof(m), "zu wenig Speicher für /tage.csv: größter Block %u kB (nötig %u), frei %u kB (nötig %u)",
+               (unsigned) (block / 1024), (unsigned) (noetig_block / 1024), (unsigned) (frei / 1024), (unsigned) (noetig_frei / 1024));
+      j->code = -3;
+      j->text = m;
+      return;
+    }
     tsim::Antwort r = tsim::anfrage(j->z, "GET", "/tage.csv", o);
     if (r.code != 200) { j->code = r.code; j->text = "/tage.csv: HTTP " + std::to_string(r.code); return; }
-    if (r.body.compare(0, 5, "Datum") != 0) r.body = tsim::entchunken(r.body);
+    if (r.body.compare(0, 5, "Datum") != 0) tsim::entchunken_inplace(r.body);
     ist = tsim::tage_csv_lesen(r.body);
     csv_roh.swap(r.body);
+    // Bei vielen Tagen die Rohdaten nicht festhalten (Speicher): die Ist-Werte stehen auch in der Ablauf-CSV
+    if (ist.size() > 400) { std::string().swap(csv_roh); roh_weg = true; }
   }
   tsim::Optionen o;
   o.max_body = 16384;
@@ -164,7 +184,11 @@ void Testgeraet::zr_job_lauf_(ZrJob *j) {
   j->monate_n = (int) mon.size();
   j->erg = tsim::zr_vergleich(j->soll, ist, mon, j->erw);
   j->code = 200;
-  if (j->erg.fehler) j->roh = "# /tage.csv\r\n" + csv_roh + "\r\n# Monate (JSON)\r\n" + mj + "\r\n";
+  if (j->erg.fehler) {
+    j->roh = roh_weg ? std::string("# /tage.csv: bei vielen Tagen nicht aufgehoben (Speicher), Ist-Werte stehen in /zeitreise.csv\r\n")
+                     : "# /tage.csv\r\n" + csv_roh + "\r\n";
+    j->roh += "# Monate (JSON)\r\n" + mj + "\r\n";
+  }
 }
 
 bool Testgeraet::zr_plan_() const { return plan_ >= 0 && zr_ablauf_.size() > 0; }
@@ -481,11 +505,16 @@ void Testgeraet::zr_pruefung_fertig_() {
     zr_ablauf_fehler_++;
     if (!zr_erste_fehl_) zr_erste_fehl_ = zr_pruefungen_;
     zr_log_("Prüfung %d: Abruf fehlgeschlagen – %s", zr_pruefungen_, j ? j->text.c_str() : "?");
+    zr_log_("  Heap: frei %u kB, größter Block %u kB, Minimum seit Start %u kB", (unsigned) (esp_get_free_heap_size() / 1024),
+            (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024), (unsigned) (esp_get_minimum_free_heap_size() / 1024));
     return;
   }
   zr_log_("Prüfung %d: %d Tage und %d Monate gelesen · geprüft %d Tage, %d Monatsanfänge, %d Monatssummen · %d Abweichung(en)%s",
           zr_pruefungen_, j->tage_n, j->monate_n, j->erg.tage_geprueft, j->erg.monate_geprueft, j->erg.summen_geprueft,
           j->erg.fehler, j->erg.pv ? " · PV mit" : "");
+  if (j->erg.hinweise) zr_log_("  Hinweis: %d Monatsanfang(e) mit PV-Stand von vor dem Sprung (Simulation, kein Fehler)", j->erg.hinweise);
+  zr_log_("  Heap: frei %u kB, größter Block %u kB, Minimum seit Start %u kB", (unsigned) (esp_get_free_heap_size() / 1024),
+          (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) / 1024), (unsigned) (esp_get_minimum_free_heap_size() / 1024));
   if (j->erg.fehler) {
     size_t a = 0;
     for (int n = 0; n < 4 && a < j->erg.meldungen.size(); n++) {

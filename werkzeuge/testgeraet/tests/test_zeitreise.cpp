@@ -33,8 +33,8 @@ int main() {
   std::vector<ZrTagIst> ist;
   ist.push_back({d0, 4.21, 0.1, 1.0, true, true, true, true});
   for (size_t i = 0; i + 1 < soll.size(); i++)
-    ist.push_back({soll[i].tag, std::round((soll[i + 1].bez - soll[i].bez) * 100) / 100, std::round((soll[i + 1].ein - soll[i].ein) * 100) / 100,
-                   std::round((soll[i + 1].pv - soll[i].pv) * 100) / 100, true, true, true, false});
+    ist.push_back({soll[i].tag, (float) (std::round((soll[i + 1].bez - soll[i].bez) * 100) / 100), (float) (std::round((soll[i + 1].ein - soll[i].ein) * 100) / 100),
+                   (float) (std::round((soll[i + 1].pv - soll[i].pv) * 100) / 100), true, true, true, false});
   // Monate: laufender Monat Feb genau (Stand am 1.2.), davor Jan nachträglich ab 25.
   const ZrSchnapp &feb = soll[6];   // 01.02.2028
   CHECK(datum_text(feb.tag) == "01.02.2028");
@@ -117,6 +117,50 @@ int main() {
     CHECK(r6.fehler == 3);
     CHECK(r6.meldungen.find("Hinweis: PV beim Prüfling an 3 Tag") != std::string::npos);
     CHECK(zr_vergleich(soll, ist2, mon, erw).meldungen.find("Hinweis") == std::string::npos);
+  }
+  // PV bei nachträglichem Monatsanfang direkt nach einem Zeitsprung: niedriger = Hinweis, höher = Fehler
+  {
+    const int64_t d7 = tage_aus_datum(2028, 1, 25);
+    std::vector<ZrSchnapp> s7 = {{d7, 23000, 400, 5000, true, 1}};
+    std::vector<ZrTagIst> t7 = {{d7 + 1, 1, 0, 1, true, true, true, false}};
+    const int64_t ym7 = 2028 * 12 + 0;
+    ZrErwartung e7;
+    std::vector<ZrMonat> m7 = {{ym7, 25, 23000, 400, 4900, true, true, true}};
+    ZrErgebnis r7 = zr_vergleich(s7, t7, m7, e7);
+    CHECK(r7.fehler == 0 && r7.hinweise == 1 && r7.monate_geprueft == 1);
+    CHECK(r7.csv.find("ok (Hinweis: PV-Stand vom Sprung") != std::string::npos);
+    m7[0].p = 5100;
+    CHECK(zr_vergleich(s7, t7, m7, e7).fehler == 1);
+    m7[0].p = 4900; m7[0].i = 22000;   // Bezug falsch bleibt ein Fehler
+    CHECK(zr_vergleich(s7, t7, m7, e7).fehler == 1);
+  }
+  // Überlauf-Größe: 1827 Tage lesen (chunked, in place) und prüfen, CSV bleibt klein
+  {
+    const int64_t d8 = tage_aus_datum(2028, 1, 1);
+    std::vector<ZrSchnapp> s8; std::vector<ZrTagIst> t8; std::vector<ZrMonat> m8;
+    double b8 = 20000, e8 = 300, p8 = 1000;
+    s8.push_back({d8, b8, e8, p8, true, 0});
+    for (int i = 0; i < 1827; i++) {
+      const double db = std::round((9 + (i % 7) * 0.37) * 100) / 100, de = std::round((0.2 + (i % 5) * 0.11) * 100) / 100, dp = std::round((1 + (i % 11) * 0.43) * 100) / 100;
+      b8 += db; e8 += de; p8 += dp;
+      t8.push_back({d8 + i, (float) db, (float) de, (float) dp, true, true, true, i == 0});
+      s8.push_back({d8 + i + 1, b8, e8, p8, true, 0});
+    }
+    for (auto &x : s8) { int y; unsigned m, d; datum_teile(x.tag, y, m, d); if (d == 1) m8.push_back({(int64_t) y * 12 + m - 1, 0, x.bez, x.ein, x.pv, true, true, true}); }
+    const std::string csv8 = csv_von(t8);
+    std::string roh8 = chunked(csv8);
+    entchunken_inplace(roh8);
+    CHECK(roh8 == csv8);
+    auto i8 = tage_csv_lesen(roh8);
+    CHECK(i8.size() == 1827);
+    ZrErwartung ew8; ew8.erster_tag = d8; ew8.tage_anzahl = 1827;
+    ZrErgebnis r8 = zr_vergleich(s8, i8, m8, ew8);
+    printf("Überlauf-Größe: %d Tage, %d Monate, %d Summen, %d Fehler, CSV %zu Byte %s", r8.tage_geprueft, r8.monate_geprueft, r8.summen_geprueft, r8.fehler, r8.csv.size(), r8.meldungen.c_str());
+    CHECK(r8.fehler == 0 && r8.tage_geprueft >= 1820 && r8.csv.size() < 12000);
+    CHECK(r8.csv.find("Tage ok (nicht einzeln aufgeführt)") != std::string::npos);
+    i8[500].b += 1;   // eine Abweichung wird einzeln aufgeführt
+    ZrErgebnis r9 = zr_vergleich(s8, i8, m8, ew8);
+    CHECK(r9.fehler >= 1 && r9.csv.find("ABWEICHUNG: Bezug") != std::string::npos);
   }
   printf(fails ? "%d FEHLER\n" : "alles ok\n", fails);
   return fails != 0;
