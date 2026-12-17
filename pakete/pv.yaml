@@ -166,10 +166,14 @@ script:
             else
               snprintf(b, sizeof(b), "%d von %d Wechselrichter erreichbar", e.erreichbar, e.wr);
             // Gesamtertrag nur übernehmen, wenn plausibel (nie 0, nie rückwärts)
+            // pv_tot_ms nur dann setzen, wenn der Wert wirklich übernommen wurde (sonst gälte ein alter Wert als frisch)
             if (!std::isnan(e.gesamt) && e.gesamt > 0 &&
-                (std::isnan(id(pv_tot)) || e.gesamt >= id(pv_tot) - 0.001f))
+                (std::isnan(id(pv_tot)) || e.gesamt >= id(pv_tot) - 0.001f)) {
+              if (id(pv_tot_ms) == 0)
+                ESP_LOGI("pv", "Erster Gesamtertrag seit dem Start: %.2f kWh (gespeichert war %.2f kWh)", e.gesamt, id(pv_tot));
               id(pv_tot) = e.gesamt;
-            if (!std::isnan(e.gesamt) && e.gesamt > 0) id(pv_tot_ms) = millis();
+              id(pv_tot_ms) = millis();
+            }
           }
           id(pv_msg) = e.namen.empty() ? std::string(b) : e.namen + " · " + b;
           // Tageswechsel für "PV heute"
@@ -210,6 +214,7 @@ interval:
           // "frisch": der Gesamtertrag kam in der letzten Minute von der Quelle (nach dem Start steht in pv_tot noch der
           // gespeicherte Wert von vor dem Ausfall) – monate.yaml wartet damit beim nachträglichen Monatsanfang
           id(pv_stand_ok) = id(pv_st) != "aus" && id(pv_tot_ms) != 0 && millis() - id(pv_tot_ms) < 60000;
+          id(pv_stand_ms) = id(pv_tot_ms);   // Zeitpunkt der Abfrage, aus der pv_stand stammt
   # Hausverbrauch bei jedem neuen Zählerwert neu berechnen – so oft wie „Leistung jetzt“ (mit dem letzten PV-Wert)
   - interval: 250ms
     then:

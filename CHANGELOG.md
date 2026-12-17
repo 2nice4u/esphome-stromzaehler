@@ -32,6 +32,8 @@
 - **PV-Monatsanfang nach Stromausfall:** Fällt der Strom über den Monatswechsel aus, übernimmt der nachträgliche
   Monatsanfang den PV-Stand erst, wenn er frisch von der Quelle kam (vorher: der gespeicherte Stand von vor dem
   Ausfall, die PV in der Zwischenzeit fehlte). Bis dahin bleibt der PV-Wert leer und wird mit „ab Tag x“ nachgetragen.
+  Verschärft: Der Stand muss aus einer Abfrage stammen, die nach dem Setzen des Monatsanfangs kam, und gilt nur als frisch,
+  wenn der Wert wirklich übernommen wurde. Neue Logzeilen (`pv`, `monat`) zeigen, welchen PV-Stand das Gerät nimmt.
 - **Zeitserver einstellbar:** „Zeitserver“ (leer = pool.ntp.org) unter Diagnose bzw. in HA, z. B. der Router in
   einem Netz ohne Internet. ESP32-Dashboard zusätzlich „Uhrzeit des Geräts“ und **Statistik löschen** (Monate, Tage,
   Spitzen, Verlauf).

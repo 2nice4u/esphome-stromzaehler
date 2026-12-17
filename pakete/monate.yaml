@@ -26,6 +26,15 @@ globals:
     type: uint8_t
     restore_value: true
     initial_value: "0"
+  # nachträglicher Monatsanfang: PV-Stand fehlt noch und kommt erst aus einer Abfrage nach m0_pv_seit (millis)
+  - id: m0_pv_wartet
+    type: bool
+    restore_value: false
+    initial_value: "false"
+  - id: m0_pv_seit
+    type: uint32_t
+    restore_value: false
+    initial_value: "0"
   - id: m_pv
     type: float[24]
     restore_value: true
@@ -56,19 +65,24 @@ script:
     then:
       - lambda: |-
           for (int i = 0; i < 24; i++) { id(m_imp)[i] = NAN; id(m_exp)[i] = NAN; id(m_kennung)[i] = 0; id(m_pv)[i] = NAN; id(m_pv_ab)[i] = 0; }
-          id(m0_pv) = NAN; id(m0_pv_ab) = 0;
+          id(m0_pv) = NAN; id(m0_pv_ab) = 0; id(m0_pv_wartet) = false;
       - component.update: monate
   # nach kern.yaml (neuer Monatsanfang gesetzt): PV-Stand dazu, dann ans Dashboard
   - id: !extend monat_setzen
     then:
       - lambda: |-
-          // Nachträglicher Anfang (Kennung ≠ 0, z. B. nach einem Stromausfall über den Monatswechsel): den PV-Stand nur
-          // übernehmen, wenn er frisch abgefragt wurde. Sonst wäre es der Stand von vor dem Ausfall (die PV, die in der
-          // Zwischenzeit kam, fehlte). Das Intervall unten trägt ihn dann nach, sobald die Quelle antwortet.
-          if (kennung % 32 != 0 && !id(pv_stand_ok)) {
+          // Nachträglicher Anfang (Kennung ≠ 0, z. B. nach einem Stromausfall über den Monatswechsel): den PV-Stand erst
+          // aus einer Abfrage übernehmen, die NACH diesem Moment kam. Sonst wäre es der Stand von vor dem Ausfall (die PV,
+          // die in der Zwischenzeit kam, fehlte). Das Intervall unten trägt ihn nach, sobald die Quelle antwortet.
+          if (kennung % 32 != 0) {
             id(m0_pv) = NAN;
             id(m0_pv_ab) = 0;
+            id(m0_pv_wartet) = true;
+            id(m0_pv_seit) = millis();
+            ESP_LOGI("monat", "PV-Stand für den Monatsanfang: warte auf frische Abfrage (aktuell %.2f kWh, frisch=%d)",
+                     id(pv_stand), (int) id(pv_stand_ok));
           } else {
+            id(m0_pv_wartet) = false;
             id(m0_pv) = id(pv_stand);
             id(m0_pv_ab) = (uint8_t) (kennung % 32);
           }
@@ -82,8 +96,13 @@ interval:
           auto jetzt = id(sntp_time).now();
           if (!jetzt.is_valid() || id(monat0)[2] == 0 || !std::isnan(id(m0_pv)) || std::isnan(id(pv_stand)) || !id(pv_stand_ok)) return;
           if ((uint32_t) id(monat0)[2] / 32u != zs_monat(jetzt)) return;   // Monatswechsel steht noch aus
+          // nachträglicher Monatsanfang: nur eine Abfrage, die nach dem Setzen kam (pv_stand_ms neuer als m0_pv_seit)
+          if (id(m0_pv_wartet) && (id(pv_stand_ms) == 0 || (int32_t) (id(pv_stand_ms) - id(m0_pv_seit)) <= 0)) return;
           id(m0_pv) = id(pv_stand);
           id(m0_pv_ab) = jetzt.day_of_month <= 1 ? 1 : jetzt.day_of_month;
+          ESP_LOGI("monat", "PV-Stand für den Monatsanfang übernommen: %.2f kWh (ab Tag %d%s)", id(pv_stand),
+                   (int) id(m0_pv_ab), id(m0_pv_wartet) ? ", nach frischer Abfrage" : "");
+          id(m0_pv_wartet) = false;
           id(monate).update();
 
 button:

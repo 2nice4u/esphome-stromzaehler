@@ -125,6 +125,10 @@ globals:
     type: bool
     restore_value: false
     initial_value: "false"
+  - id: pv_stand_ms         # millis der PV-Abfrage, aus der pv_stand stammt, 0 = keine seit dem Start (setzt pv.yaml)
+    type: uint32_t
+    restore_value: false
+    initial_value: "0"
   - id: zaehler_last_ms     # letzte Zählerdaten (millis), 0 = noch keine
     type: uint32_t
     restore_value: false
