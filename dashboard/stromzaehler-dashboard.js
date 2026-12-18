@@ -266,12 +266,15 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
 .btn2{background:var(--ne);color:var(--t1)}
 .mtw{max-height:330px;overflow:auto;margin:0 -2px}
 table.mt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
-.mt th{font-weight:500;font-size:12px;color:var(--t2);text-align:right;padding:4px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:var(--card);white-space:nowrap}
-.mt td{text-align:right;padding:5px 4px;border-bottom:1px solid var(--bd);white-space:nowrap}
+.mt th{font-weight:500;font-size:12px;color:var(--t2);text-align:right;padding:7px 8px;border-bottom:1px solid var(--inbd,var(--ring));position:sticky;top:0;background:var(--ring);white-space:nowrap}
+.mt td{text-align:right;padding:7px 8px;white-space:nowrap}
 .mt th:first-child,.mt td:first-child{text-align:left}
-.mt .u{display:block;font-size:11px;color:var(--t2)}
-.mt tr.cur td{background:var(--tile)}
-.mt tr.sum td{font-weight:600;border-bottom:none}
+.mt .u{display:block;font-size:11px;color:var(--t2);margin-top:1px}
+.mt tr:nth-child(even) td{background:var(--tile)}
+@media(hover:hover){.mt tr:not(:first-child):hover td{background:var(--ring)}}
+.mt tr.cur td{background:color-mix(in srgb,var(--bl) 12%,var(--card))}
+.mt tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--bl)}
+.mt tr.sum td{font-weight:600}
 @media(max-width:520px){.mt.pv .stc{display:none}}
 @media(max-width:520px){.mt{font-size:12px}.mt th,.mt td{padding:4px 2px}.mt .eh{display:none}.mt .u{font-size:10px;white-space:normal}}
 .chip{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--ne);color:var(--t2);font-weight:600;margin-left:4px}
@@ -930,14 +933,14 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       const mitPv = ms.some(m => isNum(m.pv));
       const zeilen = ms.map(m => {
         const k = monatKosten(m, tl);
-        const pvz = !mitPv ? '' : `<td>${isNum(m.pv) ? num(m.pv, 1) + '<span class="eh"> kWh</span>' : '–'}${isNum(m.eigen) ? `<span class="u">eigen ${num(m.eigen, 1)}${k && isNum(k.g) ? ' · ' + euro(k.g) : ''}</span>` : m.pvAb ? `<span class="u">ab ${m.pvAb}.</span>` : ''}</td>`;
+        const pvz = !mitPv ? '' : `<td>${isNum(m.pv) ? num(m.pv, 1) + '' : '–'}${isNum(m.eigen) ? `<span class="u">eigen ${num(m.eigen, 1)}${k && isNum(k.g) ? ' · ' + euro(k.g) : ''}</span>` : m.pvAb ? `<span class="u">ab ${m.pvAb}.</span>` : ''}</td>`;
         const notiz = [m.lauf ? 'bis jetzt' : '', m.ab ? 'ab ' + m.ab + '.' : '', m.bisNach ? 'bis ' + m.bisNach + '. ' + MONK[(ymMon(m.ym) + 1) % 12] : ''].filter(Boolean).join(' · ');
         const ksub = k ? ct(k.ap) + (k.wechsel ? ' · anteilig' : '') + (isNum(k.v) && k.v > 0 ? ' · −' + euro(k.v) : '') : (tl.length ? '' : 'kein Tarif');
         return `<tr${m.lauf ? ' class="cur"' : ''}><td>${ymKurz(m.ym)}${notiz ? `<span class="u">${notiz}</span>` : ''}</td><td class="stc">${num(m.zi, 2)}${isNum(m.ze) ? `<span class="u">Einsp. ${num(m.ze, 2)}</span>` : ''}</td>` +
-          `<td>${isNum(m.b) ? num(m.b, 1) + '<span class="eh"> kWh</span>' : '–'}</td><td>${isNum(m.e) ? num(m.e, 1) + '<span class="eh"> kWh</span>' : '–'}</td>${pvz}<td>${k ? euro(k.k) : '–'}${ksub ? `<span class="u">${ksub}</span>` : ''}</td></tr>`;
+          `<td>${isNum(m.b) ? num(m.b, 1) + '' : '–'}</td><td>${isNum(m.e) ? num(m.e, 1) + '' : '–'}</td>${pvz}<td>${k ? euro(k.k) : '–'}${ksub ? `<span class="u">${ksub}</span>` : ''}</td></tr>`;
       }).join('');
       $('mo_tab').classList.toggle('pv', mitPv);
-      setHTML('mo_tab', `<tr><th>Monat</th><th class="stc">Stand am 1.</th><th>Bezug</th><th>Einsp.</th>${mitPv ? '<th title="PV-Erzeugung; darunter selbst genutzt und was das gespart hat">PV</th>' : ''}<th>Kosten</th></tr>${zeilen}`);
+      setHTML('mo_tab', `<tr><th>Monat</th><th class="stc">Stand am 1.</th><th>Bezug kWh</th><th>Einsp. kWh</th>${mitPv ? '<th title="PV-Erzeugung; darunter selbst genutzt und was das gespart hat">PV kWh</th>' : ''}<th>Kosten</th></tr>${zeilen}`);
       const erst = ms[ms.length - 1];
       setText('mo_hint', 'Zählerstände in kWh · Kosten inkl. Grundpreis, Einspeisevergütung darunter · aufgezeichnet seit ' + ymKurz(erst.ym) +
         (erst.ab ? ' (' + erst.ab + '.)' : '') + ', bis zu 24 Monate');

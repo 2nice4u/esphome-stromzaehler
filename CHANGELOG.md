@@ -22,6 +22,10 @@
   Grundpreis, Vergütung) und in der letzten Zeile den Rechenweg der Kosten. Statt der gemeinsamen Auswahl „pro Monat/pro Tag“
   mit mehreren Zeitraumarten gibt es zwei Knöpfe. Behoben: Der alte Knopf exportierte bei „pro Tag“ trotzdem Monate.
 
+- **Monatstabelle lesbarer:** abgesetzter Tabellenkopf, jede zweite Zeile mit anderem Hintergrund, der laufende Monat mit
+  Streifen links, mehr Zeilenabstand und die Einheit „kWh“ in der Überschrift statt in jeder Zelle. Gilt auch für die
+  Tariftabelle darunter. Nur die Anzeige im Dashboard, die Firmware bleibt unverändert.
+
 - **Kosten und Monate (ESP32-Dashboard):** Tarifliste mit „gültig ab“ (bis 8, rückwirkend, Wechsel im Monat
   anteilig), Kostenkarte (heute, gestern, 7 Tage, Monat, Vormonat, Vergütung) und Monatsübersicht mit Zählerstand
   am 1. für die letzten 24 Monate (rollierend). CSV-Export nach Kalenderjahr, von–bis oder letzten 1–24 Monaten.
