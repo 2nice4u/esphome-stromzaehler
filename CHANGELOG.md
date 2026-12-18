@@ -24,7 +24,9 @@
 
 - **Monatstabelle lesbarer:** abgesetzter Tabellenkopf, jede zweite Zeile mit anderem Hintergrund, der laufende Monat mit
   Streifen links, mehr Zeilenabstand und die Einheit „kWh“ in der Überschrift statt in jeder Zelle. Gilt auch für die
-  Tariftabelle darunter. Nur die Anzeige im Dashboard, die Firmware bleibt unverändert.
+  Tariftabelle darunter. Auf dem PC steht die Karte „Monate“ jetzt in der rechten Spalte unter „Klima“ (neben Kosten und
+  Spitzenleistung, wo vorher Platz frei war); am Handy bleibt sie unter den Kosten. Nur die Anzeige im Dashboard, die
+  Firmware bleibt unverändert.
 
 - **Kosten und Monate (ESP32-Dashboard):** Tarifliste mit „gültig ab“ (bis 8, rückwirkend, Wechsel im Monat
   anteilig), Kostenkarte (heute, gestern, 7 Tage, Monat, Vormonat, Vergütung) und Monatsübersicht mit Zählerstand

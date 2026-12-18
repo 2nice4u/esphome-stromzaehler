@@ -266,15 +266,16 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
 .btn2{background:var(--ne);color:var(--t1)}
 .mtw{max-height:330px;overflow:auto;margin:0 -2px}
 table.mt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
-.mt th{font-weight:500;font-size:12px;color:var(--t2);text-align:right;padding:7px 8px;border-bottom:1px solid var(--inbd,var(--ring));position:sticky;top:0;background:var(--ring);white-space:nowrap}
-.mt td{text-align:right;padding:7px 8px;white-space:nowrap}
+.mt th{font-weight:500;font-size:12px;color:var(--t2);text-align:right;padding:7px 6px;border-bottom:1px solid var(--inbd,var(--ring));position:sticky;top:0;background:var(--ring)}
+.mt td{text-align:right;padding:7px 6px;white-space:nowrap}
 .mt th:first-child,.mt td:first-child{text-align:left}
-.mt .u{display:block;font-size:11px;color:var(--t2);margin-top:1px}
+.mt .u{display:block;font-size:11px;color:var(--t2);margin-top:1px;white-space:normal}
 .mt tr:nth-child(even) td{background:var(--tile)}
 @media(hover:hover){.mt tr:not(:first-child):hover td{background:var(--ring)}}
 .mt tr.cur td{background:color-mix(in srgb,var(--bl) 12%,var(--card))}
 .mt tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--bl)}
 .mt tr.sum td{font-weight:600}
+@media(min-width:701px) and (max-width:820px){.mt th,.mt td{padding:7px 4px}}
 @media(max-width:520px){.mt.pv .stc{display:none}}
 @media(max-width:520px){.mt{font-size:12px}.mt th,.mt td{padding:4px 2px}.mt .eh{display:none}.mt .u{font-size:10px;white-space:normal}}
 .chip{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--ne);color:var(--t2);font-weight:600;margin-left:4px}
@@ -775,7 +776,11 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       const ziel = on ? $('col_l') : $('col_r');
       if (hist.parentNode !== ziel) ziel.appendChild(hist);
       if (hist.nextElementSibling !== $('c_ko')) hist.after($('c_ko'));      // Kosten und Monate unter dem 7-Tage-Verlauf
-      if ($('c_ko').nextElementSibling !== $('c_mo')) $('c_ko').after($('c_mo'));
+      // PC (zwei Spalten): die Monate in die rechte Spalte unter Klima, dort ist neben Kosten und Spitzenleistung Platz.
+      // Handy (eine Spalte) und ohne Ortsnetz/Klima: wie bisher unter den Kosten.
+      const rechts = on && !matchMedia('(max-width:700px)').matches;
+      if (rechts) { if ($('c_kl').nextElementSibling !== $('c_mo')) $('c_kl').after($('c_mo')); }
+      else if ($('c_ko').nextElementSibling !== $('c_mo')) $('c_ko').after($('c_mo'));
       const l = [...$('col_l').children].some(c => !c.hidden), r = [...$('col_r').children].some(c => !c.hidden);
       $('col_l').hidden = !l; $('col_r').hidden = !r;
       document.querySelector('.wrap').classList.toggle('eins', !(l && r));
@@ -2197,6 +2202,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     };
     $('b_ko_tarif').onclick = tarifOeffnen;
     $('b_mo_tarif').onclick = tarifOeffnen;
+    matchMedia('(max-width:700px)').addEventListener('change', () => schedule());   // Karte Monate je nach Breite umsetzen
     $('b_exm').onclick = () => csvMonate();
     $('b_ext').onclick = () => csvTage();
     // Tagesbestand erst lesen, wenn jemand den Bereich benutzt (die Datei hat bis zu ~90 kB)
