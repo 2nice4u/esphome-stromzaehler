@@ -9,12 +9,7 @@
 # Voraussetzung: das Gerät darf www.ortsnetz-auslastung.de per HTTPS (Port 443) erreichen.
 
 external_components:
-  # TEST: Branch dev der Komponente (ersetzt das veraltete get_object_id_hash). Vor dem Release 1.6.0 zurück auf das Tag v1.0.2.
-  - source:
-      type: git
-      url: https://github.com/2nice4u/esphome-ortsnetz-auslastung
-      ref: dev
-    refresh: 0s
+  - source: github://2nice4u/esphome-ortsnetz-auslastung@v1.0.2
     components: [ortsnetz_auslastung]
 
 ortsnetz_auslastung:
