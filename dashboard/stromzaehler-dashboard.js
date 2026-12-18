@@ -149,7 +149,7 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .tv small{font-size:12px;font-weight:400;color:var(--t2)}
 .flow{display:flex;align-items:center;gap:6px;color:var(--t2)}
 .flow .end{width:54px;text-align:center;font-size:12px}
-.pw{font-size:34px;font-weight:600;text-align:center;margin:4px 0 0;transition:color .4s}
+.pw{font-size:34px;font-weight:600;text-align:center;margin:4px 0 0}
 .fst{text-align:center;font-size:14px;display:flex;justify-content:center;align-items:center;gap:6px}
 .phb{background:linear-gradient(90deg,color-mix(in srgb,var(--c,var(--ph)) 14%,var(--tile)),var(--tile) 80%);border:1px solid var(--bd);border-left:4px solid var(--c,var(--ph));border-radius:12px;padding:8px 4px 10px;text-align:center}
 .phh{display:flex;justify-content:center;align-items:center;gap:5px;font-weight:650;font-size:15px;letter-spacing:.3px}
@@ -159,7 +159,7 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .kpi{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 14%,var(--card)),var(--card) 70%);border:1px solid var(--bd);border-left:4px solid var(--acc);border-radius:12px;padding:10px 14px}
 .kpi[hidden],.kpis[hidden]{display:none}
 .kl{font-size:12px;color:var(--t2)}
-.kv{font-size:32px;white-space:nowrap;font-weight:650;line-height:1.25;font-variant-numeric:tabular-nums;transition:color .4s}
+.kv{font-size:32px;white-space:nowrap;font-weight:650;line-height:1.25;font-variant-numeric:tabular-nums}
 .kv small{font-size:14px;font-weight:400;color:var(--t2)}
 .ks:empty{display:none}
 
@@ -175,7 +175,7 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 @media(max-width:700px){.pvsp .ln{flex-wrap:wrap;gap:0 6px}.pvp{font-size:11px;padding:1px 7px}}
 .pvsp .trk{height:5px;border-radius:3px;background:var(--ne);margin:3px 0 7px;overflow:hidden}
 .pvsp .trk:last-child{margin-bottom:1px}
-.pvsp .trk>div{height:100%;border-radius:3px;transition:width .6s}
+.pvsp .trk>div{height:100%;border-radius:3px}
 .zr{display:flex;justify-content:space-between;align-items:center;padding:5px 0}
 .zr+.zr{border-top:1px solid var(--bd)}
 .zr b{font-weight:600;font-variant-numeric:tabular-nums}
@@ -262,6 +262,9 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
 [hidden]{display:none!important}
 .btnrot{background:var(--rd);color:#fff}
 .fwbar{height:8px;border-radius:4px;background:var(--ne);overflow:hidden;margin:8px 0 2px}.fwbar i{display:block;height:100%;width:30%;background:var(--zs);border-radius:4px;animation:fwlauf 1.3s ease-in-out infinite}
+/* Leitungspunkte: Streifen mit Punktmuster, nur per transform verschoben -> läuft im Compositor, kein Neuzeichnen */
+.fd{overflow:hidden}.fd i{display:block;height:5px;width:calc(100% + 11px);will-change:transform;background:radial-gradient(circle at 2.5px 2.5px,currentColor 2.2px,transparent 2.7px) 0 0/11px 5px repeat-x;animation:fdl var(--d,1s) linear infinite var(--r,normal)}
+.fd.st i{animation:none}@keyframes fdl{from{transform:translateX(-11px)}to{transform:translateX(0)}}@media(prefers-reduced-motion:reduce){.fd i{animation:none}}
 @keyframes fwlauf{0%{margin-left:-30%}100%{margin-left:100%}}@media(prefers-reduced-motion:reduce){.fwbar i{animation:none;width:100%;opacity:.5}}
 .btn2{background:var(--ne);color:var(--t1)}
 .mtw{max-height:330px;overflow:auto;margin:0 -2px}
@@ -299,13 +302,13 @@ table.mt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric
     const KREIS = x => `<circle cx="${x}" cy="24" r="19" fill="color-mix(in srgb,currentColor 10%,var(--card))" stroke="currentColor" stroke-width="2"/>`;
     const FLUSS = `<svg width="164" height="48" viewBox="0 0 164 48" aria-hidden="true">
 <line x1="43" y1="24" x2="121" y2="24" stroke="var(--bd)" stroke-width="3" stroke-linecap="round"/>
-<line id="k_pd" x1="43" y1="24" x2="121" y2="24" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 11"/>
+<foreignObject x="40.5" y="21.5" width="83" height="5"><div class="fd st" id="k_pd" style="color:currentColor;opacity:.3"><i></i></div></foreignObject>
 ${KREIS(22)}${KREIS(142)}${MAST(22, 24, .85)}${HAUS(142, 23, .85)}
 <g id="k_psun" transform="translate(157 8)" stroke="var(--gr)" stroke-width="1.8" stroke-linecap="round" fill="none" style="display:none"><circle r="3.2"/><path d="M0 -6.5V-5.5M0 5.5V6.5M-6.5 0H-5.5M5.5 0H6.5M-4.6 -4.6l.7 .7M3.9 3.9l.7 .7M-4.6 4.6l.7 -.7M3.9 -3.9l.7 -.7"/></g></svg>`;
     // mit PV: Sonne – Haus – Mast; Punkte von der Sonne zum Haus, zwischen Haus und Mast je nach Bezug/Einspeisung
     const SONNE = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle r="4.5"/><path d="M0 -11V-8.5M0 8.5V11M-11 0H-8.5M8.5 0H11M-7.8 -7.8l1.8 1.8M6 6l1.8 1.8M-7.8 7.8l1.8 -1.8M6 -6l1.8 -1.8"/></g>`;
     const KREISF = (x, f) => `<circle cx="${x}" cy="24" r="19" fill="color-mix(in srgb,${f} 10%,var(--card))" stroke="${f}" stroke-width="2"/>`;
-    const LEITUNG = (id, x1, x2, f) => `<line x1="${x1}" y1="24" x2="${x2}" y2="24" stroke="var(--bd)" stroke-width="3" stroke-linecap="round"/><line id="${id}" x1="${x1}" y1="24" x2="${x2}" y2="24" stroke="${f}" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 11"/>`;
+    const LEITUNG = (id, x1, x2, f) => `<line x1="${x1}" y1="24" x2="${x2}" y2="24" stroke="var(--bd)" stroke-width="3" stroke-linecap="round"/><foreignObject x="${x1 - 2.5}" y="21.5" width="${x2 - x1 + 5}" height="5"><div class="fd st" id="${id}" style="color:${f};opacity:.3"><i></i></div></foreignObject>`;
     const FLUSS3 = `<svg width="236" height="48" viewBox="0 0 236 48" aria-hidden="true">
 ${LEITUNG('k_pd3s', 41, 97, 'var(--pv)')}${LEITUNG('k_pd3n', 139, 195, 'currentColor')}
 ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor')}
@@ -626,35 +629,23 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
 
     // ---------- Kennzahlen ----------
     const setDisplay = (id, v) => { const el = $(id); if (el && el.style.display !== v) el.style.display = v; };
-    // Punkte auf einer Leitung: je mehr Leistung, desto schneller (5 feste Stufen). Bewegt per Zeitgeber 5× pro Sekunde
-    // statt als CSS-Animation – die würde 60× pro Sekunde neu berechnet und gezeichnet (kostet auf schwachen Rechnern
-    // spürbar Rechenzeit). Bei "Bewegung reduzieren" im System und im Hintergrund-Tab stehen die Punkte still.
+    // Punkte auf einer Leitung: je mehr Leistung, desto schneller (5 feste Stufen). Bewegt
+    // als verschobener Streifen (nur transform): läuft im Compositor des Browsers, ohne JavaScript und ohne Neuzeichnen.
+    // Bei "Bewegung reduzieren" im System und im Hintergrund-Tab stehen die Punkte still.
     // Lesekopf-Auswahl: Anzeigename und Pins (siehe pakete/lesekopf-typ.yaml)
     const lkKurz = x => String(x).replace(/^Komplett:\s*/, '').replace(/\s*\(GPIO20\/21\)$/, '');
     const lkPins = x => /bitShake/.test(x) ? 'RX 5 / TX 4' : /^Komplett:/.test(x) ? 'RX 3 / TX 1' : 'RX 20 / TX 21';
     const lkLang = x => '\u00a0\u00a0\u00a0\u00a0' + lkKurz(x) + ' · ' + lkPins(x);
     const FLUSS_STUFEN = [[100, 3], [400, 1.8], [1000, 1.1], [2500, 0.75], [Infinity, 0.5]];
-    const FLUSS_TAKT = 200, LAUF = {};
-    const flussRuhig = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let flussTimer = 0;
-    const flussTick = () => {
-      if (document.hidden) return;
-      for (const id in LAUF) {
-        const f = LAUF[id];
-        f.o = (f.o + (f.r ? f.s : -f.s)) % 11;          // Muster 11 Einheiten lang (Punkt + Lücke)
-        f.el.style.strokeDashoffset = f.o.toFixed(2);
-      }
-    };
     const animiere = (id, w, rueck) => {
       const dauer = !w ? 0 : FLUSS_STUFEN.find(x => Math.abs(w) < x[0])[1];
       const sig = dauer ? dauer + (rueck ? 'r' : 'v') : '0';
       const d = $(id);
       if (d.dataset.a === sig) return;                  // nur bei Änderung
       d.dataset.a = sig;
-      d.style.opacity = dauer ? '' : '.3';              // ohne Fluss: Punkte blass
-      if (!dauer) { delete LAUF[id]; return; }
-      LAUF[id] = { el: d, s: 11 * FLUSS_TAKT / 1000 / dauer, r: rueck, o: LAUF[id] ? LAUF[id].o : 0 };
-      if (!flussTimer && !flussRuhig) flussTimer = setInterval(flussTick, FLUSS_TAKT);
+      d.style.opacity = dauer ? '' : '.3';              // ohne Fluss: Punkte blass und still
+      d.classList.toggle('st', !dauer);
+      if (dauer) { d.style.setProperty('--d', dauer + 's'); d.style.setProperty('--r', rueck ? 'reverse' : 'normal'); }
     };
     // Kacheln, die schon einmal einen Wert hatten, bleiben bei Datenausfall stehen ("–" statt verschwinden);
     // Werte, die der Zähler nie liefert, bleiben ausgeblendet
@@ -2357,13 +2348,14 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
       es.onopen = () => { lastMsg = Date.now(); };
       es.onerror = () => { if (Date.now() < pauseBis) return; $('cdot').style.background = 'var(--rd)'; $('ctxt').textContent = 'getrennt'; renderStatus(false); };
     }
+    let takt = 0;
     setInterval(() => {
       const ok = Date.now() - lastMsg < 30000;
       if (Date.now() < pauseBis) return;   // Auswahlliste offen: auch Uhrzeit und Punkt nicht ändern
       $('cdot').style.background = ok ? 'var(--gr)' : 'var(--rd)';
       if (ok) $('ctxt').textContent = 'live ' + new Date(lastMsg).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
       $('g_live').title = ok ? 'Daten vom ESP, zuletzt ' + new Date(lastMsg).toLocaleTimeString('de-DE') : 'keine Verbindung zum ESP';
-      schedule();                     // veraltete Werte ausblenden, auch wenn nichts mehr kommt
+      if (++takt % 5 === 0) schedule();   // veraltete Werte ausblenden, auch wenn nichts mehr kommt (neue Daten lösen selbst aus)
     }, 1000);
 
     render();

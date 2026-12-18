@@ -25,6 +25,10 @@
 - **Behoben: Monatsexport im Testbetrieb:** Der Export begrenzte die Monate nach der Uhr des Browsers und meldete „keine
   Monatswerte“, wenn das Gerät in einer anderen Zeit lief (Zeitreise-Test). „Jetzt“ ist jetzt der laufende Monat des Geräts.
 
+- **Dashboard braucht weniger Rechenzeit:** Die Punkte auf den Leitungen laufen jetzt als verschobener Streifen im Compositor
+  des Browsers (nur `transform`, kein JavaScript-Zeitgeber, kein Neuzeichnen). Farbübergänge auf den großen Zahlen und die
+  Balkenanimation der PV-Anzeige entfallen, der Sekundentakt baut die Seite nur noch alle 5 s neu auf (neue Daten lösen
+  selbst aus). Bitte in Chromium (Shift+Esc) vergleichen: vorher 14–22 % auf der Startseite.
 - **Monatstabelle lesbarer:** abgesetzter Tabellenkopf, jede zweite Zeile mit anderem Hintergrund, der laufende Monat mit
   Streifen links, mehr Zeilenabstand und die Einheit „kWh“ in der Überschrift statt in jeder Zelle. Gilt auch für die
   Tariftabelle darunter. Auf dem PC steht die Karte „Monate“ jetzt in der rechten Spalte unter „Klima“ (neben Kosten und
