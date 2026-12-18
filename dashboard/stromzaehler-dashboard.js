@@ -264,7 +264,7 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
 .fwbar{height:8px;border-radius:4px;background:var(--ne);overflow:hidden;margin:8px 0 2px}.fwbar i{display:block;height:100%;width:30%;background:var(--zs);border-radius:4px;animation:fwlauf 1.3s ease-in-out infinite}
 /* Leitungspunkte: Streifen mit Punktmuster, nur per transform verschoben -> läuft im Compositor, kein Neuzeichnen */
 .zst{font-size:11px;color:var(--t2)}.fd{overflow:hidden}.fd i{display:block;height:5px;width:calc(100% + 11px);will-change:transform;background:radial-gradient(circle at 2.5px 2.5px,currentColor 2.2px,transparent 2.7px) 0 0/11px 5px repeat-x;animation:fdl var(--d,1s) linear infinite var(--r,normal)}
-.fd.st i{animation:none}@keyframes fdl{from{transform:translateX(-11px)}to{transform:translateX(0)}}@media(prefers-reduced-motion:reduce){.fd i{animation:none}}
+.fd.st i,[data-anim=aus] .fd i{animation:none}@keyframes fdl{from{transform:translateX(-11px)}to{transform:translateX(0)}}@media(prefers-reduced-motion:reduce){.fd i{animation:none}}
 @keyframes fwlauf{0%{margin-left:-30%}100%{margin-left:100%}}@media(prefers-reduced-motion:reduce){.fwbar i{animation:none;width:100%;opacity:.5}}
 .btn2{background:var(--ne);color:var(--t1)}
 .mtw{max-height:330px;overflow:auto;margin:0 -2px}
@@ -323,6 +323,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
   <span class="st"><span class="grpw"><span class="grp" id="grp"><span id="g_live"><i class="dot" id="cdot"></i><span id="ctxt">verbinde…</span></span><span id="g_mq" hidden><i class="dot"></i>MQTT</span><span id="g_on" hidden><i class="dot"></i>Ortsnetz</span><span id="g_pv" hidden><i class="dot"></i>PV</span></span></span>
    <span class="zm"><button id="zout" aria-label="Verkleinern" title="Verkleinern">${ic(P.zout, 17)}</button><span class="zv" id="zv" title="Antippen: zurück auf Automatisch">Auto</span><button id="zin" aria-label="Vergrößern" title="Vergrößern">${ic(P.zin, 17)}</button></span>
    <button class="thm" id="thm" type="button"></button>
+   <button class="thm" id="anm" type="button"></button>
    <a class="lnk" href="/?esphome" title="ESPHome-Oberfläche: alle Einträge, Logs, Firmware-Upload">ESPHome ${ic(P.ext, 14)}</a></span>
  </div>
  <div class="kpis" id="kpis" hidden>
@@ -917,7 +918,7 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
         kach('Dieser Monat', km && km.k, m0 && isNum(m0.b) ? num(m0.b, 1) + ' kWh' + (m0.ab ? ' · ab ' + m0.ab + '.' : ' · bis jetzt') : '') +
         kach('Vormonat', kv && kv.k, vm && isNum(vm.b) ? num(vm.b, 1) + ' kWh' + (vm.ab ? ' · ab ' + vm.ab + '.' : '') : 'noch keine Daten') +
         (km && isNum(km.g)
-          ? kach('Gespart durch PV · ' + ymKurz(m0.ym), km.g + (km.v || 0), num(m0.eigen, 1) + ' kWh selbst genutzt' + (km.v ? ' · Vergütung ' + euro(km.v) : ''))
+          ? kach('Gespart durch PV', km.g + (km.v || 0), ymKurz(m0.ym) + ' · ' + num(m0.eigen, 1) + ' kWh selbst genutzt' + (km.v ? ' · Vergütung ' + euro(km.v) : ''))
           : kach('Vergütung Monat', km && km.v, m0 && isNum(m0.e) ? num(m0.e, 1) + ' kWh eingespeist' : '')));
       const zs = (a, b) => isNum(a) ? num(a, 2) + (isNum(b) ? ' → ' + num(b, 2) : '') + ' kWh' : '–';
       const stand = '<small class="zst">' + (m0 && m0.ab ? 'Stand ab ' + m0.ab + '. → jetzt' : 'Stand am 1. → jetzt') + '</small>';
@@ -2252,6 +2253,20 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     }
     $('thm').onclick = () => themaSetzen(THEMEN[(THEMEN.indexOf(thema) + 1) % 3]);
     themaSetzen(thema);
+
+    // ---------- Bewegung der Leitungspunkte an/aus (pro Browser gespeichert; spart Rechenzeit) ----------
+    const AKEY = 'stromzaehlerAnim';
+    let anim = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    try { const a = localStorage.getItem(AKEY); if (a === '1') anim = true; else if (a === '0') anim = false; } catch (_) { /* privat */ }
+    function animSetzen(an, speichern) {
+      anim = an;
+      if (an) document.documentElement.removeAttribute('data-anim'); else document.documentElement.setAttribute('data-anim', 'aus');
+      $('anm').textContent = 'Bewegung: ' + (an ? 'an' : 'aus');
+      $('anm').title = 'Laufende Punkte im Leistungsfluss ' + (an ? 'ausschalten (spart Rechenzeit)' : 'einschalten') + ' – gilt nur für diesen Browser';
+      if (speichern) try { localStorage.setItem(AKEY, an ? '1' : '0'); } catch (_) { /* privat */ }
+    }
+    $('anm').onclick = () => animSetzen(!anim, true);
+    animSetzen(anim, false);
 
     // ---------- Zoom (Lupe) ----------
     // Auto = Stufe nach Bildschirmbreite; manuelle Einstellung wird pro Gerät im Browser gespeichert.
