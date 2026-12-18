@@ -16,9 +16,11 @@
 
 ### Neu
 
-- **CSV-Export pro Tag frei im ganzen Bestand:** Kalenderjahr (alle Jahre mit Tageswerten), von–bis mit Datum, die
-  letzten N Tage (bis 1827) oder alles – nicht mehr nur die 24 Monate der Monatstabelle. Außerdem behoben: Der
-  Knopf „CSV herunterladen“ exportierte bei „pro Tag“ trotzdem Monate.
+- **CSV-Export in zwei Bereichen:** „Monatsübersicht“ (Zählerstände zum 1. jedes Monats, eine Zeile pro Monat, bis zu 24
+  Monate, Von/Bis-Monat) und „Tagesgenaue Statistik“ (eine Zeile pro Tag: ganzes Jahr oder Von – bis mit Datum, frei im
+  ganzen Bestand bis 1827 Tage). Beide Dateien enthalten jetzt die Tarifangaben der Zeile (Tarif gültig ab, Arbeitspreis,
+  Grundpreis, Vergütung) und in der letzten Zeile den Rechenweg der Kosten. Statt der gemeinsamen Auswahl „pro Monat/pro Tag“
+  mit mehreren Zeitraumarten gibt es zwei Knöpfe. Behoben: Der alte Knopf exportierte bei „pro Tag“ trotzdem Monate.
 
 - **Kosten und Monate (ESP32-Dashboard):** Tarifliste mit „gültig ab“ (bis 8, rückwirkend, Wechsel im Monat
   anteilig), Kostenkarte (heute, gestern, 7 Tage, Monat, Vormonat, Vergütung) und Monatsübersicht mit Zählerstand

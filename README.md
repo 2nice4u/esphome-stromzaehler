@@ -507,11 +507,13 @@ bleiben unangetastet. Die kurze GitHub-Variante von oben geht am PC genauso.
   letzten **5 Jahre** (rollierend, rund 11 kB). Abrufbar unter `http://<gerät>/tage.csv` (mit Web-Passwort, falls
   gesetzt). War der ESP über Mitternacht aus, bleibt der Tag leer und der nächste Wert ist als „unvollständig“
   markiert.
-- **CSV-Export** (Karte Monate): **pro Monat** für ein Kalenderjahr, von–bis (z. B. Dez. bis Dez.) oder die letzten
-  1–24 Monate. **Pro Tag** für ein Kalenderjahr, von–bis mit Datum, die letzten 1–1827 Tage oder alles – frei im
-  ganzen Bestand der Tageswerte, nicht nur in den 24 Monaten. Spalten: Bezug, Einspeisung, mit PV zusätzlich PV-Erzeugung, Eigenverbrauch
-  (= PV − Einspeisung) und Verbrauch ohne PV (= Bezug + Eigenverbrauch), dazu Tarif, Kosten, Vergütung und „gespart
-  durch PV“ (Eigenverbrauch × Arbeitspreis). Die Datei öffnet sich direkt in Excel, LibreOffice oder Google Tabellen
+- **CSV-Export** (Karte Monate), zwei getrennte Bereiche: **Monatsübersicht** – die Zählerstände zum 1. jedes Monats, eine
+  Zeile pro Monat, bis zu 24 Monate (Von/Bis-Monat, vorbelegt mit allen). **Tagesgenaue Statistik** – eine Zeile pro Tag,
+  entweder **ganzes Jahr** (alles, was in dem Jahr da ist, im laufenden Jahr bis jetzt) oder **Von – bis** mit Datum, frei im
+  ganzen Bestand der Tageswerte (bis 1827 Tage). Spalten: Bezug, Einspeisung, mit PV zusätzlich PV-Erzeugung, Eigenverbrauch
+  (= PV − Einspeisung) und Verbrauch ohne PV (= Bezug + Eigenverbrauch), dazu die Tarifangaben der Zeile (Tarif gültig ab,
+  Arbeitspreis, Grundpreis, Vergütung), Kosten, Vergütung und „gespart durch PV“ (Eigenverbrauch × Arbeitspreis). In der
+  letzten Zeile steht der Rechenweg. Die Datei öffnet sich direkt in Excel, LibreOffice oder Google Tabellen
   (Semikolon, Dezimalkomma); dort lassen sich mit „Einfügen → Diagramm“ eigene Auswertungen bauen.
 - **Ortsnetz:** Ampeln für Gesamt und L1–L3 (normal / erhöht / hoch), Speicherempfehlung, Status, Statistik des
   letzten Sendeintervalls und ein Link zur Karte auf ortsnetz-auslastung.de.
