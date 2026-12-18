@@ -22,6 +22,9 @@
   Grundpreis, Vergütung) und in der letzten Zeile den Rechenweg der Kosten. Statt der gemeinsamen Auswahl „pro Monat/pro Tag“
   mit mehreren Zeitraumarten gibt es zwei Knöpfe. Behoben: Der alte Knopf exportierte bei „pro Tag“ trotzdem Monate.
 
+- **Behoben: Monatsexport im Testbetrieb:** Der Export begrenzte die Monate nach der Uhr des Browsers und meldete „keine
+  Monatswerte“, wenn das Gerät in einer anderen Zeit lief (Zeitreise-Test). „Jetzt“ ist jetzt der laufende Monat des Geräts.
+
 - **Monatstabelle lesbarer:** abgesetzter Tabellenkopf, jede zweite Zeile mit anderem Hintergrund, der laufende Monat mit
   Streifen links, mehr Zeilenabstand und die Einheit „kWh“ in der Überschrift statt in jeder Zelle. Gilt auch für die
   Tariftabelle darunter. Auf dem PC steht die Karte „Monate“ jetzt in der rechten Spalte unter „Klima“ (neben Kosten und

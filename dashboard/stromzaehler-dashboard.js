@@ -837,7 +837,12 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
     const ymLang = ym => MON[ymMon(ym)] + ' ' + ymJahr(ym);
     const ymTage = ym => new Date(ymJahr(ym), ymMon(ym) + 1, 0).getDate();
     const tagNr = (y, m, d) => Math.round(Date.UTC(y, m, d) / 864e5);              // m: 0–11
-    const jetztYm = () => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); };
+    const browserYm = () => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); };
+    // „Jetzt“ ist der laufende Monat des Geräts (erster Eintrag der Monatstabelle), nicht die Uhr des Browsers: im Testbetrieb
+    // (Zeitreise) liegt das Gerät in einer anderen Zeit
+    const jetztYm = () => { const l = monateLesen(); return l.length ? l[0].ym : browserYm(); };
+    // letzter gezählter Tag des laufenden Monats: heute, sonst (Gerät in anderer Zeit) der ganze Monat
+    const laufTag = m => m.ym === browserYm() ? new Date().getDate() : ymTage(m.ym);
     const euro = v => isNum(v) ? num(v, 2) + ' €' : '–';
     const ct = v => isNum(v) ? num(v, Math.round(v * 100) % 10 ? 2 : 1) + ' ct' : '–';
     // "20261201,29.9,13.5,8.1;…" -> [{ab:'20261201', t:Tagnummer, ap, gp, ev}] aufsteigend
@@ -873,7 +878,7 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
     function monatKosten(m, tl) {
       if (!tl.length || !isNum(m.b)) return null;
       const y = ymJahr(m.ym), mo = ymMon(m.ym), D = ymTage(m.ym);
-      const von = m.ab || 1, bis = m.lauf ? new Date().getDate() : D;
+      const von = m.ab || 1, bis = m.lauf ? laufTag(m) : D;
       let n = 0, ap = 0, ev = 0, gp = 0; const benutzt = new Set();
       for (let d = von; d <= bis; d++) {
         const t = tarifAm(tl, tagNr(y, mo, d));
@@ -1055,7 +1060,7 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
           m.pvAb ? 'PV erst ab ' + m.pvAb + '.' : '', k && k.wechsel ? 'Tarifwechsel, anteilig nach Tagen' : '', !isNum(m.b) ? 'Folgemonat fehlt' : ''].filter(Boolean).join(', ');
         // Tarif am ersten und am letzten gezählten Tag des Monats (bei einem Wechsel stehen beide da)
         const ta = t => { const x = tarifAm(tl, tagNr(ymJahr(ym), ymMon(ym), t)); return x ? abText(x.ab) : ''; };
-        const tab = k ? [...new Set([ta(m.ab || 1), ta(m.lauf ? new Date().getDate() : ymTage(ym))])].join(' / ') : '';
+        const tab = k ? [...new Set([ta(m.ab || 1), ta(m.lauf ? laufTag(m) : ymTage(ym))])].join(' / ') : '';
         zeilen.push([ymLang(ym), z(m.zi, 2), z(m.ze, 2), z(m.b, 2), z(m.e, 2)]
           .concat(pv ? [z(m.pv, 2), z(m.eigen, 2), z(m.haus, 2)] : [])
           .concat([tab, k ? z(k.ap, 2) : '', k ? z(k.gp, 2) : '', k ? z(k.ev, 2) : '', k ? z(k.k, 2) : '', k && isNum(k.v) ? z(k.v, 2) : ''])
