@@ -29,6 +29,8 @@
   des Browsers (nur `transform`, kein JavaScript-Zeitgeber, kein Neuzeichnen). Farbübergänge auf den großen Zahlen und die
   Balkenanimation der PV-Anzeige entfallen, der Sekundentakt baut die Seite nur noch alle 5 s neu auf (neue Daten lösen
   selbst aus). Bitte in Chromium (Shift+Esc) vergleichen: vorher 14–22 % auf der Startseite.
+- **Kostenkachel eindeutiger:** „Gespart durch PV“ nennt den Monat im Titel (gilt nur für den laufenden Monat); bei den
+  Zählerständen steht der Wert allein, darunter klein „Stand am 1. → jetzt“ (bzw. „ab 15.“).
 - **Monatstabelle lesbarer:** abgesetzter Tabellenkopf, jede zweite Zeile mit anderem Hintergrund, der laufende Monat mit
   Streifen links, mehr Zeilenabstand und die Einheit „kWh“ in der Überschrift statt in jeder Zelle. Gilt auch für die
   Tariftabelle darunter. Auf dem PC steht die Karte „Monate“ jetzt in der rechten Spalte unter „Klima“ (neben Kosten und

@@ -263,7 +263,7 @@ pre{font:11.5px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--tile)
 .btnrot{background:var(--rd);color:#fff}
 .fwbar{height:8px;border-radius:4px;background:var(--ne);overflow:hidden;margin:8px 0 2px}.fwbar i{display:block;height:100%;width:30%;background:var(--zs);border-radius:4px;animation:fwlauf 1.3s ease-in-out infinite}
 /* Leitungspunkte: Streifen mit Punktmuster, nur per transform verschoben -> läuft im Compositor, kein Neuzeichnen */
-.fd{overflow:hidden}.fd i{display:block;height:5px;width:calc(100% + 11px);will-change:transform;background:radial-gradient(circle at 2.5px 2.5px,currentColor 2.2px,transparent 2.7px) 0 0/11px 5px repeat-x;animation:fdl var(--d,1s) linear infinite var(--r,normal)}
+.zst{font-size:11px;color:var(--t2)}.fd{overflow:hidden}.fd i{display:block;height:5px;width:calc(100% + 11px);will-change:transform;background:radial-gradient(circle at 2.5px 2.5px,currentColor 2.2px,transparent 2.7px) 0 0/11px 5px repeat-x;animation:fdl var(--d,1s) linear infinite var(--r,normal)}
 .fd.st i{animation:none}@keyframes fdl{from{transform:translateX(-11px)}to{transform:translateX(0)}}@media(prefers-reduced-motion:reduce){.fd i{animation:none}}
 @keyframes fwlauf{0%{margin-left:-30%}100%{margin-left:100%}}@media(prefers-reduced-motion:reduce){.fwbar i{animation:none;width:100%;opacity:.5}}
 .btn2{background:var(--ne);color:var(--t1)}
@@ -917,12 +917,13 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
         kach('Dieser Monat', km && km.k, m0 && isNum(m0.b) ? num(m0.b, 1) + ' kWh' + (m0.ab ? ' · ab ' + m0.ab + '.' : ' · bis jetzt') : '') +
         kach('Vormonat', kv && kv.k, vm && isNum(vm.b) ? num(vm.b, 1) + ' kWh' + (vm.ab ? ' · ab ' + vm.ab + '.' : '') : 'noch keine Daten') +
         (km && isNum(km.g)
-          ? kach('Gespart durch PV', km.g + (km.v || 0), num(m0.eigen, 1) + ' kWh selbst genutzt' + (km.v ? ' · Vergütung ' + euro(km.v) : ''))
+          ? kach('Gespart durch PV · ' + ymKurz(m0.ym), km.g + (km.v || 0), num(m0.eigen, 1) + ' kWh selbst genutzt' + (km.v ? ' · Vergütung ' + euro(km.v) : ''))
           : kach('Vergütung Monat', km && km.v, m0 && isNum(m0.e) ? num(m0.e, 1) + ' kWh eingespeist' : '')));
       const zs = (a, b) => isNum(a) ? num(a, 2) + (isNum(b) ? ' → ' + num(b, 2) : '') + ' kWh' : '–';
-      setText('ko_zs', m0 ? (m0.ab ? 'am ' + m0.ab + '. ' : 'am 1. ') + zs(m0.zi, S.bezug_gesamt) : zs(S.bezug_gesamt));
+      const stand = '<small class="zst">' + (m0 && m0.ab ? 'Stand ab ' + m0.ab + '. → jetzt' : 'Stand am 1. → jetzt') + '</small>';
+      setHTML('ko_zs', m0 ? zs(m0.zi, S.bezug_gesamt) + '<br>' + stand : zs(S.bezug_gesamt));
       show('ko_zse_r', m0 && isNum(m0.ze));
-      if (m0) setText('ko_zse', (m0.ab ? 'am ' + m0.ab + '. ' : 'am 1. ') + zs(m0.ze, S.einspeisung_gesamt));
+      if (m0) setHTML('ko_zse', zs(m0.ze, S.einspeisung_gesamt) + '<br>' + stand);
       setText('ko_hint', tHeute ? 'Tarif seit ' + abText(tHeute.ab) + ': ' + ct(tHeute.ap).replace(' ct', ' ct/kWh') + ' · Grundpreis ' + euro(tHeute.gp) + '/Monat' +
         (tHeute.ev ? ' · Vergütung ' + ct(tHeute.ev).replace(' ct', ' ct/kWh') : '') + '. Kosten mit Grundpreis-Anteil.' : '');
     }
