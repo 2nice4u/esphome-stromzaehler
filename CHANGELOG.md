@@ -28,8 +28,7 @@
 - **Dashboard braucht weniger Rechenzeit:** Die Punkte auf den Leitungen laufen jetzt als verschobener Streifen im Compositor
   des Browsers (nur `transform`, kein JavaScript-Zeitgeber, kein Neuzeichnen). Farbübergänge auf den großen Zahlen und die
   Balkenanimation der PV-Anzeige entfallen, der Sekundentakt baut die Seite nur noch alle 5 s neu auf (neue Daten lösen
-  selbst aus). Neu in der Kopfzeile: Knopf „Bewegung: an/aus“ – schaltet die laufenden Punkte pro Browser ab (Standard: aus,
-  wenn das System „Bewegung reduzieren“ meldet). Bitte in Chromium (Shift+Esc) vergleichen: vorher 14–22 % auf der Startseite.
+  selbst aus). Bitte in Chromium (Shift+Esc) vergleichen: vorher 14–22 % auf der Startseite.
 - **Kostenkachel eindeutiger:** „Gespart durch PV“ nennt den Monat in der grauen Zeile (gilt nur für den laufenden Monat); bei den
   Zählerständen steht der Wert allein, darunter klein „Stand am 1. → jetzt“ (bzw. „ab 15.“).
 - **Monatstabelle lesbarer:** abgesetzter Tabellenkopf, jede zweite Zeile mit anderem Hintergrund, der laufende Monat mit
