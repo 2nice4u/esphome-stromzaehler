@@ -14,7 +14,7 @@ external_components:
       type: git
       url: https://github.com/2nice4u/esphome-ortsnetz-auslastung
       ref: dev
-      refresh: 0s
+    refresh: 0s
     components: [ortsnetz_auslastung]
 
 ortsnetz_auslastung:
