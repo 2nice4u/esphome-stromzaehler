@@ -25,6 +25,9 @@
 - **Behoben: Monatsexport im Testbetrieb:** Der Export begrenzte die Monate nach der Uhr des Browsers und meldete „keine
   Monatswerte“, wenn das Gerät in einer anderen Zeit lief (Zeitreise-Test). „Jetzt“ ist jetzt der laufende Monat des Geräts.
 
+- **Diagnose: Hänger der Hauptschleife mit Namen.** Meldet ESPHome, dass eine Komponente die Schleife aufgehalten hat
+  ("… took a long time"), steht im Ereignisprotokoll jetzt zusätzlich z. B. „Langsam: web_server 2310 ms“ (ab 0,5 s, höchstens
+  eine Meldung pro Minute). Vorher stand das nur im Live-Log.
 - **Dashboard braucht weniger Rechenzeit:** Die Punkte auf den Leitungen laufen jetzt als verschobener Streifen im Compositor
   des Browsers (nur `transform`, kein JavaScript-Zeitgeber, kein Neuzeichnen). Farbübergänge auf den großen Zahlen und die
   Balkenanimation der PV-Anzeige entfallen, der Sekundentakt baut die Seite nur noch alle 5 s neu auf (neue Daten lösen
