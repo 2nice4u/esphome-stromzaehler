@@ -87,8 +87,11 @@ logger:
             if (ms < 500 || (id(dg_langsam_ms) != 0 && jetzt - id(dg_langsam_ms) < 60000)) return;
             id(dg_langsam_ms) = jetzt ? jetzt : 1;
             char b[46];
-            int n = (int) (p - message);
-            snprintf(b, sizeof(b), "Langsam: %.*s %u ms", n > 24 ? 24 : n, message, ms);
+            // "message" ist die ganze Logzeile mit Farbcodes und "[W][component:447]: " davor – nur den Namen davor nehmen
+            const char *name = p;
+            while (name > message && name[-1] != ' ' && name[-1] != ']') name--;
+            int n = (int) (p - name);
+            snprintf(b, sizeof(b), "Langsam: %.*s %u ms", n > 24 ? 24 : n, name, ms);
             diag::neu(diag::L(id(diag_log)), 2, b);
 
 sensor:
