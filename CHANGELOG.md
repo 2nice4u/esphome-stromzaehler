@@ -16,6 +16,14 @@
 
 ### Neu
 
+- **Statistik-Karte im Dashboard (unter „Monate“):** Zeitraum frei wählbar (Von/Bis oder 12 Monate, Dieses Jahr, Letztes
+  Jahr, Alles). Kacheln für Bezug, Einspeisung, PV-Erzeugung, selbst genutzt, Eigenverbrauchsquote und Autarkiegrad; mit
+  eingetragenem Tarif auch Kosten, Vergütung und „Gespart durch PV“ (taggenau mit dem jeweils gültigen Tarif, wie im
+  CSV-Export). Das Diagramm zeigt Tage, Wochen oder Monate (vorgewählt nach Länge des Zeitraums) in kWh oder €; Balken
+  antippen zeigt alle Werte. Die Werte kommen aus den Tageswerten (`/tage.csv`), auf dem ESP ändert sich nichts.
+- **Druckansicht der Statistik:** Knopf „Drucken / PDF“ mit Zählernummer und Name/Anschrift (nur im Browser gespeichert),
+  Tarifdaten, Kennzahlen, Diagramm, Tabelle mit Summe und Rechenwegen als Fußnote.
+
 - **CSV-Export in zwei Bereichen:** „Monatsübersicht“ (Zählerstände zum 1. jedes Monats, eine Zeile pro Monat, bis zu 24
   Monate, Von/Bis-Monat) und „Tagesgenaue Statistik“ (eine Zeile pro Tag: ganzes Jahr oder Von – bis mit Datum, frei im
   ganzen Bestand bis 1827 Tage). Beide Dateien enthalten jetzt die Tarifangaben der Zeile (Tarif gültig ab, Arbeitspreis,

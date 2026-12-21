@@ -285,7 +285,23 @@ table.mt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric
 .kog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media(max-width:520px){.kog{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kog .t .tv{font-size:19px;white-space:nowrap}.kog .t .ku{font-size:11px;color:var(--t2);min-height:15px}
-.exr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}.exr .in{flex:0 1 150px;width:150px}
+.exr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.stw{position:relative;margin-top:6px;padding-left:34px}
+.stl{position:absolute;left:0;top:-6px;width:30px;height:130px;display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:10px;color:var(--t2);font-variant-numeric:tabular-nums}
+.stgr{position:absolute;left:34px;right:0;top:0;height:124px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}.stgr i{display:block;height:1px;background:var(--bd)}
+.sts{position:relative;overflow-x:auto}.stb{display:flex;height:124px;align-items:flex-end}
+.stg{flex:1;min-width:30px;height:100%;display:flex;gap:2px;align-items:flex-end;padding:0 3px;cursor:pointer;border-radius:4px}
+.stg.sel{background:color-mix(in srgb,var(--hi) 14%,transparent)}.stg i{flex:1;display:block;border-radius:3px 3px 0 0;min-height:1px}
+.stm{display:flex}.stm span{flex:1;min-width:30px;text-align:center;font-size:10px;line-height:1.2;color:var(--t2);padding-top:3px}
+.stk{display:inline-flex;border-radius:999px;background:var(--ne);padding:2px}.stk button{border:none;background:none;font:inherit;font-size:12px;font-weight:600;padding:4px 12px;border-radius:999px;color:var(--t2);cursor:pointer}.stk button.on{background:var(--card);color:var(--t1);box-shadow:0 0 0 1px var(--bd)}
+#druck{display:none}
+@media print{@page{margin:12mm}body.drk>*:not(#druck){display:none!important}body.drk{background:#fff!important;color:#111!important}body.drk #druck{display:block;font:11px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#druck h1{font-size:19px;margin:0 0 2px}#druck h2{font-size:12px;margin:10px 0 3px;padding-bottom:2px;border-bottom:1px solid #999}#druck .dm{color:#444;margin:0 0 8px}
+#druck table{border-collapse:collapse;width:100%}#druck th,#druck td{padding:1px 6px;text-align:right;border-bottom:1px solid #ddd}#druck th:first-child,#druck td:first-child{text-align:left}#druck th{font-weight:600;border-bottom:1.5px solid #666}#druck thead{display:table-header-group}#druck tr{page-break-inside:avoid}#druck tr.sm td{font-weight:700;border-top:1.5px solid #666;border-bottom:none}
+#druck .dk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0}#druck .dk div{border:1px solid #bbb;border-radius:5px;padding:2px 8px}#druck .dk small{display:block;color:#555;font-size:10px}#druck .dk b{font-size:14px}
+#druck .dl{display:flex;gap:14px;margin:4px 0;font-size:10px}#druck .dl i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}#druck .fn{color:#444;font-size:9.5px;margin-top:8px}}
+.stlg{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:12px;color:var(--t2)}.stlg span{display:flex;align-items:center;gap:5px}.stlg b{width:10px;height:10px;border-radius:2px;display:inline-block}
+.exr .in{flex:0 1 150px;width:150px}
 .tar{display:grid;grid-template-columns:minmax(118px,1.3fr) repeat(3,minmax(58px,1fr)) 32px;gap:6px;align-items:center;margin-bottom:6px}
 .tar .in{width:100%;min-width:0;flex:none}.tar.k{font-size:11px;color:var(--t2);margin-bottom:2px}
 .tar button{width:32px;height:30px;border-radius:7px;border:1px solid var(--bd);background:var(--inp);color:var(--rd);cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}
@@ -374,6 +390,17 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">Tarife</b><button class="btn btn2" id="b_mo_tarif">Bearbeiten</button></div>
    <div class="mtw"><table class="mt" id="mo_tar" style="margin-top:4px"></table></div>
   </div>`)}
+ ${card('c_st', '--hi', 'stat', 'Statistik', `
+  <div class="exr" style="margin-top:0"><input class="in" type="date" id="st_von" aria-label="Statistik von"> – <input class="in" type="date" id="st_bis" aria-label="Statistik bis"></div>
+  <div class="exr"><button class="btn btn2" data-st="12m">12 Monate</button><button class="btn btn2" data-st="jahr">Dieses Jahr</button><button class="btn btn2" data-st="vorjahr">Letztes Jahr</button><button class="btn btn2" data-st="alles">Alles</button></div>
+  <div class="kog" id="st_tiles" style="margin-top:10px"></div>
+  <div class="exr" style="margin-top:10px;justify-content:space-between"><span class="stk"><button data-sg="tag">Tage</button><button data-sg="woche">Wochen</button><button data-sg="monat">Monate</button></span><span class="stk" id="st_se"><button data-se="kwh">kWh</button><button data-se="eur">€</button></span></div>
+  <div class="stlg" id="st_leg"></div>
+  <div id="st_ch"></div>
+  <div class="sm" id="st_det" style="margin-top:6px;min-height:34px"></div>
+  <div class="sm mut" id="st_hint" style="margin-top:2px"></div>
+  <div class="exr" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)"><input class="in" id="st_znr" placeholder="Zählernummer (für den Ausdruck)" aria-label="Zählernummer für den Ausdruck" maxlength="40" style="flex:1 1 170px;width:auto"><input class="in" id="st_adr" placeholder="Name / Anschrift (optional)" aria-label="Name oder Anschrift für den Ausdruck" maxlength="80" style="flex:1 1 170px;width:auto"><button class="btn btn2" id="b_stdr" title="Druckansicht öffnen – im Druckdialog auch „Als PDF speichern“ möglich">Drucken / PDF</button></div>
+  <div class="sm mut" style="margin-top:2px">Zählernummer und Anschrift bleiben nur in diesem Browser.</div>`)}
  </div>
  <div class="spalte" id="col_r">
  ${card('c_on', '--on', 'pin', 'Ortsnetz', `
@@ -772,6 +799,7 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       const rechts = on && !matchMedia('(max-width:700px)').matches;
       if (rechts) { if ($('c_kl').nextElementSibling !== $('c_mo')) $('c_kl').after($('c_mo')); }
       else if ($('c_ko').nextElementSibling !== $('c_mo')) $('c_ko').after($('c_mo'));
+      if ($('c_mo').nextElementSibling !== $('c_st')) $('c_mo').after($('c_st'));      // Statistik direkt unter den Monaten
       const l = [...$('col_l').children].some(c => !c.hidden), r = [...$('col_r').children].some(c => !c.hidden);
       $('col_l').hidden = !l; $('col_r').hidden = !r;
       document.querySelector('.wrap').classList.toggle('eins', !(l && r));
@@ -926,6 +954,186 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       if (m0) setHTML('ko_zse', zs(m0.ze, S.einspeisung_gesamt) + '<br>' + stand);
       setText('ko_hint', tHeute ? 'Tarif seit ' + abText(tHeute.ab) + ': ' + ct(tHeute.ap).replace(' ct', ' ct/kWh') + ' · Grundpreis ' + euro(tHeute.gp) + '/Monat' +
         (tHeute.ev ? ' · Vergütung ' + ct(tHeute.ev).replace(' ct', ' ct/kWh') : '') + '. Kosten mit Grundpreis-Anteil.' : '');
+    }
+
+    // Statistik: Summen aus den Tageswerten (/tage.csv) für einen frei wählbaren Zeitraum, als Tage, Wochen oder Monate
+    let stModell = null, stTage = null, stZeit = 0, stLaedt = false, stFehler = '', stSel = '', stEnde = true, stAuf = '', stEin = 'kwh';
+    const stP = n => String(n).padStart(2, '0');
+    function stPreset(p) {
+      if (!stTage || !stTage.length) return;
+      const a = stTage[0].d, z = stTage[stTage.length - 1].d, y = +z.slice(0, 4), m = +z.slice(5, 7);
+      let v = a, b = z;
+      if (p === '12m') { const t = y * 12 + (m - 1) - 11; v = Math.floor(t / 12) + '-' + stP(t % 12 + 1) + '-01'; }
+      else if (p === 'jahr') v = y + '-01-01';
+      else if (p === 'vorjahr') { v = (y - 1) + '-01-01'; b = (y - 1) + '-12-31'; }
+      $('st_von').value = v; $('st_bis').value = b; stNeu();
+    }
+    function stNeu() { stSel = ''; stEnde = true; stAuf = ''; renderStatistik(); }
+    async function stLaden() {
+      if (stLaedt) return;
+      stLaedt = true;
+      try { stTage = await tageHolen(); stFehler = ''; }
+      catch (err) { stFehler = err.message; if (!stTage) stTage = []; }
+      stZeit = Date.now(); stLaedt = false;
+      if (stTage.length) {
+        const a = stTage[0].d, z = stTage[stTage.length - 1].d;
+        for (const id of ['st_von', 'st_bis']) { $(id).min = a; $(id).max = z; }
+        if (!$('st_von').value || !$('st_bis').value) { stPreset('12m'); return; }
+      }
+      renderStatistik();
+    }
+    // Schlüssel, Name und Achsenbeschriftung eines Tages für die gewählte Auflösung
+    function stSchl(d, g) {
+      const y = +d.slice(0, 4), mo = +d.slice(5, 7) - 1, dd = +d.slice(8, 10);
+      if (g === 'tag') {
+        const w = WD[new Date(y, mo, dd).getDay()];
+        return { key: d, name: w + ' ' + stP(dd) + '.' + stP(mo + 1) + '.' + y, lab: dd + '.<br>' + w + (dd === 1 ? '<br>' + MONK[mo] : '') };
+      }
+      if (g === 'woche') {
+        const t = Date.UTC(y, mo, dd), mo0 = t - ((new Date(t).getUTCDay() + 6) % 7) * 864e5, so = new Date(mo0 + 6 * 864e5), m0 = new Date(mo0);
+        const th = new Date(mo0 + 3 * 864e5), kw = Math.floor((th - Date.UTC(th.getUTCFullYear(), 0, 1)) / 864e5 / 7) + 1;
+        const tx = x => stP(x.getUTCDate()) + '.' + stP(x.getUTCMonth() + 1) + '.';
+        return { key: m0.toISOString().slice(0, 10), name: 'KW ' + kw + ' · ' + tx(m0) + ' – ' + tx(so) + so.getUTCFullYear(), lab: 'KW' + kw + '<br>' + tx(m0) };
+      }
+      return { key: d.slice(0, 7), name: MONK[mo] + ' ' + y, lab: MONK[mo] + (mo === 0 ? '<br>' + y : '') };
+    }
+    function stRechne(g, tl) {
+      let v = $('st_von').value || '0000-00-00', b = $('st_bis').value || '9999-99-99';
+      if (v > b) [v, b] = [b, v];
+      const M = new Map(); let ohne = 0, d0 = '', d1 = '';
+      const ad = (o, k, x) => { if (isNum(x)) o[k] = (o[k] || 0) + x; };
+      for (const t of stTage) {
+        if (t.d < v || t.d > b) continue;
+        if (!d0) d0 = t.d;
+        d1 = t.d;
+        const sc = stSchl(t.d, g);
+        let m = M.get(sc.key);
+        if (!m) M.set(sc.key, m = { key: sc.key, name: sc.name, lab: sc.lab, b: null, e: null, p: null, ei: 0, pq: 0, bq: 0, k: null, v: null, g: null });
+        ad(m, 'b', t.b); ad(m, 'e', t.e); ad(m, 'p', t.p);
+        const eigen = isNum(t.p) && isNum(t.e) ? Math.max(0, t.p - t.e) : null;
+        if (eigen !== null && isNum(t.b)) { m.ei += eigen; m.pq += t.p; m.bq += t.b; }
+        const y = +t.d.slice(0, 4), mo = +t.d.slice(5, 7) - 1, tar = tl.length ? tarifAm(tl, tagNr(y, mo, +t.d.slice(8, 10))) : null;
+        if (!tar) { if (tl.length && isNum(t.b)) ohne++; continue; }
+        const D = new Date(y, mo + 1, 0).getDate();
+        if (isNum(t.b)) ad(m, 'k', t.b * tar.ap / 100 + tar.gp / D);
+        if (isNum(t.e)) ad(m, 'v', t.e * tar.ev / 100);
+        if (eigen !== null) ad(m, 'g', eigen * tar.ap / 100);
+      }
+      return { ms: [...M.values()], ohne, d0, d1 };
+    }
+    // Druckansicht: eigener Block #druck, im Druck sieht man nur ihn (CSS @media print)
+    const stEsc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    function stSvg(M) {
+      const n = M.ms.length, W = 700, H = 200, L = 40, R = 6, T = 8, B = 34, pw = W - L - R, ph = H - T - B, gw = pw / n, nb = M.pv ? 3 : 2;
+      const bw = Math.max(1.5, Math.min(14, (gw - 3) / nb)), farbe = ['#2563eb', '#16a34a', '#ca8a04'], ks = [M.w1, M.w2, M.w3];
+      const ax = x => num(x, x < 100 && x % 1 ? 1 : 0), step = Math.ceil(n / 20);
+      let o = `<svg viewBox="0 0 ${W} ${H}" width="100%" font-size="9" font-family="system-ui,sans-serif">`;
+      for (let i = 0; i <= 2; i++) { const y = T + ph - ph * i / 2; o += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#ccc"/><text x="${L - 4}" y="${y + 3}" text-anchor="end" fill="#444">${ax(M.hoch * i / 2)}</text>`; }
+      M.ms.forEach((m, i) => {
+        const x0 = L + i * gw + (gw - bw * nb) / 2;
+        for (let j = 0; j < nb; j++) { const v = m[ks[j]], h = isNum(v) ? Math.min(ph, v / M.hoch * ph) : 0; o += `<rect x="${(x0 + j * bw).toFixed(1)}" y="${(T + ph - h).toFixed(1)}" width="${(bw - .6).toFixed(1)}" height="${h.toFixed(1)}" fill="${farbe[j]}"/>`; }
+        if (i % step === 0) m.lab.split('<br>').slice(0, 2).forEach((t, k) => { o += `<text x="${(L + i * gw + gw / 2).toFixed(1)}" y="${T + ph + 11 + k * 10}" text-anchor="middle" fill="#444">${t}</text>`; });
+      });
+      return o + '</svg>';
+    }
+    function stDruckBauen() {
+      const M = stModell;
+      const znr = ($('st_znr').value || '').trim(), adr = ($('st_adr').value || '').trim();
+      const kw = x => !isNum(x) ? '–' : num(x, 1), eu = x => isNum(x) ? num(x, 2) : '–';
+      const sNr = tagNr(+M.d0.slice(0, 4), +M.d0.slice(5, 7) - 1, +M.d0.slice(8, 10)), eNr = tagNr(+M.d1.slice(0, 4), +M.d1.slice(5, 7) - 1, +M.d1.slice(8, 10));
+      const tar = M.tl.filter((t, i) => t.t <= eNr && (i === M.tl.length - 1 || M.tl[i + 1].t > sNr));
+      const kach = (t, w, u) => `<div><small>${t}</small><b>${w}</b> ${u}</div>`, S = M.sum;
+      const kp = [kach('Bezug', kw(S.b), 'kWh'), kach('Einspeisung', kw(S.e), 'kWh')];
+      if (M.pv) kp.push(kach('PV-Erzeugung', kw(S.p), 'kWh'), kach('Selbst genutzt', kw(S.ei), 'kWh'), kach('Eigenverbrauchsquote', isNum(M.quote) ? num(M.quote, 0) : '–', '%'), kach('Autarkiegrad', isNum(M.autark) ? num(M.autark, 0) : '–', '%'));
+      if (M.mitEuro) kp.push(kach('Kosten inkl. Grundpreis', eu(S.k), '€'), kach('Vergütung', eu(S.v), '€'), ...(M.pv ? [kach('Gespart durch PV', eu(S.g), '€')] : []));
+      const kopf = ['Zeitraum', 'Bezug kWh', 'Einsp. kWh'].concat(M.pv ? ['PV kWh', 'selbst genutzt kWh'] : []).concat(M.mitEuro ? ['Kosten €', 'Vergütung €'].concat(M.pv ? ['gespart €'] : []) : []);
+      const zeile = (m, cls) => `<tr${cls ? ' class="' + cls + '"' : ''}><td>${stEsc(m.name)}</td><td>${kw(m.b)}</td><td>${kw(m.e)}</td>` + (M.pv ? `<td>${kw(m.p)}</td><td>${kw(m.ei)}</td>` : '') +
+        (M.mitEuro ? `<td>${eu(m.k)}</td><td>${eu(m.v)}</td>` + (M.pv ? `<td>${eu(m.g)}</td>` : '') : '') + '</tr>';
+      const lg = M.eur ? ['Kosten', 'Vergütung', 'Gespart durch PV'] : ['Bezug', 'Einspeisung', 'PV-Erzeugung'], fb = ['#2563eb', '#16a34a', '#ca8a04'];
+      const gname = { tag: 'Tage', woche: 'Wochen', monat: 'Monate' }[M.g];
+      return `<h1>Stromzähler – Statistik</h1><p class="dm">${ymdText(M.d0)} – ${ymdText(M.d1)} · ${M.nTage} Tage · Auswertung nach ${gname}<br>` +
+        (znr ? 'Zählernummer: <b>' + stEsc(znr) + '</b><br>' : '') + (adr ? stEsc(adr) + '<br>' : '') + 'Erstellt am ' + new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) + '</p>' +
+        (tar.length ? '<h2>Tarif</h2><table><thead><tr><th>Gültig ab</th><th>Arbeitspreis</th><th>Grundpreis</th><th>Vergütung</th></tr></thead>' +
+          tar.map(t => `<tr><td>${abText(t.ab)}</td><td>${ct(t.ap).replace(' ct', ' ct/kWh')}</td><td>${euro(t.gp)}/Monat</td><td>${ct(t.ev).replace(' ct', ' ct/kWh')}</td></tr>`).join('') + '</table>' : '') +
+        '<h2>Kennzahlen</h2><div class="dk">' + kp.join('') + '</div>' +
+        '<h2>Verlauf</h2><div class="dl">' + lg.slice(0, M.pv ? 3 : 2).map((t, i) => `<span><i style="background:${fb[i]}"></i>${t}</span>`).join('') + `<span>in ${M.eur ? '€' : 'kWh'}</span></div>` + stSvg(M) +
+        '<h2>Werte</h2><table><thead><tr>' + kopf.map(k => `<th>${k}</th>`).join('') + '</tr></thead>' + M.ms.map(m => zeile(m)).join('') +
+        zeile({ name: 'Summe', b: S.b, e: S.e, p: S.p, ei: S.ei, k: S.k, v: S.v, g: S.g }, 'sm') + '</table>' +
+        '<p class="fn">Werte aus den Tagesständen des Stromzählers (Lesekopf am ESP), Tage ohne Messwert zählen nicht. ' + (M.g === 'tag' ? '' : 'Erste und letzte ' + (M.g === 'woche' ? 'Woche' : 'Monat') + ' nur für die gewählten Tage. ') +
+        (M.pv ? 'Selbst genutzt = PV-Erzeugung − Einspeisung; Eigenverbrauchsquote = selbst genutzt ÷ PV-Erzeugung; Autarkiegrad = selbst genutzt ÷ (selbst genutzt + Bezug). ' : '') +
+        (M.mitEuro ? 'Kosten = Bezug × Arbeitspreis + Grundpreis ÷ Tage des Monats; Vergütung = Einspeisung × Vergütungssatz' + (M.pv ? '; gespart = selbst genutzt × Arbeitspreis' : '') + '.' + (M.ohne ? ' Für ' + M.ohne + ' Tage ohne gültigen Tarif fehlen die €-Werte.' : '') : '') +
+        ' Eigene Auswertung, keine Abrechnung des Netzbetreibers oder Versorgers.</p>';
+    }
+    function stDruck() {
+      if (!stModell) return;
+      let el = $('druck');
+      if (!el) { el = document.createElement('div'); el.id = 'druck'; document.body.appendChild(el); }
+      el.innerHTML = stDruckBauen();
+      document.body.classList.add('drk');
+      const ende = () => { document.body.classList.remove('drk'); window.removeEventListener('afterprint', ende); };
+      window.addEventListener('afterprint', ende);
+      window.print();
+    }
+    function renderStatistik() {
+      show('c_st', !!E.monate);
+      if ($('c_st').hidden) return;
+      if (!stLaedt && !document.hidden && Date.now() - stZeit > 300000) stLaden();
+      const leer = t => { setHTML('st_tiles', ''); setHTML('st_leg', ''); setHTML('st_ch', ''); setText('st_det', ''); setText('st_hint', t); };
+      if (!stTage) { leer('Tageswerte werden geladen …'); return; }
+      if (stFehler && !stTage.length) { leer('Keine Tageswerte: ' + stFehler); return; }
+      if (!stTage.length) { leer('Es gibt noch keine Tageswerte (sie beginnen mit dem ersten Tag dieser Version).'); return; }
+      const v0 = $('st_von').value, b0 = $('st_bis').value;
+      const nT = v0 && b0 ? Math.abs(Date.parse(b0) - Date.parse(v0)) / 864e5 + 1 : 365;
+      const g = stAuf || (nT <= 31 ? 'tag' : nT <= 190 ? 'woche' : 'monat');
+      const tl = tarifeLesen(T.tarife);
+      const { ms, ohne, d0, d1 } = stRechne(g, tl);
+      if (!ms.length) { leer('Für diesen Zeitraum gibt es keine Tageswerte.'); return; }
+      const pv = ms.some(m => m.p !== null && m.p > 0);
+      const mitEuro = tl.length > 0 && ms.some(m => m.k !== null);
+      const eur = mitEuro && stEin === 'eur';
+      show('st_se', mitEuro);
+      document.querySelectorAll('[data-sg]').forEach(x => x.classList.toggle('on', x.dataset.sg === g));
+      document.querySelectorAll('[data-se]').forEach(x => x.classList.toggle('on', x.dataset.se === (eur ? 'eur' : 'kwh')));
+      const sum = { b: 0, e: 0, p: 0, ei: 0, pq: 0, bq: 0, k: 0, v: 0, g: 0 };
+      for (const m of ms) for (const k of Object.keys(sum)) sum[k] += m[k] || 0;
+      const nTage = (() => { let n = 0; const v = $('st_von').value || '0000', b = $('st_bis').value || '9999'; for (const t of stTage) if (t.d >= (v < b ? v : b) && t.d <= (v < b ? b : v)) n++; return n; })();
+      const quote = pv && sum.pq > 0 ? sum.ei / sum.pq * 100 : null, autark = pv && sum.ei + sum.bq > 0 ? sum.ei / (sum.ei + sum.bq) * 100 : null;
+      const kw = x => !isNum(x) ? '–' : num(x, x >= 100 ? 0 : 1);
+      const kach = (t, w, u, unter) => `<div class="t"><div class="tl">${t}</div><div class="tv">${w}${u ? '<small> ' + u + '</small>' : ''}</div><div class="ku">${unter || '&nbsp;'}</div></div>`;
+      const eu = x => euro(x).replace(' €', '');
+      setHTML('st_tiles', kach('Bezug', kw(sum.b), 'kWh', nTage + (nTage === 1 ? ' Tag' : ' Tage')) + kach('Einspeisung', kw(sum.e), 'kWh') +
+        (pv ? kach('PV-Erzeugung', kw(sum.p), 'kWh') + kach('Selbst genutzt', kw(sum.ei), 'kWh', 'Eigenverbrauch') +
+          kach('Eigenverbrauchsquote', isNum(quote) ? num(quote, 0) : '–', '%', 'der PV-Erzeugung') + kach('Autarkiegrad', isNum(autark) ? num(autark, 0) : '–', '%', 'des Verbrauchs von PV') : '') +
+        (mitEuro ? kach('Kosten', eu(sum.k), '€', ohne ? ohne + ' Tage ohne Tarif' : 'inkl. Grundpreis') + (sum.v > 0 || !pv ? kach('Vergütung', eu(sum.v), '€', 'für Einspeisung') : '') +
+          (pv ? kach('Gespart durch PV', eu(sum.g), '€', 'selbst genutzt × Arbeitspreis') : '') : ''));
+      const cb = 'var(--bl)', ce = 'var(--gr)', cp = 'var(--pv)';
+      setHTML('st_leg', eur
+        ? `<span><b style="background:${cb}"></b>Kosten</span><span><b style="background:${ce}"></b>Vergütung</span>` + (pv ? `<span><b style="background:${cp}"></b>Gespart durch PV</span>` : '') + '<span style="margin-left:auto">in €</span>'
+        : `<span><b style="background:${cb}"></b>Bezug</span><span><b style="background:${ce}"></b>Einspeisung</span>` + (pv ? `<span><b style="background:${cp}"></b>PV-Erzeugung</span>` : '') + '<span style="margin-left:auto">in kWh</span>');
+      const w1 = eur ? 'k' : 'b', w2 = eur ? 'v' : 'e', w3 = eur ? 'g' : 'p';
+      const nice = x => { if (x <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(x))), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
+      const hoch = nice(Math.max(0, ...ms.map(m => Math.max(m[w1] || 0, m[w2] || 0, pv ? m[w3] || 0 : 0))));
+      const ax = x => num(x, x < 100 && x % 1 ? 1 : 0);
+      stModell = { ms, g, pv, mitEuro, eur, sum, quote, autark, nTage, ohne, tl, d0, d1, hoch, w1, w2, w3 };
+      if (!ms.some(m => m.key === stSel)) stSel = ms[ms.length - 1].key;
+      const bal = (x, c) => `<i style="height:${isNum(x) ? Math.min(100, x / hoch * 100) : 0}%;background:${c};${isNum(x) && x > 0 ? '' : 'min-height:0'}"></i>`;
+      const f = x => eur ? euro(x) : kw(x) + ' kWh';
+      const tip = m => m.name + ' · ' + (eur ? 'Kosten ' + f(m.k) + ' · Vergütung ' + f(m.v) + (pv ? ' · gespart ' + f(m.g) : '') : 'Bezug ' + f(m.b) + ' · Einspeisung ' + f(m.e) + (pv ? ' · PV ' + f(m.p) : ''));
+      const mw = g === 'tag' ? 26 : 30, w = ms.length * mw;
+      const grp = ms.map(m => `<div class="stg${m.key === stSel ? ' sel' : ''}" data-k="${m.key}" style="min-width:${mw}px" title="${tip(m)}">${bal(m[w1], cb)}${bal(m[w2], ce)}${pv ? bal(m[w3], cp) : ''}</div>`).join('');
+      const lab = ms.map(m => `<span style="min-width:${mw}px">${m.lab}</span>`).join('');
+      const sc0 = $('st_ch').querySelector('.sts'), x0 = sc0 ? sc0.scrollLeft : null;
+      setHTML('st_ch', `<div class="stw"><div class="stl"><span>${ax(hoch)}</span><span>${ax(hoch / 2)}</span><span>0</span></div><div class="stgr"><i></i><i></i><i></i></div>` +
+        `<div class="sts"><div class="stb" style="min-width:${w}px">${grp}</div><div class="stm" style="min-width:${w}px">${lab}</div></div></div>`);
+      const sc = $('st_ch').querySelector('.sts');
+      if (sc) { if (stEnde || x0 === null) { sc.scrollLeft = sc.scrollWidth; stEnde = false; } else sc.scrollLeft = x0; }
+      const m = ms.find(x => x.key === stSel);
+      const qm = pv && m.pq > 0 ? m.ei / m.pq * 100 : null, am = pv && m.ei + m.bq > 0 ? m.ei / (m.ei + m.bq) * 100 : null;
+      setHTML('st_det', `<b>${m.name}</b> · Bezug ${kw(m.b)} kWh · Einspeisung ${kw(m.e)} kWh` +
+        (pv ? ` · PV ${kw(m.p)} kWh<br>Selbst genutzt ${kw(m.ei)} kWh · Eigenverbrauchsquote ${isNum(qm) ? num(qm, 0) + ' %' : '–'} · Autarkiegrad ${isNum(am) ? num(am, 0) + ' %' : '–'}` : '') +
+        (mitEuro ? `<br>Kosten ${euro(m.k)} · Vergütung ${euro(m.v)}` + (pv ? ` · gespart ${euro(m.g)}` : '') : ''));
+      setText('st_hint', 'Summen aus den Tageswerten' + (g === 'tag' ? '' : g === 'woche' ? ' · erste und letzte Woche nur anteilig' : ' · erster und letzter Monat nur anteilig') + ' · Balken antippen für Einzelwerte' +
+        (ohne ? ' · für ' + ohne + ' Tage ohne gültigen Tarif fehlen die €-Werte' : '') + ' · einzelne Tage als CSV bei „Monate“');
     }
 
     function renderMonate() {
@@ -2202,6 +2410,15 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     matchMedia('(max-width:700px)').addEventListener('change', () => schedule());   // Karte Monate je nach Breite umsetzen
     $('b_exm').onclick = () => csvMonate();
     $('b_ext').onclick = () => csvTage();
+    $('st_von').onchange = $('st_bis').onchange = stNeu;
+    try { const dz = JSON.parse(localStorage.getItem('stromzaehlerDruck') || '{}'); $('st_znr').value = dz.z || ''; $('st_adr').value = dz.a || ''; } catch (_) { /* privat */ }
+    $('st_znr').oninput = $('st_adr').oninput = () => { try { localStorage.setItem('stromzaehlerDruck', JSON.stringify({ z: $('st_znr').value, a: $('st_adr').value })); } catch (_) { /* privat */ } };
+    $('b_stdr').onclick = stDruck;
+    document.querySelectorAll('[data-st]').forEach(b => { b.onclick = () => stPreset(b.dataset.st); });
+    document.querySelectorAll('[data-sg]').forEach(b => { b.onclick = () => { stAuf = b.dataset.sg; stSel = ''; stEnde = true; renderStatistik(); }; });
+    document.querySelectorAll('[data-se]').forEach(b => { b.onclick = () => { stEin = b.dataset.se; renderStatistik(); }; });
+    const stWahl = e => { const g = e.target.closest && e.target.closest('.stg'); if (g && g.dataset.k !== stSel) { stSel = g.dataset.k; renderStatistik(); } };
+    $('st_ch').addEventListener('mouseover', stWahl); $('st_ch').addEventListener('click', stWahl);
     // Tagesbestand erst lesen, wenn jemand den Bereich benutzt (die Datei hat bis zu ~90 kB)
     $('ex_tag_b').addEventListener('focusin', () => tageBestand());
     $('ex_jahr').onchange = () => { $('ex_zj').checked = true; };
@@ -2293,7 +2510,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     }, true);
     document.addEventListener('change', e => { if (istSel(e)) { pauseBis = 0; e.target.blur(); schedule(); } }, true);
     document.addEventListener('focusout', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
-    function render() { renderKpi(); renderPhases(); renderHistory(); renderKosten(); renderMonate(); renderTarife(); renderSpitzen(); renderMeter(); renderMqtt(); renderPv(); renderWlan(); renderZugang(); renderFirmware(); renderDiagnose(); renderOrtsnetz(); renderKlima(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
+    function render() { renderKpi(); renderPhases(); renderHistory(); renderKosten(); renderMonate(); renderStatistik(); renderTarife(); renderSpitzen(); renderMeter(); renderMqtt(); renderPv(); renderWlan(); renderZugang(); renderFirmware(); renderDiagnose(); renderOrtsnetz(); renderKlima(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
     function schedule() {
       if (pend) return;
       pend = true;
