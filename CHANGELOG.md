@@ -11,6 +11,9 @@
 - **Lesekopf mit ESP-01S** (wer einen hat): Werte da, Update übers Netz klappt?
 - **Gerätename mit MAC-Ende:** Hotspot und Gerät heißen `stromzaehler-xxxxxx`? Nach dem Update eines bestehenden
   Geräts: findet Home Assistant es wieder, bleiben die Einträge erhalten?
+- **Statistik-Karte (unter „Monate“):** Stimmen Bezug, Einspeisung, PV und Kosten für einen Zeitraum mit der CSV aus
+  „Alle Tage als CSV“ überein? Klappen Tage/Wochen/Monate, kWh/€ und das Antippen der Balken (auch am Handy)? Klappt
+  „Drucken / PDF“ (Zählernummer und Anschrift werden gemerkt, PDF sieht ordentlich aus)?
 - **Testversionen im Dashboard:** Einstellungen → Firmware → „Testversionen anbieten“ einschalten. Erscheint die Zeile
   „Testversion“ mit Datum? Klappt „Testversion installieren“ und danach „Zurück zu v1.5.0“?
 
