@@ -11,7 +11,7 @@
 - **Lesekopf mit ESP-01S** (wer einen hat): Werte da, Update übers Netz klappt?
 - **Gerätename mit MAC-Ende:** Hotspot und Gerät heißen `stromzaehler-xxxxxx`? Nach dem Update eines bestehenden
   Geräts: findet Home Assistant es wieder, bleiben die Einträge erhalten?
-- **Statistik-Karte (unter „Monate“):** Stimmen Bezug, Einspeisung, PV und Kosten für einen Zeitraum mit der CSV aus
+- **Statistik-Karte (unter „Letzte 7 Tage“, zugeklappt):** Stimmen Bezug, Einspeisung, PV und Kosten für einen Zeitraum mit der CSV aus
   „Alle Tage als CSV“ überein? Klappen Tage/Wochen/Monate, kWh/€ und das Antippen der Balken (auch am Handy)? Klappt
   „Drucken / PDF“ (Zählernummer und Anschrift werden gemerkt, PDF sieht ordentlich aus)?
 - **Testversionen im Dashboard:** Einstellungen → Firmware → „Testversionen anbieten“ einschalten. Erscheint die Zeile
@@ -19,7 +19,7 @@
 
 ### Neu
 
-- **Statistik-Karte im Dashboard (unter „Monate“):** Zeitraum frei wählbar (Von/Bis oder 12 Monate, Dieses Jahr, Letztes
+- **Statistik-Karte im Dashboard (zugeklappt unter „Letzte 7 Tage“, lädt die Tageswerte erst beim Aufklappen):** Zeitraum frei wählbar (Von/Bis oder 12 Monate, Dieses Jahr, Letztes
   Jahr, Alles). Kacheln für Bezug, Einspeisung, PV-Erzeugung, selbst genutzt, Eigenverbrauchsquote und Autarkiegrad; mit
   eingetragenem Tarif auch Kosten, Vergütung und „Gespart durch PV“ (taggenau mit dem jeweils gültigen Tarif, wie im
   CSV-Export). Das Diagramm zeigt Tage, Wochen oder Monate (vorgewählt nach Länge des Zeitraums) in kWh oder €; Balken

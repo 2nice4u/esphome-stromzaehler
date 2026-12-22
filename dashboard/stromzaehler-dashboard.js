@@ -187,7 +187,7 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .olink{margin-left:auto;font-size:12px;font-weight:500;color:var(--fl);text-decoration:none;border:1px solid var(--bd);border-radius:999px;padding:2px 9px;white-space:nowrap}
 .c.full{grid-column:1/-1}
 .tog{white-space:nowrap}@media(max-width:520px){#set_teile{display:none}}
-#c_set>.b{padding:0}#c_set>.h{padding-bottom:10px}#set_body{padding:0 14px 14px}
+#c_st.zu>.b{display:none}#c_set>.b{padding:0}#c_set>.h{padding-bottom:10px}#set_body{padding:0 14px 14px}
 .tog{margin-left:auto;font:inherit;font-size:13px;font-weight:400;border:1px solid var(--bd);border-radius:8px;padding:3px 12px;background:var(--card);color:var(--t1);cursor:pointer}
 .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}.sgrid.eins{grid-template-columns:minmax(0,1fr)}
 .scol{display:flex;flex-direction:column;gap:10px;min-width:0}.scol[hidden]{display:none}
@@ -391,6 +391,7 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
    <div class="mtw"><table class="mt" id="mo_tar" style="margin-top:4px"></table></div>
   </div>`)}
  ${card('c_st', '--hi', 'stat', 'Statistik', `
+  <div id="st_body" hidden>
   <div class="exr" style="margin-top:0"><input class="in" type="date" id="st_von" aria-label="Statistik von"> – <input class="in" type="date" id="st_bis" aria-label="Statistik bis"></div>
   <div class="exr"><button class="btn btn2" data-st="12m">12 Monate</button><button class="btn btn2" data-st="jahr">Dieses Jahr</button><button class="btn btn2" data-st="vorjahr">Letztes Jahr</button><button class="btn btn2" data-st="alles">Alles</button></div>
   <div class="kog" id="st_tiles" style="margin-top:10px"></div>
@@ -400,7 +401,8 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
   <div class="sm" id="st_det" style="margin-top:6px;min-height:34px"></div>
   <div class="sm mut" id="st_hint" style="margin-top:2px"></div>
   <div class="exr" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)"><input class="in" id="st_znr" placeholder="Zählernummer (für den Ausdruck)" aria-label="Zählernummer für den Ausdruck" maxlength="40" style="flex:1 1 170px;width:auto"><input class="in" id="st_adr" placeholder="Name / Anschrift (optional)" aria-label="Name oder Anschrift für den Ausdruck" maxlength="80" style="flex:1 1 170px;width:auto"><button class="btn btn2" id="b_stdr" title="Druckansicht öffnen – im Druckdialog auch „Als PDF speichern“ möglich">Drucken / PDF</button></div>
-  <div class="sm mut" style="margin-top:2px">Zählernummer und Anschrift bleiben nur in diesem Browser.</div>`)}
+  <div class="sm mut" style="margin-top:2px">Zählernummer und Anschrift bleiben nur in diesem Browser.</div>
+  </div>`, `<button class="tog" id="st_tog" aria-expanded="false" aria-controls="st_body">aufklappen ▾</button>`)}
  </div>
  <div class="spalte" id="col_r">
  ${card('c_on', '--on', 'pin', 'Ortsnetz', `
@@ -793,13 +795,13 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       const on = !$('c_on').hidden || !$('c_kl').hidden, hist = $('c_hist');
       const ziel = on ? $('col_l') : $('col_r');
       if (hist.parentNode !== ziel) ziel.appendChild(hist);
-      if (hist.nextElementSibling !== $('c_ko')) hist.after($('c_ko'));      // Kosten und Monate unter dem 7-Tage-Verlauf
+      if (hist.nextElementSibling !== $('c_st')) hist.after($('c_st'));      // Statistik (zugeklappt) direkt unter dem 7-Tage-Verlauf
+      if ($('c_st').nextElementSibling !== $('c_ko')) $('c_st').after($('c_ko'));  // danach Kosten und Monate
       // PC (zwei Spalten): die Monate in die rechte Spalte unter Klima, dort ist neben Kosten und Spitzenleistung Platz.
       // Handy (eine Spalte) und ohne Ortsnetz/Klima: wie bisher unter den Kosten.
       const rechts = on && !matchMedia('(max-width:700px)').matches;
       if (rechts) { if ($('c_kl').nextElementSibling !== $('c_mo')) $('c_kl').after($('c_mo')); }
       else if ($('c_ko').nextElementSibling !== $('c_mo')) $('c_ko').after($('c_mo'));
-      if ($('c_mo').nextElementSibling !== $('c_st')) $('c_mo').after($('c_st'));      // Statistik direkt unter den Monaten
       const l = [...$('col_l').children].some(c => !c.hidden), r = [...$('col_r').children].some(c => !c.hidden);
       $('col_l').hidden = !l; $('col_r').hidden = !r;
       document.querySelector('.wrap').classList.toggle('eins', !(l && r));
@@ -1076,7 +1078,7 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
     }
     function renderStatistik() {
       show('c_st', !!E.monate);
-      if ($('c_st').hidden) return;
+      if ($('c_st').hidden || $('st_body').hidden) return;      // zugeklappt: nichts laden, nichts rechnen
       if (!stLaedt && !document.hidden && Date.now() - stZeit > 300000) stLaden();
       const leer = t => { setHTML('st_tiles', ''); setHTML('st_leg', ''); setHTML('st_ch', ''); setText('st_det', ''); setText('st_hint', t); };
       if (!stTage) { leer('Tageswerte werden geladen …'); return; }
@@ -2414,6 +2416,15 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     try { const dz = JSON.parse(localStorage.getItem('stromzaehlerDruck') || '{}'); $('st_znr').value = dz.z || ''; $('st_adr').value = dz.a || ''; } catch (_) { /* privat */ }
     $('st_znr').oninput = $('st_adr').oninput = () => { try { localStorage.setItem('stromzaehlerDruck', JSON.stringify({ z: $('st_znr').value, a: $('st_adr').value })); } catch (_) { /* privat */ } };
     $('b_stdr').onclick = stDruck;
+    $('c_st').classList.add('zu');
+    $('st_tog').onclick = () => {
+      const auf = $('st_body').hidden;
+      $('st_body').hidden = !auf;
+      $('c_st').classList.toggle('zu', !auf);
+      $('st_tog').textContent = auf ? 'zuklappen ▴' : 'aufklappen ▾';
+      $('st_tog').setAttribute('aria-expanded', auf ? 'true' : 'false');
+      if (auf) { stEnde = true; renderStatistik(); }
+    };
     document.querySelectorAll('[data-st]').forEach(b => { b.onclick = () => stPreset(b.dataset.st); });
     document.querySelectorAll('[data-sg]').forEach(b => { b.onclick = () => { stAuf = b.dataset.sg; stSel = ''; stEnde = true; renderStatistik(); }; });
     document.querySelectorAll('[data-se]').forEach(b => { b.onclick = () => { stEin = b.dataset.se; renderStatistik(); }; });
