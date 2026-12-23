@@ -1495,7 +1495,7 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       }
       if (sel !== document.activeElement && T.zaehler != null && sel.value !== T.zaehler) sel.value = T.zaehler;
       // Status: Zeile 1 mit farbiger Fehlerquote, Zeile 2 Summen seit Start
-      const st = esc(T.zaehler_status || '–').split('\n');
+      const st = esc(T.zaehler_status_details || T.zaehler_status || '–').split('\n');
       st[0] = st[0].replace(/Fehlerquote ([\d,]+) % \(letzte (\d+)\)/, (m, q, n) => {
         const v = parseFloat(q.replace(',', '.'));
         const f = v < 1 ? 'var(--gr)' : v < 5 ? 'var(--or)' : 'var(--rd)';
@@ -2454,7 +2454,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     });
     $('b_ta').onclick = taSpeichern;
     $('me_copy').onclick = async () => {
-      const txt = [T.zaehler, T.zaehler_status, T.zaehler_rohdaten].filter(Boolean).join('\n');
+      const txt = [T.zaehler, T.zaehler_status_details || T.zaehler_status, T.zaehler_rohdaten].filter(Boolean).join('\n');
       let ok = false;
       try { await navigator.clipboard.writeText(txt); ok = true; } catch (_) {
         // ohne HTTPS gibt es keine Zwischenablage-API: Text markieren und klassisch kopieren

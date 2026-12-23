@@ -119,8 +119,20 @@ int main() {
     std::string st = L.status(t);
     CHECK(st.find("Fehlerquote 10,0 %") != std::string::npos && st.find("1× Prüfsumme") != std::string::npos);
     std::cout << st << "\n";
+    // kurzer Status für Home Assistant: ohne Zähler, nur Zustand
+    CHECK(L.status_kurz(t) == "SML 9600 8N1 · in Ordnung");          // unter 100 Telegrammen noch keine Warnung
+    for (int i = 0; i < 89; i++) feed(L, sml, t);
+    std::string k = L.status_kurz(t);
+    CHECK(k == "SML 9600 8N1 · in Ordnung");                           // 99 Telegramme: noch nicht
+    feed(L, sml, t);
+    k = L.status_kurz(t);
+    CHECK(k == "SML 9600 8N1 · Fehler häufen sich (1 % der letzten 100)" && k.find("vor ") == std::string::npos);
+    std::cout << k << "\n";
     for (int i = 0; i < 1000; i++) feed(L, sml, t);      // fehlerhaftes Telegramm fällt aus dem Fenster
     CHECK(L.fenster_anzahl() == 1000 && near(L.fehlerquote(), 0.0) && L.fehler == 1);
+    CHECK(L.status_kurz(t) == "SML 9600 8N1 · in Ordnung");
+    CHECK(L.status_kurz(t + 10000) == L.status_kurz(t));              // ändert sich nicht mit der Zeit
+    CHECK(L.status_kurz(t + 31000).find("keine Telegramme mehr") != std::string::npos);
     L.waehlen("Automatisch erkennen"); CHECK(std::isnan(L.fehlerquote())); }
   // 12) D0: abgebrochenes Telegramm zählt als Fehler mit Grund
   { Leser L; L.waehlen("Iskra MT174 · D0 Anfrage"); L.tick(t);

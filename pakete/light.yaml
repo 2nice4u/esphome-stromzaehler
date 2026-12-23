@@ -101,6 +101,7 @@ text_sensor:
   # solange gesucht wird, sonst alle 30 s (siehe interval unten).
   - id: !extend zaehler_status
     update_interval: never
+  - id: !remove zaehler_status_details     # Light: nur der kurze Status (spart einen Eintrag)
   - id: !extend zaehler_rohdaten
     update_interval: 60s
   - id: !extend zaehler_modell_ts

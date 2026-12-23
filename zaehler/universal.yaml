@@ -277,6 +277,15 @@ text_sensor:
     icon: mdi:information-outline
     entity_category: diagnostic
     update_interval: 5s
+    # Kurz: "SML 9600 8N1 · in Ordnung", "… · Fehler häufen sich (3 % der letzten 1000)", "… · keine Telegramme mehr".
+    # Ändert sich nur bei echten Wechseln, daher kaum Einträge im HA-Logbuch.
+    lambda: return zu::leser().status_kurz(millis());
+  # Ausführlich mit "vor x s" und Zählern – nur fürs Dashboard, nicht in Home Assistant
+  - platform: template
+    id: zaehler_status_details
+    name: "Zähler-Status Details"
+    internal: true
+    update_interval: 5s
     lambda: return zu::leser().status(millis());
 
   # Letztes Telegramm lesbar (nur fürs Dashboard, nicht in Home Assistant)

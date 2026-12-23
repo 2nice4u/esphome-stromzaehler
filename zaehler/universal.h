@@ -319,6 +319,28 @@ class Leser {
   int fenster_anzahl() const { return fenster_n_; }
   uint32_t abfrage_ms = 60000;   // D0-Anfrage: Abstand zwischen zwei Abfragen
 
+  // Kurzer Zustand für Home Assistant: ändert sich nur, wenn wirklich etwas passiert (kein Zähler, kein
+  // "vor x s"), damit Logbuch und Verlauf nicht alle paar Sekunden einen Eintrag bekommen. Den ausführlichen
+  // Text (status()) sieht nur das Dashboard.
+  static constexpr float FEHLER_HAEUFUNG = 1.0f;   // ab dieser Fehlerquote (letzte 1000 Telegramme): "Fehler häufen sich"
+  std::string status_kurz(uint32_t jetzt) const {
+    if (sucht() && !start_offen_) return status(jetzt);    // während der Suche wie bisher ausführlich
+    std::string m = modus_name(aktiv_);
+    if (gewaehlt_ == AUTO) m = "erkannt: " + m;
+    if (telegramme_ok_ms_ == 0) return m + " · noch kein gültiges Telegramm";
+    const bool anfrage = aktiv_ == D0_300 || aktiv_ == D0_SCHNELL;
+    const uint32_t grenze = anfrage ? 2 * abfrage_ms + 30000 : 30000;
+    if (jetzt - telegramme_ok_ms_ > grenze)
+      return m + (anfrage ? " · keine Antwort mehr vom Zähler" : " · keine Telegramme mehr (über 30 s)");
+    const float fq = fehlerquote();
+    if (!std::isnan(fq) && fenster_n_ >= 100 && fq >= FEHLER_HAEUFUNG) {   // erst ab 100 Telegrammen, sonst zählt ein Fehler zu viel
+      char q[80];
+      snprintf(q, sizeof(q), " · Fehler häufen sich (%.0f %% der letzten %d)", fq, fenster_n_);
+      return m + q;
+    }
+    return m + " · in Ordnung";
+  }
+
   std::string status(uint32_t jetzt) const {
     char b[320];
     std::string m = modus_name(aktiv_);
