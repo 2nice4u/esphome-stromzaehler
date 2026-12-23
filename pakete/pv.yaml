@@ -348,13 +348,21 @@ sensor:
     state_class: measurement
     icon: mdi:home-lightning-bolt
     update_interval: 10s           # zusätzlich bei jedem neuen Zählerwert (siehe interval oben), 10 s als Rückfall
+    # (gleicher Wert wird innerhalb von 10 s nicht noch einmal gesendet, siehe unten)
     lambda: |-
       if (id(pv_st) == "aus" || std::isnan(id(pv_w))) return {};
       const uint32_t z = id(zaehler_last_ms);
       if (z == 0 || millis() - z > 10000 || !id(leistung_gesamt).has_state()) return NAN;
       if (std::isnan(id(leistung_gesamt).state) || std::isnan(id(pv_w))) return NAN;
       float h = id(leistung_gesamt).state + id(pv_w);
-      return h < 0 ? 0 : h;
+      if (h < 0) h = 0;
+      // Gleicher Wert (auf 1 W) kurz hintereinander – z. B. von Zählertelegramm und PV-Abfrage in derselben
+      // Sekunde – nicht doppelt senden; spätestens alle 10 s trotzdem
+      static float alt = NAN;
+      static uint32_t gesendet = 0;
+      if (!std::isnan(alt) && std::lround(h) == std::lround(alt) && millis() - gesendet < 10000) return {};
+      alt = h; gesendet = millis();
+      return h;
 
   # Anteil des heutigen PV-Ertrags, der im Haus geblieben ist
   - platform: template

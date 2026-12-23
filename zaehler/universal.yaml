@@ -216,6 +216,11 @@ interval:
             gesendet = jetzt ? jetzt : 1;
             for (int f = 0; f < zu::FELDER; f++) {
               if (!w.da[f] || f == zu::LEISTUNG) continue;
+              // Zählerstände: nur bei Änderung, spätestens alle 60 s (sonst jede Sekunde derselbe Wert)
+              if (f == zu::BEZUG || f == zu::EINSP) {
+                if (s[f]->has_state() && s[f]->state == (float) w.v[f] && jetzt - gesendet_f[f] < 60000) continue;
+                gesendet_f[f] = jetzt;
+              }
               // Spannung und Frequenz: nur bei Änderung ab "Filter Spannung" / "Filter Frequenz" senden,
               // spätestens aber alle 30 s (die Ortsnetz-Komponente nimmt Werte bis 60 s Alter)
               if (f >= zu::U1) {

@@ -190,6 +190,9 @@
   Beide sind im Dashboard unter Einstellungen → Zähler und in HA einstellbar; 0 = jede Änderung wie bisher.
   „Leistung gesamt“ und die Phasenleistungen bleiben unverändert. „Zählerdaten Alter“ meldet unter 5 s eine 0 und
   ändert sich damit nur noch bei einem Aussetzer (bisher alle 10 s ein Wert).
+  „Bezug gesamt“ und „Einspeisung gesamt“ gehen nur bei Änderung raus, spätestens alle 60 s (bisher mit jedem
+  Telegramm derselbe Wert). „Hausverbrauch“ wird nicht mehr doppelt gemeldet, wenn Zählertelegramm und PV-Abfrage
+  in dieselbe Sekunde fallen.
 
 ### Testen und Ablauf
 
