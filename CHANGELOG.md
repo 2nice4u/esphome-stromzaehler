@@ -175,6 +175,15 @@
 - Intern: ESP32-Teile der Diagnose (Absturzbericht, Speicher-Minimum, Chip-Temperatur) in `pakete/diagnose-esp32.yaml`,
   eingebunden über die Board-Dateien. Für die ESP32-Firmwares ändert sich nichts.
 
+
+### Geändert
+
+- **„Zähler-Status“ in Home Assistant ist ruhiger:** Der Sensor zeigt nur noch den Zustand („SML 9600 8N1 · in
+  Ordnung“, „… · Fehler häufen sich (3 % der letzten 1000)“ ab 1 % und mindestens 100 Telegrammen, „… · keine
+  Telegramme mehr“) und ändert sich nur bei echten Wechseln. Bisher kam alle 5 s ein neuer Text (Telegrammzähler,
+  „vor x s“), also rund 17.000 Logbuch-Einträge am Tag. Der ausführliche Text steht weiter im Dashboard (neuer
+  interner Sensor „Zähler-Status Details“). Wer eine Automation auf den alten Text gebaut hat, muss sie anpassen.
+
 ### Testen und Ablauf
 
 - **Automatische Testversion „dev-latest“:** Jeder Push auf `dev` baut die Firmware und aktualisiert ein einziges
