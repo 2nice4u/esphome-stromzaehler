@@ -432,6 +432,9 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
     <div class="hint" id="me_typ_h" hidden style="margin:-2px 0 6px"></div>
     <div class="row" id="me_pins_r" hidden><span class="lb">Lesekopf</span><span id="me_pins" title="RX des ESP gehört an den TX-Ausgang des Lesekopfs, TX des ESP an dessen RX-Eingang">–</span></div>
     <div class="row" id="me_gl_r" hidden><span class="lb">Glättung</span><span><input class="in" type="number" min="0" max="300" id="me_gl" style="max-width:80px" aria-label="Glättung in Sekunden" title="Fenster für „Leistung geglättet“ (0 = aus)"> <span class="mut">s</span> <span class="mut" id="me_glv"></span></span></div>
+    <div class="row" id="me_fs_r" hidden><span class="lb">Filter Spannung</span><span><input class="in" type="number" min="0" max="5" step="0.1" id="me_fs" style="max-width:80px" aria-label="Filter Spannung in Volt" title="Spannung nur bei Änderung ab diesem Wert an Home Assistant senden, spätestens alle 30 s (0 = jede Änderung)"> <span class="mut">V</span></span></div>
+    <div class="row" id="me_ff_r" hidden><span class="lb">Filter Frequenz</span><span><input class="in" type="number" min="0" max="0.2" step="0.01" id="me_ff" style="max-width:80px" aria-label="Filter Frequenz in Hertz" title="Netzfrequenz nur bei Änderung ab diesem Wert senden, spätestens alle 30 s (0 = jede Änderung)"> <span class="mut">Hz</span></span></div>
+    <div class="hint" id="me_fi_h" hidden style="margin:-2px 0 6px">Spannung und Frequenz gehen nur bei Änderung ab diesem Wert raus, spätestens alle 30 s. Das spart Einträge in der Home-Assistant-Datenbank. 0 = jede Änderung.</div>
     <div class="fb" id="me_fb"></div>
     <div id="lt" hidden style="margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)">
      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:14px">Lesekopf-Test</b><button class="btn btn2" id="b_lt">Test starten</button></div>
@@ -1468,6 +1471,19 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
         const g = fresh('leistung_geglaettet') ? S.leistung_geglaettet : null;
         setText('me_glv', isNum(g) ? '· geglättet ' + watt(g) : '');
       }
+      // Filter für Spannung und Frequenz
+      for (const [k, id, mx, nk] of [['filter_spannung', 'me_fs', 5, 1], ['filter_frequenz', 'me_ff', 0.2, 2]]) {
+        setHidden(id + '_r', !E[k]);
+        if (!E[k]) continue;
+        const el = $(id);
+        if (!el.onchange) {
+          el.onchange = () => { const v = Math.max(0, Math.min(mx, +(parseFloat(String(el.value).replace(',', '.')) || 0).toFixed(nk))); act(k, 'set', { value: v }, 'me_fb'); T[k] = v; };
+          el.onkeydown = ev => { if (ev.key === 'Enter') el.blur(); };
+        }
+        const v = parseFloat(T[k]);
+        if (el !== document.activeElement && isNum(v) && el.value !== v.toFixed(nk)) el.value = v.toFixed(nk);
+      }
+      setHidden('me_fi_h', !E.filter_spannung && !E.filter_frequenz);
       const sel = $('me_sel');
       const opts = (E.zaehler && E.zaehler.options) || [];
       const sig = opts.join('|');

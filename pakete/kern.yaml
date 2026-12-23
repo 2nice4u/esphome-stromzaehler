@@ -314,9 +314,14 @@ sensor:
     unit_of_measurement: s
     accuracy_decimals: 0
     update_interval: 10s
+    # Unter 5 s zählt als frisch und wird als 0 gemeldet; mit "delta" geht dann nichts raus, solange alles läuft.
+    # Erst ein Aussetzer lässt den Wert steigen (und landet in Home Assistant).
+    filters:
+      - delta: 0.5
     lambda: |-
       if (id(zaehler_last_ms) == 0) return {};
-      return (millis() - id(zaehler_last_ms)) / 1000.0f;
+      const float a = (millis() - id(zaehler_last_ms)) / 1000.0f;
+      return a < 5.0f ? 0.0f : a;
 
   - platform: uptime
     name: "Laufzeit"

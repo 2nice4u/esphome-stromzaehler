@@ -11,6 +11,8 @@
 - **Lesekopf mit ESP-01S** (wer einen hat): Werte da, Update übers Netz klappt?
 - **Gerätename mit MAC-Ende:** Hotspot und Gerät heißen `stromzaehler-xxxxxx`? Nach dem Update eines bestehenden
   Geräts: findet Home Assistant es wieder, bleiben die Einträge erhalten?
+- **Filter Spannung/Frequenz:** Bleiben die Werte im Dashboard und in HA lebendig genug? Sendet die Ortsnetz-Komponente
+  weiter („202 angenommen“, Spannung L1–L3 dabei)? Ändert sich „Zählerdaten Alter“ im Normalbetrieb nicht mehr?
 - **Statistik-Karte (unter „Letzte 7 Tage“, zugeklappt):** Stimmen Bezug, Einspeisung, PV und Kosten für einen Zeitraum mit der CSV aus
   „Alle Tage als CSV“ überein? Klappen Tage/Wochen/Monate, kWh/€ und das Antippen der Balken (auch am Handy)? Klappt
   „Drucken / PDF“ (Zählernummer und Anschrift werden gemerkt, PDF sieht ordentlich aus)?
@@ -183,6 +185,11 @@
   Telegramme mehr“) und ändert sich nur bei echten Wechseln. Bisher kam alle 5 s ein neuer Text (Telegrammzähler,
   „vor x s“), also rund 17.000 Logbuch-Einträge am Tag. Der ausführliche Text steht weiter im Dashboard (neuer
   interner Sensor „Zähler-Status Details“). Wer eine Automation auf den alten Text gebaut hat, muss sie anpassen.
+- **Weniger Einträge in der Home-Assistant-Datenbank:** Spannung L1–L3 und Netzfrequenz gehen nur noch bei einer
+  Änderung ab „Filter Spannung“ (ab Werk 0,5 V) bzw. „Filter Frequenz“ (ab Werk 0,02 Hz) raus, spätestens alle 30 s.
+  Beide sind im Dashboard unter Einstellungen → Zähler und in HA einstellbar; 0 = jede Änderung wie bisher.
+  „Leistung gesamt“ und die Phasenleistungen bleiben unverändert. „Zählerdaten Alter“ meldet unter 5 s eine 0 und
+  ändert sich damit nur noch bei einem Aussetzer (bisher alle 10 s ein Wert).
 
 ### Testen und Ablauf
 
