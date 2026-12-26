@@ -496,6 +496,12 @@ bleiben unangetastet. Die kurze GitHub-Variante von oben geht am PC genauso.
 - **Phasen:** je eine Kachel mit Tacho (Leistung, Vollausschlag 1,5 kW) und der Spannung als farbige Pille
   (grün ±5 %, orange ±10 %, rot darüber). Ein Solar-Symbol zeigt Phasen, die gerade einspeisen.
 - **Letzte 7 Tage:** Balken für Bezug und Einspeisung je Tag mit der Summe der Woche.
+- **Statistik** (zugeklappt unter „Letzte 7 Tage“, lädt die Tageswerte erst beim Aufklappen): Zeitraum frei wählbar
+  (Von/Bis oder 12 Monate, Dieses Jahr, Letztes Jahr, Alles). Kacheln für Bezug, Einspeisung, PV-Erzeugung, selbst
+  genutzt, Eigenverbrauchsquote und Autarkiegrad, mit Tarif auch Kosten, Vergütung und „Gespart durch PV“ (taggenau
+  mit dem jeweils gültigen Tarif). Diagramm nach Tagen, Wochen oder Monaten, in kWh oder €; Balken antippen zeigt alle
+  Werte. **Drucken / PDF** gibt ein Blatt mit Zeitraum, Zählernummer und Anschrift (nur im Browser gespeichert),
+  Tarifdaten, Kennzahlen, Diagramm, Tabelle mit Summe und Rechenwegen aus.
 - **Kosten:** heute, gestern, letzte 7 Tage, dieser Monat, Vormonat und die Einspeisevergütung des Monats, dazu
   der Zählerstand am Monatsanfang und jetzt. Kosten mit Grundpreis-Anteil. Erscheint, sobald unter Einstellungen
   ein Tarif eingetragen ist.
@@ -573,7 +579,7 @@ Das Gerät braucht dafür Zugang zu `www.ortsnetz-auslastung.de` per HTTPS (Port
 aktiviert in `pakete/basis.yaml` bei `web_server` den Block `auth:` und trägt `web_user`/`web_password` in
 die `secrets.yaml` ein.
 
-**Version der Ortsnetz-Komponente:** `pakete/ortsnetz.yaml` bindet sie mit festem Tag ein (z. B. `@v1.0.1`), damit
+**Version der Ortsnetz-Komponente:** `pakete/ortsnetz.yaml` bindet sie mit festem Tag ein (z. B. `@v1.0.2`), damit
 Dashboard und Komponente zusammenpassen. Wer immer den neuesten Entwicklungsstand will, kann `@main` eintragen
 (mit `refresh: 1d`) – dann landen aber auch ungetestete Änderungen in der Firmware.
 
@@ -844,17 +850,18 @@ normaler Lage 0 %, nach Netzwerkausfällen alles ohne Neustart wieder da, Einste
 
 | Eintrag | Bedeutung |
 |---|---|
-| Bezug gesamt / Einspeisung gesamt | Zählerstände in kWh (fürs Energie-Dashboard) |
+| Bezug gesamt / Einspeisung gesamt | Zählerstände in kWh (fürs Energie-Dashboard); gesendet bei Änderung, spätestens alle 60 s |
 | Leistung gesamt | W, positiv = Bezug, negativ = Einspeisung |
 | Leistung geglättet, Glättung | gleitender Mittelwert und dessen Fenster in s |
-| Leistung L1–L3, Spannung L1–L3, Netzfrequenz | soweit der Zähler sie liefert |
+| Leistung L1–L3, Spannung L1–L3, Netzfrequenz | soweit der Zähler sie liefert; Spannung und Frequenz nur bei Änderung ab „Filter Spannung“ (ab Werk 0,5 V) bzw. „Filter Frequenz“ (0,02 Hz), spätestens alle 30 s |
+| Filter Spannung, Filter Frequenz | Einstellung (auch im Dashboard unter Zähler): ab welcher Änderung gesendet wird, 0 = jede Änderung |
 | Bezug heute / Einspeisung heute | seit 0:00 (bleibt über Neustarts erhalten; erst nach dem Zeitabgleich) |
 | Spitzenleistung Bezug heute / Einspeisung heute | höchster Wert seit 0:00 in W (ESP32: bleibt über Neustarts erhalten, ESP8266: beginnt nach einem Neustart neu); im Dashboard mit Uhrzeit und dem Vortag |
 | Regelabweichung | mittlere Abweichung von 0 W in den letzten 30 s, nur wenn die Leistung um 0 pendelt (Nulleinspeisung) – zum Beurteilen der Regelung, nicht zum Regeln; im Dashboard „Ausgeglichen · Regelabweichung ±… W“ |
 | Zählerstand Monatsanfang Bezug / Einspeisung | Zählerstände am 1. um 0:00 Uhr in kWh (im ersten Monat bzw. nach einem Ausfall am 1. der Stand, sobald der ESP lief) – z. B. für den Monatsverbrauch in HA; auch Light-Firmware |
-| Zählerdaten Alter | Sekunden seit den letzten Zählerdaten (Diagnose) |
+| Zählerdaten Alter | Sekunden seit den letzten Zählerdaten (Diagnose); unter 5 s steht 0, er ändert sich also nur bei Aussetzern |
 | Zähler | Auswahl des Zählers (nur Universal) |
-| Zähler-Status | Protokoll, Fehlerquote, Telegramme, Fehler mit Grund, verworfene Werte; während „Automatisch erkennen“ was gerade probiert wird (nur Universal) |
+| Zähler-Status | Zustand: „in Ordnung“, „Fehler häufen sich (x % der letzten 1000)“ ab 1 %, „keine Telegramme mehr“; ändert sich nur bei einem Wechsel. Während „Automatisch erkennen“, was gerade probiert wird. Die ausführliche Fassung mit Zählern zeigt das Dashboard (nur Universal) |
 | Zähler erkannt | aus dem Telegramm: Hersteller und Zählernummer (SML, z. B. „Logarex (LOG) · 1 LOG 00 6517 1486“) bzw. Typ (D0) (nur Universal) |
 | Zähler Fehlerquote | % verworfener Telegramme der letzten 1000 – z. B. für eine Warnung, wenn der Lesekopf abfällt |
 | Zählermodell, Projektversion, Firmware gebaut, Laufzeit, WLAN-Signal | Diagnose (Firmware gebaut = Zeitpunkt des Baus, unterscheidet auch selbst gebaute Stände) |

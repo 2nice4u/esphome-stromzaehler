@@ -1,23 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht (1.6.0)
-
-### Bitte testen
-
-- **Light-Firmware auf einem D1 mini:** Lesekopf an D7/D8 (danach auch an RX/TX), flashen, WLAN über den Hotspot.
-  Findet „Lesekopf-Anschluss: Automatisch“ das richtige Paar? Werden Zählerwerte angezeigt (auch mit „Zähler:
-  Automatisch erkennen“)? Bleibt die Auswahl nach einem Neustart erhalten? Klappt ein Update mit der `.ota.bin.gz`
-  auf der Weboberfläche (Link im Hinweiskasten oben)? Wie viel „Speicher frei“ zeigt die Diagnose nach einem Tag?
-- **Lesekopf mit ESP-01S** (wer einen hat): Werte da, Update übers Netz klappt?
-- **Gerätename mit MAC-Ende:** Hotspot und Gerät heißen `stromzaehler-xxxxxx`? Nach dem Update eines bestehenden
-  Geräts: findet Home Assistant es wieder, bleiben die Einträge erhalten?
-- **Filter Spannung/Frequenz:** Bleiben die Werte im Dashboard und in HA lebendig genug? Sendet die Ortsnetz-Komponente
-  weiter („202 angenommen“, Spannung L1–L3 dabei)? Ändert sich „Zählerdaten Alter“ im Normalbetrieb nicht mehr?
-- **Statistik-Karte (unter „Letzte 7 Tage“, zugeklappt):** Stimmen Bezug, Einspeisung, PV und Kosten für einen Zeitraum mit der CSV aus
-  „Alle Tage als CSV“ überein? Klappen Tage/Wochen/Monate, kWh/€ und das Antippen der Balken (auch am Handy)? Klappt
-  „Drucken / PDF“ (Zählernummer und Anschrift werden gemerkt, PDF sieht ordentlich aus)?
-- **Testversionen im Dashboard:** Einstellungen → Firmware → „Testversionen anbieten“ einschalten. Erscheint die Zeile
-  „Testversion“ mit Datum? Klappt „Testversion installieren“ und danach „Zurück zu v1.5.0“?
+## 1.6.0 – 26. Dezember 2026
 
 ### Neu
 
