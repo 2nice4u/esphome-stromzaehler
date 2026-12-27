@@ -6,7 +6,10 @@ Stromzähler mit optischer Schnittstelle (SML oder D0) mit einem ESP32 und ESPHo
 Web-Dashboard direkt auf dem ESP und optionaler Teilnahme an
 [ortsnetz-auslastung.de](https://www.ortsnetz-auslastung.de/).
 
-![Dashboard dunkel](docs/dashboard-dunkel.png)
+**[▶ Demo ansehen](https://2nice4u.github.io/esphome-stromzaehler/)** – das Dashboard im Browser, mit erfundenen
+Werten, ohne Gerät.
+
+[![Dashboard dunkel](docs/dashboard-dunkel.png)](https://2nice4u.github.io/esphome-stromzaehler/)
 
 - **Universal-Firmware:** einmal flashen, den Zähler danach im Dashboard aus einer Liste mit 63 Modellen wählen –
   oder automatisch erkennen lassen. SML und D0 (auch Zähler, die angefragt werden müssen).
@@ -468,6 +471,8 @@ bleiben unangetastet. Die kurze GitHub-Variante von oben geht am PC genauso.
 ## Dashboard
 
 <img src="docs/dashboard-hell.png" width="68%"> <img src="docs/dashboard-handy.png" width="28%">
+
+Ausprobieren ohne Gerät: **[Demo](https://2nice4u.github.io/esphome-stromzaehler/)** (erfundene Werte, Einstellungen wirken nur dort).
 
 - **Kopfzeile:** Name, Version und – bei fertigen WLAN-Leseköpfen – der eingestellte Lesekopf (z. B. „Hichi WiFi v2“).
   Daneben die **Statusgruppe** ● live (Daten vom ESP) · ● MQTT · ● Ortsnetz · ● PV: grün = in Ordnung, orange =
