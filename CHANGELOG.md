@@ -1,6 +1,6 @@
 # Änderungen
 
-## 1.6.0 – 26. Dezember 2026
+## 1.6.0 – 27. Dezember 2026
 
 ### Neu
 
