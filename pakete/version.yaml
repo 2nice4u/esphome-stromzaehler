@@ -2,4 +2,4 @@
 # (.github/workflows/version-nachziehen.yml: neuestes Release + ".dev"). Bitte nicht von Hand ändern.
 # Fertige Firmwares setzen die Version beim Bau selbst (Release = Tag, Testversion = Tag + .dev.<Datum>.<Commit>).
 substitutions:
-  projekt_version: "1.6.0"
+  projekt_version: "1.6.0.dev"
