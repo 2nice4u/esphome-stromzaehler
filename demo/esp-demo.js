@@ -253,7 +253,9 @@
   function balken() {
     const b = document.createElement('div');
     b.id = 'demo-balken';
-    b.innerHTML = '<b>Demo</b> mit erfundenen Werten – so sieht das Dashboard auf dem ESP aus. Einstellungen wirken nur hier. ' +
+    const vorschau = /\/dev\/?/.test(location.pathname);
+    b.innerHTML = (vorschau ? '<b>Vorschau der Testversion</b> (Stand von dev) mit erfundenen Werten – kann Fehler enthalten. <a href="../">Zur Demo der aktuellen Version</a> · '
+      : '<b>Demo</b> mit erfundenen Werten – so sieht das Dashboard auf dem ESP aus. Einstellungen wirken nur hier. ') +
       '<a href="https://github.com/2nice4u/esphome-stromzaehler">Zum Projekt auf GitHub</a><span id="demo-hinweis" hidden></span>';
     const st = document.createElement('style');
     st.textContent = '#demo-balken{position:sticky;top:0;z-index:50;background:#fef3c7;color:#713f12;font:13px/1.4 system-ui,sans-serif;padding:7px 12px;text-align:center;border-bottom:1px solid #f59e0b}' +

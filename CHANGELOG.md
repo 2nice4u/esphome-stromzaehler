@@ -4,6 +4,8 @@
 
 ### Neu
 
+- **Demo-Vorschau der Testversion** unter https://2nice4u.github.io/esphome-stromzaehler/dev/ (Stand von `dev`);
+  die normale Demo zeigt weiter den Stand von `main`.
 - **Marker** (Karte Zählerstände): Zählerstand mit Uhrzeit und Namen festhalten, z. B. „Anreise“ und „Abreise“ in einer
   Ferienwohnung. Bis zu 20 Marker, gespeichert auf dem Gerät (geschrieben nur beim Setzen, Umbenennen, Löschen).
   Zwischen zwei Markern: Verbrauch, Dauer und Kosten (Arbeitspreis, wahlweise mit anteiligem Grundpreis), als

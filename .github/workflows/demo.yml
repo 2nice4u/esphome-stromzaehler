@@ -1,11 +1,13 @@
 name: Demo auf GitHub Pages
 
-# Baut die Demo des Dashboards (demo/ + dashboard/stromzaehler-dashboard.js) aus dem Stand von main und
-# veröffentlicht sie unter https://2nice4u.github.io/esphome-stromzaehler/
+# Baut die Demo des Dashboards (demo/ + dashboard/stromzaehler-dashboard.js) und veröffentlicht sie:
+#   https://2nice4u.github.io/esphome-stromzaehler/      Stand von main (Release)
+#   https://2nice4u.github.io/esphome-stromzaehler/dev/  Stand von dev (Vorschau der Testversion)
+# Bei jedem Push auf main oder dev werden beide neu gebaut.
 # Einmalig nötig: Settings → Pages → Source „GitHub Actions“.
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
     paths:
       - 'demo/**'
       - 'dashboard/**'
@@ -30,15 +32,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          path: stand-main
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          path: stand-dev
 
       - name: Seite zusammenstellen
         run: |
           python3 -m pip install --quiet pyyaml
-          mkdir -p _site
-          cp demo/index.html demo/esp-demo.js _site/
-          cp dashboard/stromzaehler-dashboard.js _site/
-          python3 demo/entitaeten.py > _site/entitaeten.json
-          ls -la _site
+          baue() {   # $1 = Quelle, $2 = Ziel
+            mkdir -p "$2"
+            cp "$1/demo/index.html" "$1/demo/esp-demo.js" "$1/dashboard/stromzaehler-dashboard.js" "$2/"
+            python3 "$1/demo/entitaeten.py" > "$2/entitaeten.json"
+          }
+          baue stand-main _site
+          if [ -f stand-dev/demo/esp-demo.js ]; then baue stand-dev _site/dev; fi
+          ls -laR _site
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
