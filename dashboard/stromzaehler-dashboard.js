@@ -188,6 +188,7 @@ background:var(--card);border:1px solid var(--bd);border-radius:12px;position:st
 .c.full{grid-column:1/-1}
 .tog{white-space:nowrap}@media(max-width:520px){#set_teile{display:none}}
 #c_st.zu>.b{display:none}#c_set>.b{padding:0}#c_set>.h{padding-bottom:10px}#set_body{padding:0 14px 14px}
+.ksub{margin-left:auto;font-size:12px;font-weight:400;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ksub+.tog{margin-left:10px}@media(max-width:560px){.ksub{display:none}.ksub+.tog{margin-left:auto}}
 .tog{margin-left:auto;font:inherit;font-size:13px;font-weight:400;border:1px solid var(--bd);border-radius:8px;padding:3px 12px;background:var(--card);color:var(--t1);cursor:pointer}
 .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}.sgrid.eins{grid-template-columns:minmax(0,1fr)}
 .scol{display:flex;flex-direction:column;gap:10px;min-width:0}.scol[hidden]{display:none}
@@ -371,25 +372,27 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
   <div id="ko_inh"><div class="kog" id="ko_tiles"></div>
   <div class="row" style="margin-top:8px"><span class="lb">${ic(P.meter, 16)}Zählerstand Bezug</span><span id="ko_zs" class="sm" style="text-align:right">–</span></div>
   <div class="row" id="ko_zse_r" hidden><span class="lb">${ic(P.meter, 16)}Zählerstand Einspeisung</span><span id="ko_zse" class="sm" style="text-align:right">–</span></div>
-  <div class="sm mut" id="ko_hint" style="margin-top:4px"></div></div>`)}
- ${card('c_mo', '--hi', 'cal', 'Monate', `
-  <div class="mtw"><table class="mt" id="mo_tab"></table></div>
-  <div class="sm mut" id="mo_hint" style="margin:6px 0 0"></div>
-  <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)">
-   <b style="font-size:13px">CSV-Export</b>
-   <div style="margin-top:6px"><b style="font-size:12px">Monatsübersicht</b><div class="sm mut">Zählerstände zum 1. jedes Monats, eine Zeile pro Monat, bis zu 24 Monate</div>
-    <div class="exr"><select class="in" id="ex_von" aria-label="von (Monat)" style="width:120px"></select> – <select class="in" id="ex_bis" aria-label="bis (Monat)" style="width:120px"></select>
-     <button class="btn" id="b_exm">${ic(P.dl, 14)} Monatsübersicht herunterladen</button></div></div>
-   <div style="margin-top:12px" id="ex_tag_b"><b style="font-size:12px">Tagesgenaue Statistik</b><div class="sm mut">Eine Zeile pro Tag, bis zu 1827 Tage</div>
-    <div class="exr"><label style="display:flex;align-items:center;gap:6px;width:110px"><input type="radio" name="ex_z" id="ex_zj" checked> Ganzes Jahr</label><select class="in" id="ex_jahr" aria-label="Jahr" style="width:100px"></select></div>
-    <div class="exr"><label style="display:flex;align-items:center;gap:6px;width:110px"><input type="radio" name="ex_z" id="ex_zb"> Von – bis</label><input class="in" type="date" id="ex_dvon" aria-label="von (Datum)" style="width:150px"> – <input class="in" type="date" id="ex_dbis" aria-label="bis (Datum)" style="width:150px"></div>
-    <div class="exr"><button class="btn" id="b_ext">${ic(P.dl, 14)} Tagesstatistik herunterladen</button></div></div>
-   <div class="fb" id="ex_fb">Für Excel und LibreOffice: Semikolon als Trenner, Komma als Dezimalzeichen.</div>
-  </div>
-  <div style="margin-top:6px;padding-top:8px;border-top:1px solid var(--bd)">
+  <div class="sm mut" id="ko_hint" style="margin-top:4px"></div></div>
+  <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--bd)">
    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">Tarife</b><button class="btn btn2" id="b_mo_tarif">Bearbeiten</button></div>
    <div class="mtw"><table class="mt" id="mo_tar" style="margin-top:4px"></table></div>
   </div>`)}
+ ${card('c_mo', '--hs', 'meter', 'Zählerstände', `
+  <div class="mtw"><table class="mt" id="mo_tab"></table></div>
+  <div class="sm mut" id="mo_hint" style="margin:6px 0 0"></div>
+  <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)">
+   <b style="font-size:13px">Für die Abrechnung</b>
+   <div style="margin-top:6px"><b style="font-size:12px">Stand an einem Stichtag</b><div class="sm mut">Zählerstand um 0:00 Uhr, z. B. für Umzug, Mieter- oder Tarifwechsel</div>
+    <div class="exr"><input class="in" type="date" id="zs_tag" aria-label="Stichtag" style="width:150px"><span class="sm" id="zs_aus" style="flex:1 1 200px"></span></div></div>
+   <div style="margin-top:12px"><b style="font-size:12px">Monatsübersicht</b><div class="sm mut">Zählerstände zum 1. jedes Monats mit Verbrauch und Kosten, bis zu 24 Monate</div>
+    <div class="exr"><select class="in" id="ex_von" aria-label="von (Monat)" style="width:120px"></select> – <select class="in" id="ex_bis" aria-label="bis (Monat)" style="width:120px"></select>
+     <button class="btn" id="b_exm">${ic(P.dl, 14)} CSV herunterladen</button></div></div>
+   <div style="margin-top:12px"><b style="font-size:12px">Zählerstände täglich</b><div class="sm mut">Stand um 0:00 Uhr für jeden Tag, aus Monatsstand und Tageswerten berechnet</div>
+    <div class="exr"><input class="in" type="date" id="zs_von" aria-label="Zählerstände von" style="width:150px"> – <input class="in" type="date" id="zs_bis" aria-label="Zählerstände bis" style="width:150px">
+     <button class="btn" id="b_exz">${ic(P.dl, 14)} CSV herunterladen</button></div></div>
+   <div class="fb" id="ex_fb">Für Excel und LibreOffice: Semikolon als Trenner, Komma als Dezimalzeichen. Verbrauch je Tag als CSV gibt es unter „Statistik“.</div>
+  </div>
+  </div>`, `<span class="ksub">Stand am Monatsersten · wie auf der Rechnung</span>`)}
  ${card('c_st', '--hi', 'stat', 'Statistik', `
   <div id="st_body" hidden>
   <div class="exr" style="margin-top:0"><input class="in" type="date" id="st_von" aria-label="Statistik von"> – <input class="in" type="date" id="st_bis" aria-label="Statistik bis"></div>
@@ -400,9 +403,10 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
   <div id="st_ch"></div>
   <div class="sm" id="st_det" style="margin-top:6px;min-height:34px"></div>
   <div class="sm mut" id="st_hint" style="margin-top:2px"></div>
-  <div class="exr" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)"><input class="in" id="st_znr" placeholder="Zählernummer (für den Ausdruck)" aria-label="Zählernummer für den Ausdruck" maxlength="40" style="flex:1 1 170px;width:auto"><input class="in" id="st_adr" placeholder="Name / Anschrift (optional)" aria-label="Name oder Anschrift für den Ausdruck" maxlength="80" style="flex:1 1 170px;width:auto"><button class="btn btn2" id="b_stdr" title="Druckansicht öffnen – im Druckdialog auch „Als PDF speichern“ möglich">Drucken / PDF</button></div>
-  <div class="sm mut" style="margin-top:2px">Zählernummer und Anschrift bleiben nur in diesem Browser.</div>
-  </div>`, `<button class="tog" id="st_tog" aria-expanded="false" aria-controls="st_body">aufklappen ▾</button>`)}
+  <div class="exr" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)"><input class="in" id="st_znr" placeholder="Zählernummer (für den Ausdruck)" aria-label="Zählernummer für den Ausdruck" maxlength="40" style="flex:1 1 170px;width:auto"><input class="in" id="st_adr" placeholder="Name / Anschrift (optional)" aria-label="Name oder Anschrift für den Ausdruck" maxlength="80" style="flex:1 1 170px;width:auto"><button class="btn btn2" id="b_stdr" title="Druckansicht öffnen – im Druckdialog auch „Als PDF speichern“ möglich">Drucken / PDF</button><button class="btn btn2" id="b_ext" title="Verbrauch, PV und Kosten je Tag für den gewählten Zeitraum">CSV Tage ↓</button></div>
+  <div class="sm mut" style="margin-top:2px">Zählernummer und Anschrift bleiben nur in diesem Browser. Die CSV enthält Verbrauch, PV und Kosten je Tag.</div>
+  <div class="fb" id="st_fb"></div>
+  </div>`, `<span class="ksub">Auswerten · Drucken · Exportieren</span><button class="tog" id="st_tog" aria-expanded="false" aria-controls="st_body">aufklappen ▾</button>`)}
  </div>
  <div class="spalte" id="col_r">
  ${card('c_on', '--on', 'pin', 'Ortsnetz', `
@@ -1138,7 +1142,7 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
         (pv ? ` · PV ${kw(m.p)} kWh<br>Selbst genutzt ${kw(m.ei)} kWh · Eigenverbrauchsquote ${isNum(qm) ? num(qm, 0) + ' %' : '–'} · Autarkiegrad ${isNum(am) ? num(am, 0) + ' %' : '–'}` : '') +
         (mitEuro ? `<br>Kosten ${euro(m.k)} · Vergütung ${euro(m.v)}` + (pv ? ` · gespart ${euro(m.g)}` : '') : ''));
       setText('st_hint', 'Summen aus den Tageswerten' + (g === 'tag' ? '' : g === 'woche' ? ' · erste und letzte Woche nur anteilig' : ' · erster und letzter Monat nur anteilig') + ' · Balken antippen für Einzelwerte' +
-        (ohne ? ' · für ' + ohne + ' Tage ohne gültigen Tarif fehlen die €-Werte' : '') + ' · einzelne Tage als CSV bei „Monate“');
+        (ohne ? ' · für ' + ohne + ' Tage ohne gültigen Tarif fehlen die €-Werte' : '') + '');
     }
 
     function renderMonate() {
@@ -1172,7 +1176,6 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
         $('ex_von')._sig = sig;
         const alt = { v: $('ex_von').value, b: $('ex_bis').value };
         exYms = yms;
-        if (!exTage) jahreSetzen([...new Set(yms.map(ymJahr))].reverse());   // bis der Tagesbestand gelesen ist
         const opt = yms.map(ym => `<option value="${ym}">${ymKurz(ym)}</option>`).join('');
         $('ex_von').innerHTML = opt; $('ex_bis').innerHTML = opt;
         $('ex_von').value = yms.includes(+alt.v) ? alt.v : String(yms[0]);
@@ -1181,15 +1184,7 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
     }
 
     let exYms = [];      // Monate der Monatstabelle (für die Monatsübersicht)
-    let exTage = null;   // Tage auf dem ESP: { erster, letzter, n, jahre } (für die Tagesstatistik)
-    let exTageZeit = 0;
     const ymdText = d => d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4);
-    // Jahresliste der Tagesstatistik setzen; die gewählte Auswahl bleibt, wenn es das Jahr noch gibt
-    function jahreSetzen(jahre) {
-      const j = $('ex_jahr').value;
-      $('ex_jahr').innerHTML = jahre.map(x => `<option>${x}</option>`).join('');
-      if (jahre.length) $('ex_jahr').value = jahre.map(String).includes(j) ? j : String(jahre[0]);
-    }
     // Tageswerte vom ESP: Zeilen { d, b, e, p, h }, älteste zuerst
     async function tageHolen() {
       const r = await fetch('/tage.csv', { cache: 'no-store' });
@@ -1200,21 +1195,89 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
         return { d: f[0], b: zahl(f[1]), e: zahl(f[2]), p: zahl(f[3]), h: f[4] || '' };
       });
     }
-    // Bestand lesen und Jahresliste sowie Datumsgrenzen setzen (höchstens alle 30 s neu)
-    async function tageBestand() {
-      if (exTage && Date.now() - exTageZeit < 30000) return;
-      try {
+    // ---- Zählerstände an beliebigen Tagen (0:00 Uhr) aus den Monatsständen und den Tageswerten ----
+    // Anker: Stand am Monatsersten (bzw. am Starttag der Aufzeichnung) und heute 0:00 (jetzt minus „heute“).
+    // Vorwärts vom letzten Anker davor oder rückwärts vom nächsten danach; fehlt dazwischen ein Tag, gilt der Stand als ungenau.
+    const isoTag = (y, m, d) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    function zsAnker() {
+      const a = [];
+      for (const m of monateLesen()) if (isNum(m.zi)) a.push({ d: isoTag(ymJahr(m.ym), ymMon(m.ym), m.ab || 1), b: m.zi, e: isNum(m.ze) ? m.ze : null });
+      const h = new Date();
+      if (isNum(S.bezug_gesamt) && isNum(S.bezug_heute))
+        a.push({ d: isoTag(h.getFullYear(), h.getMonth(), h.getDate()), b: S.bezug_gesamt - S.bezug_heute,
+          e: isNum(S.einspeisung_gesamt) && isNum(S.einspeisung_heute) ? S.einspeisung_gesamt - S.einspeisung_heute : null });
+      return a.sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : 0);
+    }
+    const tagPlus = (d, n) => { const t = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) + n * 864e5); return t.toISOString().slice(0, 10); };
+    function zsAm(d, anker, tage) {
+      const vor = anker.filter(a => a.d <= d).pop(), nach = anker.find(a => a.d >= d);
+      const summe = (von, bis) => {   // Tage von (einschl.) bis bis (ausschl.)
+        let b = 0, e = 0, ok = true;
+        for (let x = von; x < bis; x = tagPlus(x, 1)) {
+          const t = tage.get(x);
+          if (!t || !isNum(t.b) || t.h) ok = false;
+          if (t && isNum(t.b)) b += t.b;
+          if (t && isNum(t.e)) e += t.e;
+        }
+        return { b, e, ok };
+      };
+      const mit = (a, s, vz) => ({ b: a.b + vz * s.b, e: isNum(a.e) ? a.e + vz * s.e : null });
+      if (vor) { const s = summe(vor.d, d); if (s.ok) return Object.assign(mit(vor, s, 1), { ok: true }); }
+      if (nach) { const s = summe(d, nach.d); if (s.ok) return Object.assign(mit(nach, s, -1), { ok: true }); }
+      if (vor) return Object.assign(mit(vor, summe(vor.d, d), 1), { ok: false });
+      if (nach) return Object.assign(mit(nach, summe(d, nach.d), -1), { ok: false });
+      return null;
+    }
+    let zsTage = null, zsZeit = 0;
+    async function zsDaten() {
+      if (!zsTage || Date.now() - zsZeit > 30000) {
         const z = await tageHolen();
-        exTageZeit = Date.now();
-        if (!z.length) { exTage = null; exMeldung('Es gibt noch keine Tageswerte (sie beginnen mit dem ersten Tag dieser Version).', 'var(--or)'); return; }
-        const jahre = [...new Set(z.map(t => +t.d.slice(0, 4)))].sort((a, b) => b - a);
-        exTage = { erster: z[0].d, letzter: z[z.length - 1].d, n: z.length, jahre };
-        jahreSetzen(jahre);
-        for (const id of ['ex_dvon', 'ex_dbis']) { $(id).min = exTage.erster; $(id).max = exTage.letzter; }
-        if (!$('ex_dvon').value || $('ex_dvon').value < exTage.erster) $('ex_dvon').value = exTage.erster;
-        if (!$('ex_dbis').value || $('ex_dbis').value > exTage.letzter) $('ex_dbis').value = exTage.letzter;
-        exMeldung(exTage.n + ' Tage gespeichert (' + ymdText(exTage.erster) + ' – ' + ymdText(exTage.letzter) + ').', 'var(--t2)');
-      } catch (err) { exMeldung('Fehler: ' + err.message, 'var(--rd)'); }
+        zsTage = new Map(z.map(t => [t.d, t])); zsTage.erster = z.length ? z[0].d : null; zsZeit = Date.now();
+      }
+      return { tage: zsTage, anker: zsAnker() };
+    }
+    // Datumsgrenzen der Eingabefelder: vom ersten Anker bzw. ersten Tageswert bis heute
+    async function zsGrenzen() {
+      try {
+        const { tage, anker } = await zsDaten();
+        const h = new Date(), heute = isoTag(h.getFullYear(), h.getMonth(), h.getDate());
+        const erst = [anker.length ? anker[0].d : null, tage.erster].filter(Boolean).sort()[0] || heute;
+        for (const id of ['zs_tag', 'zs_von', 'zs_bis']) { $(id).min = erst; $(id).max = heute; }
+        if (!$('zs_von').value) $('zs_von').value = erst;
+        if (!$('zs_bis').value) $('zs_bis').value = heute;
+        if (!$('zs_tag').value) $('zs_tag').value = heute;
+      } catch (err) { exZiel = 'ex'; exMeldung('Fehler: ' + err.message, 'var(--rd)'); }
+    }
+    async function stichtag() {
+      const d = $('zs_tag').value;
+      if (!d) { setText('zs_aus', ''); return; }
+      let r;
+      try { const { tage, anker } = await zsDaten(); r = zsAm(d, anker, tage); }
+      catch (err) { setText('zs_aus', 'Fehler: ' + err.message); return; }
+      if (!r) { setText('zs_aus', 'Für diesen Tag gibt es keinen Zählerstand.'); return; }
+      setHTML('zs_aus', `<b>${num(r.b, 2)} kWh</b> Bezug` + (isNum(r.e) ? ` · <b>${num(r.e, 2)} kWh</b> Einspeisung` : '') +
+        (r.ok ? '' : ' <span style="color:var(--or)">· ungenau, an Tagen dazwischen fehlen Werte</span>'));
+    }
+    async function csvZaehlerstaende() {
+      let v = $('zs_von').value, b = $('zs_bis').value;
+      if (!v || !b) { await zsGrenzen(); v = $('zs_von').value; b = $('zs_bis').value; }
+      if (v > b) [v, b] = [b, v];
+      exMeldung('Zählerstände werden berechnet …', 'var(--t2)');
+      let daten;
+      try { daten = await zsDaten(); } catch (err) { exMeldung('Fehler: ' + err.message, 'var(--rd)'); return; }
+      const z = csvZahl, zeilen = [['Datum', 'Wochentag', 'Zählerstand Bezug 0:00 (kWh)', 'Zählerstand Einspeisung 0:00 (kWh)', 'Hinweis']];
+      let n = 0, ungenau = 0;
+      for (let d = v; d <= b && n < 2000; d = tagPlus(d, 1)) {
+        const r = zsAm(d, daten.anker, daten.tage);
+        const y = +d.slice(0, 4), mo = +d.slice(5, 7) - 1, t = +d.slice(8, 10);
+        if (r && !r.ok) ungenau++;
+        zeilen.push([ymdText(d), WD[new Date(y, mo, t).getDay()], r ? z(r.b, 2) : '', r ? z(r.e, 2) : '',
+          !r ? 'kein Zählerstand' : r.ok ? '' : 'ungenau: an Tagen dazwischen fehlen Werte']);
+        n++;
+      }
+      zeilen.push(['', '', '', '', 'Berechnet aus dem Stand am Monatsersten und den Tageswerten; Stand jeweils um 0:00 Uhr']);
+      csvSpeichern(zeilen, 'stromzaehler-zaehlerstaende-' + v + '_bis_' + b + '.csv');
+      exMeldung('✓ ' + n + ' Tage exportiert' + (ungenau ? ', davon ' + ungenau + ' ungenau' : ''), ungenau ? 'var(--or)' : 'var(--gr)');
     }
     // Zeitraum der Monatsübersicht: [von, bis] als Monatszahlen, dazu ein Teil für den Dateinamen
     let exAlle = false;   // Lösch-Dialog: alles exportieren, unabhängig von der Auswahl
@@ -1236,8 +1299,9 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       document.body.appendChild(l); l.click(); l.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     }
+    let exZiel = 'ex';   // wohin Meldungen des Exports gehen: Zählerstände ('ex') oder Statistik ('st')
     const exMeldung = (t, farbe) => {
-      $('ex_fb').textContent = t; $('ex_fb').style.color = farbe;
+      for (const id of exZiel === 'st' ? ['st_fb'] : ['ex_fb']) { $(id).textContent = t; $(id).style.color = farbe; }
       const d = $('lz_fb'); if (d) { d.textContent = t; d.style.color = farbe; }
     };
     // aus dem Lösch-Dialog: 'tage' bzw. 'monate'
@@ -1289,9 +1353,8 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       // Zeitraum: ganzes Jahr oder Von – bis (Datum); aus dem Lösch-Dialog alles
       let tage, name;
       if (exAlle) { tage = alle; name = 'alles'; }
-      else if (!$('ex_zb').checked) { const j = $('ex_jahr').value; tage = alle.filter(t => t.d.slice(0, 4) === j); name = j; }
       else {
-        let v = $('ex_dvon').value || '0000-00-00', b = $('ex_dbis').value || '9999-99-99';
+        let v = $('st_von').value || '0000-00-00', b = $('st_bis').value || '9999-99-99';
         if (v > b) [v, b] = [b, v];
         tage = alle.filter(t => t.d >= v && t.d <= b);
         name = (v === '0000-00-00' ? 'anfang' : v) + '_bis_' + (b === '9999-99-99' ? 'ende' : b);
@@ -2426,8 +2489,10 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     $('b_ko_tarif').onclick = tarifOeffnen;
     $('b_mo_tarif').onclick = tarifOeffnen;
     matchMedia('(max-width:700px)').addEventListener('change', () => schedule());   // Karte Monate je nach Breite umsetzen
-    $('b_exm').onclick = () => csvMonate();
-    $('b_ext').onclick = () => csvTage();
+    $('b_exm').onclick = () => { exZiel = 'ex'; csvMonate(); };
+    $('b_ext').onclick = () => { exZiel = 'st'; csvTage(); };
+    $('b_exz').onclick = () => { exZiel = 'ex'; csvZaehlerstaende(); };
+    $('zs_tag').onchange = () => stichtag();
     $('st_von').onchange = $('st_bis').onchange = stNeu;
     try { const dz = JSON.parse(localStorage.getItem('stromzaehlerDruck') || '{}'); $('st_znr').value = dz.z || ''; $('st_adr').value = dz.a || ''; } catch (_) { /* privat */ }
     $('st_znr').oninput = $('st_adr').oninput = () => { try { localStorage.setItem('stromzaehlerDruck', JSON.stringify({ z: $('st_znr').value, a: $('st_adr').value })); } catch (_) { /* privat */ } };
@@ -2446,10 +2511,8 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     document.querySelectorAll('[data-se]').forEach(b => { b.onclick = () => { stEin = b.dataset.se; renderStatistik(); }; });
     const stWahl = e => { const g = e.target.closest && e.target.closest('.stg'); if (g && g.dataset.k !== stSel) { stSel = g.dataset.k; renderStatistik(); } };
     $('st_ch').addEventListener('mouseover', stWahl); $('st_ch').addEventListener('click', stWahl);
-    // Tagesbestand erst lesen, wenn jemand den Bereich benutzt (die Datei hat bis zu ~90 kB)
-    $('ex_tag_b').addEventListener('focusin', () => tageBestand());
-    $('ex_jahr').onchange = () => { $('ex_zj').checked = true; };
-    $('ex_dvon').onchange = $('ex_dbis').onchange = () => { $('ex_zb').checked = true; };
+    // Tageswerte erst lesen, wenn jemand den Abrechnungsteil benutzt (die Datei hat bis zu ~90 kB)
+    for (const id of ['zs_tag', 'zs_von', 'zs_bis']) $(id).addEventListener('focusin', () => zsGrenzen());
     $('b_ta_neu').onclick = () => {
       if (!taListe || taListe.length >= 8) return;
       const d = new Date();

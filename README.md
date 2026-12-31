@@ -506,11 +506,12 @@ Ausprobieren ohne Gerät: **[Demo](https://2nice4u.github.io/esphome-stromzaehle
   genutzt, Eigenverbrauchsquote und Autarkiegrad, mit Tarif auch Kosten, Vergütung und „Gespart durch PV“ (taggenau
   mit dem jeweils gültigen Tarif). Diagramm nach Tagen, Wochen oder Monaten, in kWh oder €; Balken antippen zeigt alle
   Werte. **Drucken / PDF** gibt ein Blatt mit Zeitraum, Zählernummer und Anschrift (nur im Browser gespeichert),
-  Tarifdaten, Kennzahlen, Diagramm, Tabelle mit Summe und Rechenwegen aus.
+  Tarifdaten, Kennzahlen, Diagramm, Tabelle mit Summe und Rechenwegen aus. **CSV Tage** lädt den Verbrauch je Tag für
+  den gewählten Zeitraum herunter (Spalten siehe unten).
 - **Kosten:** heute, gestern, letzte 7 Tage, dieser Monat, Vormonat und die Einspeisevergütung des Monats, dazu
   der Zählerstand am Monatsanfang und jetzt. Kosten mit Grundpreis-Anteil. Erscheint, sobald unter Einstellungen
-  ein Tarif eingetragen ist.
-- **Monate:** je Monat Zählerstand am 1., Bezug, Einspeisung, mit PV-Quelle die PV-Erzeugung samt Eigenverbrauch
+  ein Tarif eingetragen ist. Darunter die **Tarife** mit „gültig ab“ und dem Knopf zum Bearbeiten.
+- **Zählerstände** (Stand am Monatsersten, wie auf der Rechnung): je Monat Zählerstand am 1., Bezug, Einspeisung, mit PV-Quelle die PV-Erzeugung samt Eigenverbrauch
   und Ersparnis, und Kosten mit dem Tarif, der galt. Der ESP merkt sich die Zählerstände am Monatsanfang der letzten
   24 Monate (rollierend), beginnend mit dem Monat, in dem diese Version zum ersten Mal läuft. War der ESP am 1. um
   Mitternacht aus, merkt er den Stand, sobald er wieder läuft – Tabelle und CSV weisen darauf hin.
@@ -518,10 +519,12 @@ Ausprobieren ohne Gerät: **[Demo](https://2nice4u.github.io/esphome-stromzaehle
   letzten **5 Jahre** (rollierend, rund 11 kB). Abrufbar unter `http://<gerät>/tage.csv` (mit Web-Passwort, falls
   gesetzt). War der ESP über Mitternacht aus, bleibt der Tag leer und der nächste Wert ist als „unvollständig“
   markiert.
-- **CSV-Export** (Karte Monate), zwei getrennte Bereiche: **Monatsübersicht** – die Zählerstände zum 1. jedes Monats, eine
-  Zeile pro Monat, bis zu 24 Monate (Von/Bis-Monat, vorbelegt mit allen). **Tagesgenaue Statistik** – eine Zeile pro Tag,
-  entweder **ganzes Jahr** (alles, was in dem Jahr da ist, im laufenden Jahr bis jetzt) oder **Von – bis** mit Datum, frei im
-  ganzen Bestand der Tageswerte (bis 1827 Tage). Spalten: Bezug, Einspeisung, mit PV zusätzlich PV-Erzeugung, Eigenverbrauch
+- **Für die Abrechnung** (Karte Zählerstände): **Stand an einem Stichtag** – Zählerstand Bezug und Einspeisung um 0:00
+  Uhr an einem beliebigen Tag, z. B. für Umzug, Mieter- oder Tarifwechsel. **Monatsübersicht** als CSV – die Zählerstände
+  zum 1. jedes Monats mit Verbrauch und Kosten, bis zu 24 Monate. **Zählerstände täglich** als CSV – Stand um 0:00 für
+  jeden Tag im gewählten Zeitraum. Die Tagesstände werden aus dem Stand am Monatsersten und den Tageswerten berechnet;
+  fehlt dazwischen ein Tag (ESP über Mitternacht aus), ist der Stand als „ungenau“ markiert.
+- **CSV Tage** (Karte Statistik): eine Zeile pro Tag für den in der Statistik gewählten Zeitraum. Spalten: Bezug, Einspeisung, mit PV zusätzlich PV-Erzeugung, Eigenverbrauch
   (= PV − Einspeisung) und Verbrauch ohne PV (= Bezug + Eigenverbrauch), dazu die Tarifangaben der Zeile (Tarif gültig ab,
   Arbeitspreis, Grundpreis, Vergütung), Kosten, Vergütung und „gespart durch PV“ (Eigenverbrauch × Arbeitspreis). In der
   letzten Zeile steht der Rechenweg. Die Datei öffnet sich direkt in Excel, LibreOffice oder Google Tabellen

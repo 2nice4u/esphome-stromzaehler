@@ -1,5 +1,17 @@
 # Änderungen
 
+## Unveröffentlicht
+
+### Geändert
+
+- **Dashboard: Monate, Statistik und Kosten klarer getrennt.** Die Karte „Monate“ heißt jetzt **„Zählerstände“** (Stand
+  am Monatsersten, wie auf der Rechnung) und hat eine eigene Farbe und ein Zählersymbol. Darunter neu „Für die
+  Abrechnung“: **Stand an einem Stichtag** (Bezug und Einspeisung um 0:00, z. B. für Umzug oder Tarifwechsel), die
+  Monatsübersicht als CSV und **Zählerstände täglich** als CSV (aus Monatsstand und Tageswerten berechnet, Tage mit
+  Lücke dazwischen als „ungenau“ markiert). Die **Tarife** stehen jetzt in der Karte „Kosten“. Der Verbrauch je Tag als
+  CSV (bisher „Tagesgenaue Statistik“ bei Monate) liegt jetzt als **„CSV Tage“** in der Statistik und gilt für deren
+  Zeitraum. Statistik und Zählerstände zeigen im Kopf in einer Zeile, wofür sie da sind.
+
 ## 1.6.0 – 27. Dezember 2026
 
 ### Neu
