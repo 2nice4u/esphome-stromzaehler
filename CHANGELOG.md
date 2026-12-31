@@ -10,7 +10,10 @@
   **PDF-Nachweis** mit Unterschriftsfeldern; alle Marker als CSV.
 - **PDF für die Abrechnung:** Ablesebeleg zum Stichtag (auch **„Jetzt“** mit aktueller Uhrzeit, direkt vom Zähler),
   Monatsübersicht und Zählerstände täglich wahlweise als CSV oder PDF (über die Druckansicht, „Als PDF speichern“).
-  Zählernummer und Anschrift gelten für alle Ausdrucke und bleiben nur im Browser.
+  Zählernummer und Anschrift gelten für alle Ausdrucke und bleiben nur im Browser. Ohne eigene Eingabe steht die
+  Zählernummer aus dem Telegramm („Zähler erkannt“) auf dem Ausdruck.
+- **Zeigen: Bezug / Einspeisung** für Marker und Stichtag (Tabelle, Auswertung, PDF, CSV); ab Werk nur Bezug.
+  Gespeichert wird immer beides, die Einspeisung lässt sich also jederzeit wieder einblenden.
 
 ### Geändert
 
