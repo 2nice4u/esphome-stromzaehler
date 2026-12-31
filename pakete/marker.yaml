@@ -1,0 +1,49 @@
+# Marker: Zählerstand mit Zeitpunkt und Namen festhalten (z. B. Ferienwohnung „Anreise“ / „Abreise“).
+# Bis zu 20 Marker im Flash (rund 650 Byte); geschrieben wird nur beim Setzen, Umbenennen oder Löschen.
+# Auswertung zwischen zwei Markern (Verbrauch, Kosten, PDF-Beleg) rechnet das Dashboard im Browser.
+# Kommt mit dashboard.yaml, nicht in der Light-Firmware.
+
+esphome:
+  includes:
+    - marker.h
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: id(marker_liste).publish_state(marker::json(marker::L(id(marker_roh))));
+
+globals:
+  - id: marker_roh                # marker::Liste (siehe marker.h, Zugriff über marker::L)
+    type: uint32_t[161]
+    restore_value: true
+
+text_sensor:
+  # Liste fürs Dashboard: {"m":[[Unixzeit,Bezug Wh,Einspeisung Wh,"Name"],…]}
+  - platform: template
+    id: marker_liste
+    name: "Marker"
+    internal: true
+    update_interval: never
+
+text:
+  # Befehle aus dem Dashboard: "n:<Name>" neu, "d:<Zeit>" löschen, "r:<Zeit>:<Name>" umbenennen
+  - platform: template
+    id: marker_befehl
+    name: "Marker Befehl"
+    internal: true
+    mode: text
+    max_length: 60
+    optimistic: false
+    set_action:
+      - lambda: |-
+          const uint32_t jetzt = id(sntp_time).now().is_valid() ? (uint32_t) id(sntp_time).now().timestamp : 0;
+          const float b = id(bezug_gesamt).has_state() ? id(bezug_gesamt).state : NAN;
+          const float e = id(einsp_gesamt).has_state() ? id(einsp_gesamt).state : NAN;
+          if (marker::befehl(marker::L(id(marker_roh)), x, jetzt, b, e)) {
+            ESP_LOGI("marker", "%s", x.c_str());
+          } else {
+            ESP_LOGW("marker", "Befehl abgelehnt (Uhrzeit oder Zählerstand fehlt?): %s", x.c_str());
+          }
+          id(marker_liste).publish_state(marker::json(marker::L(id(marker_roh))));
+      # sofort in den Flash statt erst nach einer Minute (die Globals merken die Änderung im nächsten Durchlauf)
+      - delay: 2s
+      - lambda: global_preferences->sync();

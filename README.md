@@ -524,6 +524,11 @@ Ausprobieren ohne Gerät: **[Demo](https://2nice4u.github.io/esphome-stromzaehle
   zum 1. jedes Monats mit Verbrauch und Kosten, bis zu 24 Monate. **Zählerstände täglich** als CSV – Stand um 0:00 für
   jeden Tag im gewählten Zeitraum. Die Tagesstände werden aus dem Stand am Monatsersten und den Tageswerten berechnet;
   fehlt dazwischen ein Tag (ESP über Mitternacht aus), ist der Stand als „ungenau“ markiert.
+  Alles wahlweise als **CSV oder PDF** (Druckansicht; im Druckdialog „Als PDF speichern“), der Stichtag auch
+  **„Jetzt“** mit Uhrzeit als Ablesebeleg mit Unterschriftsfeldern.
+- **Marker** (Karte Zählerstände): Zählerstand mit Uhrzeit und Namen festhalten, z. B. Anreise und Abreise in einer
+  Ferienwohnung. Bis zu 20, gespeichert auf dem ESP. Zwischen zwei Markern zeigt das Dashboard Verbrauch, Dauer und
+  Kosten (Arbeitspreis vom Tarif am Beginn, wahlweise mit anteiligem Grundpreis) und druckt einen Nachweis.
 - **CSV Tage** (Karte Statistik): eine Zeile pro Tag für den in der Statistik gewählten Zeitraum. Spalten: Bezug, Einspeisung, mit PV zusätzlich PV-Erzeugung, Eigenverbrauch
   (= PV − Einspeisung) und Verbrauch ohne PV (= Bezug + Eigenverbrauch), dazu die Tarifangaben der Zeile (Tarif gültig ab,
   Arbeitspreis, Grundpreis, Vergütung), Kosten, Vergütung und „gespart durch PV“ (Eigenverbrauch × Arbeitspreis). In der

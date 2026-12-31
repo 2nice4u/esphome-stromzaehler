@@ -2,6 +2,16 @@
 
 ## Unveröffentlicht
 
+### Neu
+
+- **Marker** (Karte Zählerstände): Zählerstand mit Uhrzeit und Namen festhalten, z. B. „Anreise“ und „Abreise“ in einer
+  Ferienwohnung. Bis zu 20 Marker, gespeichert auf dem Gerät (geschrieben nur beim Setzen, Umbenennen, Löschen).
+  Zwischen zwei Markern: Verbrauch, Dauer und Kosten (Arbeitspreis, wahlweise mit anteiligem Grundpreis), als
+  **PDF-Nachweis** mit Unterschriftsfeldern; alle Marker als CSV.
+- **PDF für die Abrechnung:** Ablesebeleg zum Stichtag (auch **„Jetzt“** mit aktueller Uhrzeit, direkt vom Zähler),
+  Monatsübersicht und Zählerstände täglich wahlweise als CSV oder PDF (über die Druckansicht, „Als PDF speichern“).
+  Zählernummer und Anschrift gelten für alle Ausdrucke und bleiben nur im Browser.
+
 ### Geändert
 
 - **Dashboard: Monate, Statistik und Kosten klarer getrennt.** Die Karte „Monate“ heißt jetzt **„Zählerstände“** (Stand

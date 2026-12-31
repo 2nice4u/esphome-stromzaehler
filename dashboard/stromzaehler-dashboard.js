@@ -300,7 +300,8 @@ table.mt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric
 #druck h1{font-size:19px;margin:0 0 2px}#druck h2{font-size:12px;margin:10px 0 3px;padding-bottom:2px;border-bottom:1px solid #999}#druck .dm{color:#444;margin:0 0 8px}
 #druck table{border-collapse:collapse;width:100%}#druck th,#druck td{padding:1px 6px;text-align:right;border-bottom:1px solid #ddd}#druck th:first-child,#druck td:first-child{text-align:left}#druck th{font-weight:600;border-bottom:1.5px solid #666}#druck thead{display:table-header-group}#druck tr{page-break-inside:avoid}#druck tr.sm td{font-weight:700;border-top:1.5px solid #666;border-bottom:none}
 #druck .dk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0}#druck .dk div{border:1px solid #bbb;border-radius:5px;padding:2px 8px}#druck .dk small{display:block;color:#555;font-size:10px}#druck .dk b{font-size:14px}
-#druck .dl{display:flex;gap:14px;margin:4px 0;font-size:10px}#druck .dl i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}#druck .fn{color:#444;font-size:9.5px;margin-top:8px}}
+#druck .dl{display:flex;gap:14px;margin:4px 0;font-size:10px}#druck .dl i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}#druck .stand{font-size:24px;font-weight:700;margin:2px 0 8px}#druck .stand small{font-size:13px;font-weight:400}#druck .us{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:48px}#druck .us div{border-top:1px solid #333;padding-top:3px;font-size:10px;color:#444}
+#druck .fn{color:#444;font-size:9.5px;margin-top:8px}}
 .stlg{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:12px;color:var(--t2)}.stlg span{display:flex;align-items:center;gap:5px}.stlg b{width:10px;height:10px;border-radius:2px;display:inline-block}
 .exr .in{flex:0 1 150px;width:150px}
 .tar{display:grid;grid-template-columns:minmax(118px,1.3fr) repeat(3,minmax(58px,1fr)) 32px;gap:6px;align-items:center;margin-bottom:6px}
@@ -383,13 +384,23 @@ ${KREISF(22, 'var(--pv)')}${KREISF(118, 'var(--hs)')}${KREISF(214, 'currentColor
   <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--bd)">
    <b style="font-size:13px">Für die Abrechnung</b>
    <div style="margin-top:6px"><b style="font-size:12px">Stand an einem Stichtag</b><div class="sm mut">Zählerstand um 0:00 Uhr, z. B. für Umzug, Mieter- oder Tarifwechsel</div>
-    <div class="exr"><input class="in" type="date" id="zs_tag" aria-label="Stichtag" style="width:150px"><span class="sm" id="zs_aus" style="flex:1 1 200px"></span></div></div>
+    <div class="exr"><input class="in" type="date" id="zs_tag" aria-label="Stichtag" style="width:150px"><span class="sm" id="zs_aus" style="flex:1 1 200px"></span>
+     <button class="btn btn2" id="b_zs_jetzt" title="Aktueller Stand mit Uhrzeit">Jetzt</button><button class="btn btn2" id="b_zs_pdf" title="Ablesebeleg drucken oder als PDF speichern">${ic(P.dl, 14)} PDF</button></div></div>
+   <div style="margin-top:12px" id="mk_b" hidden><b style="font-size:12px">Marker</b><div class="sm mut">Zählerstand mit Uhrzeit festhalten, z. B. Anreise und Abreise in einer Ferienwohnung. Bis zu 20, gespeichert auf dem Gerät.</div>
+    <div class="exr"><input class="in" id="mk_name" placeholder="Name, z. B. Anreise Müller" aria-label="Name des Markers" maxlength="19" style="flex:1 1 180px;width:auto"><button class="btn" id="b_mk_neu">Marker setzen</button></div>
+    <div class="mtw"><table class="mt" id="mk_tab" style="margin-top:6px"></table></div>
+    <div id="mk_aw" hidden><div class="exr"><select class="in" id="mk_von" aria-label="von Marker" style="flex:1 1 150px;width:auto"></select> – <select class="in" id="mk_bis" aria-label="bis Marker" style="flex:1 1 150px;width:auto"></select></div>
+     <div class="exr"><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="mk_gp"> Grundpreis anteilig</label><button class="btn btn2" id="b_mk_pdf">${ic(P.dl, 14)} PDF</button><button class="btn btn2" id="b_mk_csv">${ic(P.dl, 14)} CSV (alle Marker)</button></div>
+     <div class="sm" id="mk_aus" style="margin-top:4px"></div></div>
+    <div class="fb" id="mk_fb"></div></div>
    <div style="margin-top:12px"><b style="font-size:12px">Monatsübersicht</b><div class="sm mut">Zählerstände zum 1. jedes Monats mit Verbrauch und Kosten, bis zu 24 Monate</div>
     <div class="exr"><select class="in" id="ex_von" aria-label="von (Monat)" style="width:120px"></select> – <select class="in" id="ex_bis" aria-label="bis (Monat)" style="width:120px"></select>
-     <button class="btn" id="b_exm">${ic(P.dl, 14)} CSV herunterladen</button></div></div>
+     <button class="btn" id="b_exm">${ic(P.dl, 14)} CSV</button><button class="btn" id="b_exm_pdf">${ic(P.dl, 14)} PDF</button></div></div>
    <div style="margin-top:12px"><b style="font-size:12px">Zählerstände täglich</b><div class="sm mut">Stand um 0:00 Uhr für jeden Tag, aus Monatsstand und Tageswerten berechnet</div>
     <div class="exr"><input class="in" type="date" id="zs_von" aria-label="Zählerstände von" style="width:150px"> – <input class="in" type="date" id="zs_bis" aria-label="Zählerstände bis" style="width:150px">
-     <button class="btn" id="b_exz">${ic(P.dl, 14)} CSV herunterladen</button></div></div>
+     <button class="btn" id="b_exz">${ic(P.dl, 14)} CSV</button><button class="btn" id="b_exz_pdf">${ic(P.dl, 14)} PDF</button></div></div>
+   <div class="exr" style="margin-top:10px"><input class="in" id="zs_znr" placeholder="Zählernummer (für PDF)" aria-label="Zählernummer für PDF" maxlength="40" style="flex:1 1 170px;width:auto"><input class="in" id="zs_adr" placeholder="Name / Anschrift (optional)" aria-label="Name oder Anschrift für PDF" maxlength="80" style="flex:1 1 170px;width:auto"></div>
+   <div class="sm mut">PDF: Im Druckdialog „Als PDF speichern“ wählen. Zählernummer und Anschrift bleiben nur in diesem Browser.</div>
    <div class="fb" id="ex_fb">Für Excel und LibreOffice: Semikolon als Trenner, Komma als Dezimalzeichen. Verbrauch je Tag als CSV gibt es unter „Statistik“.</div>
   </div>
   </div>`, `<span class="ksub">Stand am Monatsersten · wie auf der Rechnung</span>`)}
@@ -1047,7 +1058,7 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
     }
     function stDruckBauen() {
       const M = stModell;
-      const znr = ($('st_znr').value || '').trim(), adr = ($('st_adr').value || '').trim();
+      const { znr, adr } = druckKopfDaten();
       const kw = x => !isNum(x) ? '–' : num(x, 1), eu = x => isNum(x) ? num(x, 2) : '–';
       const sNr = tagNr(+M.d0.slice(0, 4), +M.d0.slice(5, 7) - 1, +M.d0.slice(8, 10)), eNr = tagNr(+M.d1.slice(0, 4), +M.d1.slice(5, 7) - 1, +M.d1.slice(8, 10));
       const tar = M.tl.filter((t, i) => t.t <= eNr && (i === M.tl.length - 1 || M.tl[i + 1].t > sNr));
@@ -1075,9 +1086,13 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
     }
     function stDruck() {
       if (!stModell) return;
+      druckAus(stDruckBauen());
+    }
+    // Druckansicht ausgeben: eigener Block #druck, im Druck sieht man nur ihn (CSS @media print)
+    function druckAus(html) {
       let el = $('druck');
       if (!el) { el = document.createElement('div'); el.id = 'druck'; document.body.appendChild(el); }
-      el.innerHTML = stDruckBauen();
+      el.innerHTML = html;
       document.body.classList.add('drk');
       const ende = () => { document.body.classList.remove('drk'); window.removeEventListener('afterprint', ende); };
       window.addEventListener('afterprint', ende);
@@ -1279,6 +1294,171 @@ ${tacho(w)}<span class="upill ${pc}">${num(u, 1)} V</span></div>`;
       csvSpeichern(zeilen, 'stromzaehler-zaehlerstaende-' + v + '_bis_' + b + '.csv');
       exMeldung('✓ ' + n + ' Tage exportiert' + (ungenau ? ', davon ' + ungenau + ' ungenau' : ''), ungenau ? 'var(--or)' : 'var(--gr)');
     }
+    // ---- PDF (Druckansicht) für die Abrechnung ----
+    const druckKopfDaten = () => ({ znr: ($('st_znr').value || '').trim(), adr: ($('st_adr').value || '').trim() });
+    function druckKopf(titel, unter) {
+      const { znr, adr } = druckKopfDaten();
+      return `<h1>${titel}</h1><p class="dm">${unter ? unter + '<br>' : ''}` + (znr ? 'Zählernummer: <b>' + stEsc(znr) + '</b><br>' : '') +
+        (adr ? stEsc(adr) + '<br>' : '') + 'Erstellt am ' + new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) + '</p>';
+    }
+    const druckFuss = t => `<p class="fn">${t} Eigene Auswertung aus den Werten des Lesekopfs, keine Abrechnung des Netzbetreibers oder Versorgers.</p>`;
+    async function pdfStichtag() {
+      if (zsJetzt && isNum(S.bezug_gesamt)) {
+        const n = new Date();
+        druckAus(druckKopf('Zählerstand – Ablesebeleg', 'Abgelesen: <b>' + WD[n.getDay()] + ', ' + n.toLocaleDateString('de-DE') + ', ' + n.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr</b>') +
+          '<h2>Bezug (OBIS 1.8.0)</h2><div class="stand">' + num(S.bezug_gesamt, 3) + ' <small>kWh</small></div>' +
+          (isNum(S.einspeisung_gesamt) ? '<h2>Einspeisung (OBIS 2.8.0)</h2><div class="stand">' + num(S.einspeisung_gesamt, 3) + ' <small>kWh</small></div>' : '') +
+          '<div class="us"><div>Ort, Datum, Unterschrift</div><div>Ort, Datum, Unterschrift</div></div>' +
+          druckFuss('Stand direkt vom Zähler über den Lesekopf zum angegebenen Zeitpunkt. Zum Abgleich bitte zusätzlich die Anzeige am Zähler ablesen.'));
+        return;
+      }
+      let d = $('zs_tag').value;
+      if (!d) { await zsGrenzen(); d = $('zs_tag').value; }
+      let r;
+      try { const { tage, anker } = await zsDaten(); r = zsAm(d, anker, tage); } catch (err) { exMeldung('Fehler: ' + err.message, 'var(--rd)'); return; }
+      if (!r) { exMeldung('Für diesen Tag gibt es keinen Zählerstand.', 'var(--or)'); return; }
+      const y = +d.slice(0, 4), mo = +d.slice(5, 7) - 1, t = +d.slice(8, 10);
+      druckAus(druckKopf('Zählerstand – Ablesebeleg', 'Stichtag: <b>' + WD[new Date(y, mo, t).getDay()] + ', ' + ymdText(d) + ', 0:00 Uhr</b>') +
+        '<h2>Bezug (OBIS 1.8.0)</h2><div class="stand">' + num(r.b, 2) + ' <small>kWh</small></div>' +
+        (isNum(r.e) ? '<h2>Einspeisung (OBIS 2.8.0)</h2><div class="stand">' + num(r.e, 2) + ' <small>kWh</small></div>' : '') +
+        (r.ok ? '' : '<p><b>Hinweis:</b> An Tagen zwischen dem nächsten bekannten Stand und dem Stichtag fehlen Werte; der Stand ist daher ungenau.</p>') +
+        '<div class="us"><div>Ort, Datum, Unterschrift</div><div>Ort, Datum, Unterschrift</div></div>' +
+        druckFuss('Ermittelt aus dem gespeicherten Zählerstand am Monatsersten und den Tageswerten. Zum Abgleich bitte zusätzlich die Anzeige am Zähler ablesen.'));
+    }
+    function pdfMonate() {
+      const ms = monateLesen(), tl = tarifeLesen(T.tarife);
+      if (!ms.length) return;
+      const { von, bis } = exportZeitraum(), nach = {};
+      ms.forEach(m => { nach[m.ym] = m; });
+      const pv = ms.some(m => isNum(m.pv)), kw = x => isNum(x) ? num(x, 1) : '–', eu = x => isNum(x) ? num(x, 2) : '–';
+      const sum = { b: 0, e: 0, p: 0, k: 0, v: 0 }; let zeilen = '';
+      for (let ym = Math.max(von, Math.min(...ms.map(m => m.ym))); ym <= bis; ym++) {
+        const m = nach[ym]; if (!m) continue;
+        const k = monatKosten(m, tl);
+        zeilen += `<tr><td>${ymLang(ym)}${m.lauf ? ' (bis jetzt)' : ''}</td><td>${num(m.zi, 2)}</td><td>${isNum(m.ze) ? num(m.ze, 2) : '–'}</td><td>${kw(m.b)}</td><td>${kw(m.e)}</td>` +
+          (pv ? `<td>${kw(m.pv)}</td>` : '') + `<td>${k ? eu(k.k) : '–'}</td><td>${k && isNum(k.v) ? eu(k.v) : '–'}</td></tr>`;
+        if (isNum(m.b)) sum.b += m.b; if (isNum(m.e)) sum.e += m.e; if (isNum(m.pv)) sum.p += m.pv;
+        if (k) { sum.k += k.k; if (isNum(k.v)) sum.v += k.v; }
+      }
+      const tar = tl.length ? '<h2>Tarife</h2><table><thead><tr><th>Gültig ab</th><th>Arbeitspreis</th><th>Grundpreis</th><th>Vergütung</th></tr></thead>' +
+        tl.slice().reverse().map(t => `<tr><td>${abText(t.ab)}</td><td>${ct(t.ap).replace(' ct', ' ct/kWh')}</td><td>${euro(t.gp)}/Monat</td><td>${ct(t.ev).replace(' ct', ' ct/kWh')}</td></tr>`).join('') + '</table>' : '';
+      druckAus(druckKopf('Zählerstände – Monatsübersicht', ymLang(Math.max(von, Math.min(...ms.map(m => m.ym)))) + ' – ' + ymLang(bis)) +
+        '<h2>Je Monat</h2><table><thead><tr><th>Monat</th><th>Stand Bezug am 1.</th><th>Stand Einsp. am 1.</th><th>Bezug kWh</th><th>Einsp. kWh</th>' + (pv ? '<th>PV kWh</th>' : '') +
+        '<th>Kosten €</th><th>Vergütung €</th></tr></thead>' + zeilen +
+        `<tr class="sm"><td>Summe</td><td></td><td></td><td>${kw(sum.b)}</td><td>${kw(sum.e)}</td>${pv ? `<td>${kw(sum.p)}</td>` : ''}<td>${tl.length ? eu(sum.k) : '–'}</td><td>${tl.length ? eu(sum.v) : '–'}</td></tr></table>` +
+        tar + druckFuss('Stand am 1. jeweils um 0:00 Uhr. Kosten = Bezug × Arbeitspreis + Grundpreis (bei Tarifwechsel anteilig nach Tagen).'));
+    }
+    async function pdfZaehlerstaende() {
+      let v = $('zs_von').value, b = $('zs_bis').value;
+      if (!v || !b) { await zsGrenzen(); v = $('zs_von').value; b = $('zs_bis').value; }
+      if (v > b) [v, b] = [b, v];
+      let daten;
+      try { daten = await zsDaten(); } catch (err) { exMeldung('Fehler: ' + err.message, 'var(--rd)'); return; }
+      let zeilen = '', n = 0, ungenau = 0;
+      for (let d = v; d <= b && n < 2000; d = tagPlus(d, 1), n++) {
+        const r = zsAm(d, daten.anker, daten.tage), y = +d.slice(0, 4), mo = +d.slice(5, 7) - 1, t = +d.slice(8, 10);
+        if (r && !r.ok) ungenau++;
+        zeilen += `<tr><td>${WD[new Date(y, mo, t).getDay()]} ${ymdText(d)}</td><td>${r ? num(r.b, 2) : '–'}</td><td>${r && isNum(r.e) ? num(r.e, 2) : '–'}</td><td>${!r ? 'kein Stand' : r.ok ? '' : 'ungenau'}</td></tr>`;
+      }
+      druckAus(druckKopf('Zählerstände täglich', ymdText(v) + ' – ' + ymdText(b) + ' · ' + n + ' Tage, Stand jeweils um 0:00 Uhr') +
+        '<table><thead><tr><th>Datum</th><th>Bezug kWh</th><th>Einspeisung kWh</th><th>Hinweis</th></tr></thead>' + zeilen + '</table>' +
+        druckFuss('Berechnet aus dem Stand am Monatsersten und den Tageswerten.' + (ungenau ? ' ' + ungenau + ' Tage ungenau (an Tagen dazwischen fehlen Werte).' : '')));
+    }
+
+    // ---- Marker (pakete/marker.yaml): Zählerstand mit Zeitpunkt und Namen ----
+    const zeitText = t => new Date(t * 1000).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) + ' Uhr';
+    function markerLesen() {
+      try { const j = JSON.parse(T.marker || '{}'); return (j.m || []).map(x => ({ t: x[0], b: x[1] / 1000, e: x[2] == null ? null : x[2] / 1000, n: x[3] })); }
+      catch (_) { return []; }
+    }
+    // Zeitraum zwischen zwei Markern: Verbrauch, Dauer, Kosten (Arbeitspreis vom Tarif am Beginn; Grundpreis anteilig nach Zeit)
+    function markerAuswerten(a, z, mitGp) {
+      if (a.t > z.t) [a, z] = [z, a];
+      const tl = tarifeLesen(T.tarife), d0 = new Date(a.t * 1000);
+      const tar = tarifAm(tl, tagNr(d0.getFullYear(), d0.getMonth(), d0.getDate()));
+      const d1 = new Date(z.t * 1000), tar1 = tarifAm(tl, tagNr(d1.getFullYear(), d1.getMonth(), d1.getDate()));
+      const r = { a, z, kwh: z.b - a.b, ein: isNum(a.e) && isNum(z.e) ? z.e - a.e : null, h: (z.t - a.t) / 3600, tar, wechsel: !!(tar && tar1 && tar1 !== tar) };
+      r.arbeit = tar ? r.kwh * tar.ap / 100 : null;
+      if (mitGp && tl.length) {   // je Kalendertag der Anteil der Stunden × Grundpreis des Tages / Tage des Monats
+        let gp = 0;
+        for (let t = a.t; t < z.t;) {
+          const d = new Date(t * 1000), ende = Math.min(z.t, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() / 1000);
+          const x = tarifAm(tl, tagNr(d.getFullYear(), d.getMonth(), d.getDate()));
+          if (x) gp += x.gp / new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() * (ende - t) / 86400;
+          t = ende;
+        }
+        r.gp = gp;
+      }
+      r.summe = isNum(r.arbeit) ? r.arbeit + (mitGp && isNum(r.gp) ? r.gp : 0) : null;
+      return r;
+    }
+    const dauerText = h => h >= 48 ? num(h / 24, 1) + ' Tage' : num(h, 1) + ' Stunden';
+    let mkSig = '';
+    function renderMarker() {
+      show('mk_b', !!E.marker_befehl);
+      if (!E.marker_befehl) return;
+      const ms = markerLesen(), sig = T.marker || '';
+      if (sig !== mkSig) {
+        mkSig = sig;
+        setHTML('mk_tab', ms.length ? '<tr><th>Marker</th><th>Zeitpunkt</th><th>Bezug kWh</th><th>Einsp. kWh</th><th></th></tr>' + ms.slice().reverse().map(m =>
+          `<tr><td>${stEsc(m.n)}</td><td>${zeitText(m.t)}</td><td>${num(m.b, 3)}</td><td>${isNum(m.e) ? num(m.e, 3) : '–'}</td>` +
+          `<td style="white-space:nowrap"><button class="btn btn2" data-mkr="${m.t}" title="Umbenennen" aria-label="Umbenennen">✎</button> <button class="btn btn2" data-mkd="${m.t}" title="Löschen" aria-label="Löschen">✕</button></td></tr>`).join('')
+          : '<tr><td class="mut sm" style="text-align:left">Noch keine Marker.</td></tr>');
+        const opt = ms.map(m => `<option value="${m.t}">${stEsc(m.n)} · ${zeitText(m.t)}</option>`).join('');
+        const v = $('mk_von').value, b = $('mk_bis').value;
+        $('mk_von').innerHTML = opt; $('mk_bis').innerHTML = opt;
+        if (ms.length) {
+          $('mk_von').value = ms.some(m => String(m.t) === v) ? v : String(ms[Math.max(0, ms.length - 2)].t);
+          $('mk_bis').value = ms.some(m => String(m.t) === b) ? b : String(ms[ms.length - 1].t);
+        }
+        setHidden('mk_aw', ms.length < 2);
+      }
+      markerErgebnis();
+    }
+    function markerWahl() {
+      const ms = markerLesen(), a = ms.find(m => String(m.t) === $('mk_von').value), z = ms.find(m => String(m.t) === $('mk_bis').value);
+      return a && z && a !== z ? markerAuswerten(a, z, $('mk_gp').checked) : null;
+    }
+    function markerErgebnis() {
+      const r = markerWahl();
+      if (!r) { setText('mk_aus', markerLesen().length >= 2 ? 'Zwei verschiedene Marker wählen.' : ''); return; }
+      setHTML('mk_aus', `<b>${num(r.kwh, 2)} kWh</b> in ${dauerText(r.h)}` + (isNum(r.ein) && r.ein > 0.0005 ? ` · Einspeisung ${num(r.ein, 2)} kWh` : '') +
+        (isNum(r.summe) ? ` · <b>${euro(r.summe)}</b>` + (isNum(r.gp) ? ` (Arbeitspreis ${euro(r.arbeit)} + Grundpreis ${euro(r.gp)})` : ` (Arbeitspreis ${ct(r.tar.ap)})`) : ' · ohne Tarif keine Kosten') +
+        (r.wechsel ? ' · <span style="color:var(--or)">Tarifwechsel im Zeitraum, gerechnet mit dem Tarif am Beginn</span>' : ''));
+    }
+    function pdfMarker() {
+      const r = markerWahl();
+      if (!r) return;
+      const zl = (t, m) => `<tr><td>${t}</td><td>${stEsc(m.n)}</td><td>${zeitText(m.t)}</td><td>${num(m.b, 3)}</td><td>${isNum(m.e) ? num(m.e, 3) : '–'}</td></tr>`;
+      druckAus(druckKopf('Stromverbrauch – Nachweis', stEsc(r.a.n) + ' bis ' + stEsc(r.z.n)) +
+        '<h2>Zählerstände</h2><table><thead><tr><th></th><th>Marker</th><th>Zeitpunkt</th><th>Bezug kWh</th><th>Einspeisung kWh</th></tr></thead>' + zl('Beginn', r.a) + zl('Ende', r.z) + '</table>' +
+        '<h2>Verbrauch</h2><div class="stand">' + num(r.kwh, 2) + ' <small>kWh in ' + dauerText(r.h) + '</small></div>' +
+        (r.tar ? '<h2>Kosten</h2><table><tbody>' +
+          `<tr><td>Arbeitspreis: ${num(r.kwh, 2)} kWh × ${ct(r.tar.ap).replace(' ct', ' ct/kWh')}</td><td>${euro(r.arbeit)}</td></tr>` +
+          (isNum(r.gp) ? `<tr><td>Grundpreis anteilig (${euro(r.tar.gp)}/Monat, ${dauerText(r.h)})</td><td>${euro(r.gp)}</td></tr>` : '') +
+          `<tr class="sm"><td>Summe</td><td>${euro(r.summe)}</td></tr></tbody></table>` : '<p>Kein Tarif eingetragen, daher keine Kosten.</p>') +
+        '<div class="us"><div>Ort, Datum, Unterschrift</div><div>Ort, Datum, Unterschrift</div></div>' +
+        druckFuss('Zählerstände aus dem Zähler zum Zeitpunkt des Markers (auf 1 Wh). Arbeitspreis aus dem Tarif am Beginn' + (r.wechsel ? ' (im Zeitraum gab es einen Tarifwechsel)' : '') + '.'));
+    }
+    function csvMarker() {
+      const ms = markerLesen();
+      if (!ms.length) return;
+      const z = csvZahl, zeilen = [['Name', 'Datum', 'Uhrzeit', 'Zählerstand Bezug (kWh)', 'Zählerstand Einspeisung (kWh)', 'Bezug seit vorigem Marker (kWh)']];
+      ms.forEach((m, i) => {
+        const d = new Date(m.t * 1000);
+        zeilen.push([m.n, d.toLocaleDateString('de-DE'), d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), z(m.b, 3), z(m.e, 3), i ? z(m.b - ms[i - 1].b, 3) : '']);
+      });
+      csvSpeichern(zeilen, 'stromzaehler-marker.csv');
+    }
+    // Stichtag „jetzt“: echter Zählerstand mit Uhrzeit
+    let zsJetzt = false;
+    function stichtagJetzt() {
+      if (!isNum(S.bezug_gesamt)) { setText('zs_aus', 'Noch kein Zählerstand.'); return; }
+      zsJetzt = true;
+      setHTML('zs_aus', `<b>${num(S.bezug_gesamt, 3)} kWh</b> Bezug` + (isNum(S.einspeisung_gesamt) ? ` · <b>${num(S.einspeisung_gesamt, 3)} kWh</b> Einspeisung` : '') +
+        ' · ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr');
+    }
+
     // Zeitraum der Monatsübersicht: [von, bis] als Monatszahlen, dazu ein Teil für den Dateinamen
     let exAlle = false;   // Lösch-Dialog: alles exportieren, unabhängig von der Auswahl
     function exportZeitraum() {
@@ -2492,10 +2672,30 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     $('b_exm').onclick = () => { exZiel = 'ex'; csvMonate(); };
     $('b_ext').onclick = () => { exZiel = 'st'; csvTage(); };
     $('b_exz').onclick = () => { exZiel = 'ex'; csvZaehlerstaende(); };
-    $('zs_tag').onchange = () => stichtag();
+    $('zs_tag').onchange = () => { zsJetzt = false; stichtag(); };
+    $('b_zs_jetzt').onclick = stichtagJetzt;
+    $('b_mk_neu').onclick = () => {
+      const n = ($('mk_name').value || '').trim() || 'Marker';
+      if (!isNum(S.bezug_gesamt)) { $('mk_fb').textContent = 'Noch kein Zählerstand – Marker nicht gesetzt.'; return; }
+      act('marker_befehl', 'set', { value: 'n:' + n }, 'mk_fb'); $('mk_name').value = '';
+    };
+    $('mk_name').onkeydown = ev => { if (ev.key === 'Enter') $('b_mk_neu').click(); };
+    $('mk_tab').addEventListener('click', ev => {
+      const r = ev.target.closest('[data-mkr]'), d = ev.target.closest('[data-mkd]');
+      const ms = markerLesen();
+      if (r) { const m = ms.find(x => String(x.t) === r.dataset.mkr); const n = m && prompt('Neuer Name für den Marker:', m.n); if (n && n.trim()) act('marker_befehl', 'set', { value: 'r:' + r.dataset.mkr + ':' + n.trim() }, 'mk_fb'); }
+      if (d) { const m = ms.find(x => String(x.t) === d.dataset.mkd); if (m && confirm('Marker „' + m.n + '“ vom ' + zeitText(m.t) + ' löschen?')) act('marker_befehl', 'set', { value: 'd:' + d.dataset.mkd }, 'mk_fb'); }
+    });
+    $('mk_von').onchange = $('mk_bis').onchange = $('mk_gp').onchange = markerErgebnis;
+    $('b_mk_pdf').onclick = pdfMarker;
+    $('b_mk_csv').onclick = csvMarker;
     $('st_von').onchange = $('st_bis').onchange = stNeu;
-    try { const dz = JSON.parse(localStorage.getItem('stromzaehlerDruck') || '{}'); $('st_znr').value = dz.z || ''; $('st_adr').value = dz.a || ''; } catch (_) { /* privat */ }
-    $('st_znr').oninput = $('st_adr').oninput = () => { try { localStorage.setItem('stromzaehlerDruck', JSON.stringify({ z: $('st_znr').value, a: $('st_adr').value })); } catch (_) { /* privat */ } };
+    try { const dz = JSON.parse(localStorage.getItem('stromzaehlerDruck') || '{}'); $('st_znr').value = $('zs_znr').value = dz.z || ''; $('st_adr').value = $('zs_adr').value = dz.a || ''; } catch (_) { /* privat */ }
+    for (const [a, b] of [['st_znr', 'zs_znr'], ['st_adr', 'zs_adr'], ['zs_znr', 'st_znr'], ['zs_adr', 'st_adr']])
+      $(a).addEventListener('input', () => { $(b).value = $(a).value; try { localStorage.setItem('stromzaehlerDruck', JSON.stringify({ z: $('st_znr').value, a: $('st_adr').value })); } catch (_) { /* privat */ } });
+    $('b_zs_pdf').onclick = () => { exZiel = 'ex'; pdfStichtag(); };
+    $('b_exm_pdf').onclick = () => { exZiel = 'ex'; pdfMonate(); };
+    $('b_exz_pdf').onclick = () => { exZiel = 'ex'; pdfZaehlerstaende(); };
     $('b_stdr').onclick = stDruck;
     $('c_st').classList.add('zu');
     $('st_tog').onclick = () => {
@@ -2600,7 +2800,7 @@ ${rows.map(r => `<div class="row"><span class="lb">${r[0]}</span><span class="nu
     }, true);
     document.addEventListener('change', e => { if (istSel(e)) { pauseBis = 0; e.target.blur(); schedule(); } }, true);
     document.addEventListener('focusout', e => { if (istSel(e)) { pauseBis = 0; schedule(); } }, true);
-    function render() { renderKpi(); renderPhases(); renderHistory(); renderKosten(); renderMonate(); renderStatistik(); renderTarife(); renderSpitzen(); renderMeter(); renderMqtt(); renderPv(); renderWlan(); renderZugang(); renderFirmware(); renderDiagnose(); renderOrtsnetz(); renderKlima(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
+    function render() { renderKpi(); renderPhases(); renderHistory(); renderKosten(); renderMonate(); renderMarker(); renderStatistik(); renderTarife(); renderSpitzen(); renderMeter(); renderMqtt(); renderPv(); renderWlan(); renderZugang(); renderFirmware(); renderDiagnose(); renderOrtsnetz(); renderKlima(); renderSpalten(); renderStatus(Date.now() - lastMsg < 30000); }
     function schedule() {
       if (pend) return;
       pend = true;

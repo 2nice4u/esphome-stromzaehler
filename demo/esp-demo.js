@@ -158,7 +158,7 @@
       laufzeit: Math.round((t - L.start) / 1000) + 86400 * 2, uhrzeit: uhr(new Date(t)), zaehler_telegramme: Math.round((t - L.start) / 1000) + 172800,
       zaehler_status: 'SML 9600 8N1 · in Ordnung',
       zaehler_status_details: 'SML 9600 8N1 · vor 0 s · Fehlerquote 0,0 % (letzte 1000)\nSeit Start: ' + (Math.round((t - L.start) / 1000) + 172800) + ' Telegramme · 0 Fehler · 0 Werte verworfen',
-      ortsnetz_letzte_uebertragung: ortsnetzUebertragung(t),
+      ortsnetz_letzte_uebertragung: ortsnetzUebertragung(t), marker: JSON.stringify({ m: marker }), marker_befehl: '',
       ortsnetz_status: '202 angenommen · ' + new Date(Math.floor(t / 300000) * 300000 + 39000).toLocaleTimeString('de-DE'),
     });
     return v;
@@ -168,6 +168,18 @@
   let liste = null;
   const ladeListe = fetch('entitaeten.json').then(r => r.json()).then(l => { liste = l; });
   const eigene = {};   // in der Demo geänderte Einstellungen
+  // Marker (pakete/marker.yaml): zwei Beispiele, Befehle n:/d:/r: wie auf dem ESP
+  const marker = (() => {
+    const t1 = Math.floor((heute0.getTime() - 9 * TAG + 15.5 * 3600e3) / 1000), t2 = Math.floor((heute0.getTime() - 2 * TAG + 10.25 * 3600e3) / 1000);
+    const st = t => { const d = new Date(t * 1000); const s0 = stand.get(iso(new Date(d.getFullYear(), d.getMonth(), d.getDate()))) || jetztStand; return s0; };
+    return [[t1, Math.round(st(t1).b * 1000 + 4200), Math.round(st(t1).e * 1000), 'Anreise Familie M.'], [t2, Math.round(st(t2).b * 1000 + 2900), Math.round(st(t2).e * 1000), 'Abreise Familie M.']];
+  })();
+  function markerBefehl(x) {
+    const rest = x.slice(2);
+    if (x[0] === 'n') { if (marker.length >= 20) marker.shift(); marker.push([Math.floor(Date.now() / 1000), Math.round(jetztStand.b * 1000), Math.round(jetztStand.e * 1000), rest.slice(0, 19) || 'Marker']); }
+    else if (x[0] === 'd') { const i = marker.findIndex(m => String(m[0]) === rest); if (i >= 0) marker.splice(i, 1); }
+    else if (x[0] === 'r') { const p = rest.indexOf(':'), m = marker.find(m => String(m[0]) === rest.slice(0, p)); if (m) m[3] = rest.slice(p + 1).slice(0, 19); }
+  }
 
   function ereignis(x, v) {
     const k = snake(x.n), d = { id: x.d + '/' + x.n, name: x.n };
@@ -183,7 +195,7 @@
 
   class DemoEventSource {
     constructor() {
-      this.l = {}; this.readyState = 0;
+      this.l = {}; this.readyState = 0; window.__demoES = this;
       ladeListe.then(() => {
         this.readyState = 1;
         if (this.onopen) this.onopen();
@@ -225,6 +237,7 @@
       if (aktion === 'turn_on') eigene[k] = true;
       else if (aktion === 'turn_off') eigene[k] = false;
       else if (aktion === 'toggle') eigene[k] = !(eigene[k] != null ? eigene[k] : vorgaben[k]);
+      else if (aktion === 'set' && k === 'marker_befehl') { markerBefehl(q.get('value') || ''); if (window.__demoES) window.__demoES.senden(true); }
       else if (aktion === 'set') { const w = q.get('value') != null ? q.get('value') : q.get('option'); eigene[k] = isNaN(+w) || w === '' || teile[0] !== 'number' ? w : +w; }
       else if (aktion === 'press' || aktion === 'install') hinweis('In der Demo passiert hier nichts – am echten Gerät würde „' + name + '“ jetzt ausgeführt.');
       return Promise.resolve(new Response('', { status: 200 }));
